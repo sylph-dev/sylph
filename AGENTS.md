@@ -1,7 +1,7 @@
 # AGENTS.md — Sylph Autonomous Agent Playbook
 
 **You do NOT need to read any Java or JavaScript source code in `sylph-*` to operate Sylph.**
-Everything you need is documented here, in [docs/11-tool-reference.md](docs/11-tool-reference.md), [docs/12-plugins.md](docs/12-plugins.md), [docs/13-simulation-and-expressions.md](docs/13-simulation-and-expressions.md), [docs/14-http-and-mcp-api.md](docs/14-http-and-mcp-api.md), and live inside Sylph itself via:
+Everything you need is documented here, in [docs/11-tool-reference.md](docs/11-tool-reference.md), [docs/12-plugins.md](docs/12-plugins.md), [docs/13-simulation-and-expressions.md](docs/13-simulation-and-expressions.md), [docs/14-http-and-mcp-api.md](docs/14-http-and-mcp-api.md), [docs/15-mod-testing-harness.md](docs/15-mod-testing-harness.md), and live inside Sylph itself via:
 - **Tool call:** `{"tool": "sylph_help", "args": {}}` (or `{"tool": "sylph_help", "args": {"tool": "sylph_rom_map"}}` / `{"topic": "quickstart"}`)
 - **HTTP GET:** `GET http://127.0.0.1:<port>/api/help` (`?tool=<name>` or `?topic=<topic>`)
 - **CLI:** `./sylph help` (`./sylph help sylph_rom_map`, `./sylph help quickstart`)

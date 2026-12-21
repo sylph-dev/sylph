@@ -29,7 +29,7 @@ import sylph.web.WebServer;
  */
 public final class SylphTestSuite {
 
-  private static final int TOTAL_TESTS = 22;
+  private static final int TOTAL_TESTS = 23;
   private static int passedTests = 0;
   private static Path testWorkDir;
 
@@ -77,6 +77,7 @@ public final class SylphTestSuite {
       test20PpuColorMathBrightnessAndApuClock();
       test21PlayModeStreamCodecAndVersion();
       test22ReversePointerTableFinder();
+      test23ModUnitTestingHarness();
     } finally {
       try (var s = Files.walk(testWorkDir)) {
         s.sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
@@ -3117,6 +3118,171 @@ public final class SylphTestSuite {
     assertTrue(helpRomMap.contains("formats"), "sylph_help documents formats parameter");
 
     System.out.println("  -> PASS (abs24, bank16, split24, offset24 [table_start & bank_start], LoROM, live provenance, apply non-overwrite, 2 MiB in " + elapsedMs + "ms)");
+    passedTests++;
+  }
+
+  private static void test23ModUnitTestingHarness() throws Exception {
+    System.out.println("[Test 23/23] In-Process Mod Unit Testing Harness (sylph.harness Levels 1/2/3)...");
+    Path romPath = resolveSylphPath("homebrew/homebrew-quest.sfc");
+
+    try (sylph.harness.SylphTestHarness h = sylph.harness.SylphTestHarness.open(romPath)) {
+      // Boot to title, save checkpoint, enter field, save checkpoint
+      h.stepFrames(4);
+      h.assertWram8(0x7E0016, 0); // title mode
+      h.saveCheckpoint("title");
+
+      h.step("Start^1, -*2");
+      h.assertWram8(0x7E0016, 1); // field mode
+      int startHeroX = h.readWram16(0x7E0010);
+      h.saveCheckpoint("field");
+      String fieldHash = h.stateHash();
+
+      // 1. Checkpoint fork isolation & determinism
+      long tFork = System.nanoTime();
+      try (sylph.harness.SylphTestHarness forkA = h.forkFromCheckpoint("field");
+           sylph.harness.SylphTestHarness forkB = h.forkFromCheckpoint("field")) {
+        double forkMs = (System.nanoTime() - tFork) / 1_000_000.0;
+        assertTrue(forkMs < 50.0, "Two checkpoint forks completed quickly (" + forkMs + "ms)");
+        forkA.assertStateHashEquals(fieldHash);
+        forkB.assertStateHashEquals(fieldHash);
+
+        // Mutate forkA and step forkB independently
+        forkA.writeWram16(0x7E0010, 0x0123);
+        forkA.assertWram16(0x7E0010, 0x0123);
+        forkB.assertWram16(0x7E0010, startHeroX); // forkB unaffected
+
+        forkB.step("Right*12");
+        assertTrue(forkB.readWram16(0x7E0010) > startHeroX, "forkB hero.x moved right");
+        // Parent harness completely untouched
+        h.assertStateHashEquals(fieldHash);
+        h.assertWram16(0x7E0010, startHeroX);
+      }
+
+      // 2. Level 2 — Fast scenario stepping, direct reads, assertions & screenshot
+      try (sylph.harness.SylphTestHarness scen = h.forkFromCheckpoint("field")) {
+        sylph.harness.StepResult sr = scen.stepUntil(
+            "Right*60", "ram16(0x7E0010) >= " + (startHeroX + 10), 60);
+        assertTrue(sr.untilMatched(), "stepUntil matched hero.x threshold");
+        assertTrue(sr.framesRun() > 0 && sr.framesRun() <= 60, "stepUntil stopped early");
+
+        // NMI-hang check (passes on healthy homebrew ROM)
+        long nmiBefore = scen.nmiCount();
+        scen.assertNoNmiHang(6);
+        assertTrue(scen.nmiCount() > nmiBefore, "nmiCount advanced across 6 frames");
+
+        // VRAM & CGRAM reads + assertions
+        int[] vramSample = scen.readVram(0x0000, 4);
+        assertEquals(4, vramSample.length, "readVram returns requested word count");
+        scen.assertVramRegionEquals(0x0000, vramSample);
+        // Zero a small unused VRAM tail in fork and assertVramRegionZero
+        for (int i = 0; i < 4; i++) scen.snes().ppu.vram[0x7F00 + i] = 0;
+        scen.assertVramRegionZero(0x7F00, 4);
+        assertTrue(scen.readCgram(0) >= 0, "readCgram returns valid BGR555");
+
+        // Screenshot PNG write
+        Path png = testWorkDir.resolve("harness-test.png");
+        scen.saveScreenshot(png);
+        byte[] pngBytes = Files.readAllBytes(png);
+        assertTrue(pngBytes.length > 100 && pngBytes[0] == (byte) 0x89 && pngBytes[1] == (byte) 'P',
+            "saveScreenshot writes valid PNG file");
+      }
+
+      // 3. Level 1 — Micro-unit probes on homebrew + synthetic RTS/RTL subroutines
+      sylph.harness.ProbeResult pAt = h.probeAt(
+          "field",
+          exec -> exec.poke(0x7E0099, 0x42),
+          sylph.debug.exec.RunSpec.frames(1));
+      assertTrue(pAt.cycles() > 0 && pAt.instructions() > 0, "probeAt executes instructions & cycles");
+      assertEquals(1, pAt.framesRun(), "probeAt ran 1 frame");
+      // Parent harness was NOT touched by probeAt
+      h.assertStateHashEquals(fieldHash);
+      assertEquals(0, h.readWram8(0x7E0099), "probeAt did not mutate parent WRAM");
+
+      // Run-until-opcode & stepOver on a fork
+      try (sylph.harness.SylphTestHarness pFork = h.forkFromCheckpoint("field")) {
+        sylph.harness.ProbeResult hitJsr = pFork.runUntilOpcode(0x20, 200_000); // JSR
+        assertTrue(hitJsr.hitBreakpoint(), "runUntilOpcode stopped at JSR (0x20)");
+        sylph.harness.ProbeResult over = pFork.stepOver(200_000);
+        assertTrue(over.returned(), "stepOver returned from JSR");
+      }
+
+      // Synthetic 32 KB LoROM for callSubroutine (RTS), callLongSubroutine (RTL), and negative assertNoNmiHang (STP)
+      byte[] synRom = new byte[32768];
+      int lhdr = 0x7FC0;
+      for (int i = 0; i < 21; i++) synRom[lhdr + i] = (byte) "SYLPH HARNESS TEST   ".charAt(i);
+      synRom[lhdr + 0x15] = 0x20; // LoROM
+      synRom[lhdr + 0x17] = 0x05; // 32 KB
+      synRom[lhdr + 0x1E] = (byte) 0xFF;
+      synRom[lhdr + 0x1F] = (byte) 0xFF;
+      // Reset vector -> $00:8000: SEI; CLC; XCE; SEP #$30; STP ($DB)
+      synRom[0x7FFC] = 0x00;
+      synRom[0x7FFD] = (byte) 0x80;
+      int pc = 0x0000;
+      synRom[pc++] = 0x78; // SEI
+      synRom[pc++] = 0x18; // CLC
+      synRom[pc++] = (byte) 0xFB; // XCE (native mode)
+      synRom[pc++] = (byte) 0xE2; synRom[pc++] = 0x30; // SEP #$30 (8-bit A/X/Y)
+      synRom[pc++] = (byte) 0xDB; // STP (causes assertNoNmiHang to fail!)
+
+      // Near subroutine at $00:8100 (offset 0x0100): LDA $0050; CLC; ADC #$05; STA $0051; RTS
+      int subNear = 0x0100;
+      synRom[subNear++] = (byte) 0xAD; synRom[subNear++] = 0x50; synRom[subNear++] = 0x00; // LDA $0050
+      synRom[subNear++] = 0x18; // CLC
+      synRom[subNear++] = 0x69; synRom[subNear++] = 0x05; // ADC #$05
+      synRom[subNear++] = (byte) 0x8D; synRom[subNear++] = 0x51; synRom[subNear++] = 0x00; // STA $0051
+      synRom[subNear++] = 0x60; // RTS
+
+      // Far subroutine at $00:8200 (offset 0x0200): LDA #$77; STA $0052; RTL
+      int subFar = 0x0200;
+      synRom[subFar++] = (byte) 0xA9; synRom[subFar++] = 0x77; // LDA #$77
+      synRom[subFar++] = (byte) 0x8D; synRom[subFar++] = 0x52; synRom[subFar++] = 0x00; // STA $0052
+      synRom[subFar++] = 0x6B; // RTL
+
+      try (sylph.harness.SylphTestHarness syn = sylph.harness.SylphTestHarness.fromRomBytes(synRom)) {
+        // Boot past native-mode switch to STP
+        syn.stepFrames(1);
+        // Verify negative assertNoNmiHang catches STP halt
+        boolean caughtHang = false;
+        try {
+          syn.assertNoNmiHang(2);
+        } catch (AssertionError expected) {
+          caughtHang = expected.getMessage().contains("STP") || expected.getMessage().contains("NMI hang");
+        }
+        assertTrue(caughtHang, "assertNoNmiHang throws AssertionError on STP/hang ROM");
+
+        // Test callSubroutine (RTS) with WRAM setup + journal verification
+        sylph.harness.ProbeResult rNear = syn.callSubroutine(
+            0x008100, exec -> exec.poke(0x7E0050, 0x10), 1000);
+        assertTrue(rNear.returned(), "callSubroutine (RTS) returned cleanly");
+        assertEquals(0x60, rNear.returnOpcode(), "callSubroutine return opcode is RTS (0x60)");
+        assertTrue(rNear.wramChanged(0x7E0051), "callSubroutine journaled WRAM write at $7E:0051");
+        assertEquals(0x15, rNear.wramNewValue(0x7E0051), "0x10 + 0x05 == 0x15");
+        assertEquals(0x15, rNear.regs().a() & 0xFF, "A register == 0x15 on return");
+
+        // Test callLongSubroutine (RTL)
+        sylph.harness.ProbeResult rFar = syn.callLongSubroutine(0x008200, null, 1000);
+        assertTrue(rFar.returned(), "callLongSubroutine (RTL) returned cleanly");
+        assertEquals(0x6B, rFar.returnOpcode(), "callLongSubroutine return opcode is RTL (0x6B)");
+        assertEquals(0x77, rFar.wramNewValue(0x0052), "callLongSubroutine journaled WRAM write 0x77");
+      }
+
+      // 4. Level 3 — Parallel invariant sweep (SimEngine v2)
+      sylph.harness.SweepResult sw = h.sweep(
+          sylph.harness.SweepSpec.builder()
+              .generate("-*{w}, Right*16", Map.of("w", "0..7"))
+              .maxFrames(40)
+              .abortIf("ram8(0x7E0016) == 0")
+              .accept("ram16(0x7E0010) > " + startHeroX)
+              .probe("hero_x", "ram16(0x7E0010)")
+              .build());
+      assertEquals(8, sw.evaluated(), "sweep evaluated all 8 parallel branches");
+      sw.assertZeroViolations();
+      sw.assertAllAccepted();
+      // Sweep never mutates the parent harness
+      h.assertStateHashEquals(fieldHash);
+    }
+
+    System.out.println("  -> PASS (Checkpoint forks, Level 1 probes/RTS/RTL/journal, Level 2 stepUntil/NMI/VRAM/PNG, Level 3 parallel sweep)");
     passedTests++;
   }
 

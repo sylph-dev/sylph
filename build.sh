@@ -22,6 +22,7 @@ MAIN_SOURCES=(
   "${ROOT_DIR}"/homebrew/src/main/java/sylph/homebrew/*.java
   "${ROOT_DIR}"/sylph-discovery/src/main/java/sylph/discovery/*.java
   "${ROOT_DIR}"/sylph-agent/src/main/java/sylph/agent/*.java
+  "${ROOT_DIR}"/sylph-agent/src/main/java/sylph/harness/*.java
   "${ROOT_DIR}"/sylph-web/src/main/java/sylph/web/*.java
   "${ROOT_DIR}"/tools/probe/src/main/java/sylph/tools/*.java
 )

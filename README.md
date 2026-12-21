@@ -10,7 +10,7 @@
 > **AI / LLM Agents — Start Here (Zero Source Code Needed):**
 > - Read **[AGENTS.md](AGENTS.md)** for the 5-step autonomous discovery & playthrough workflow, Python HTTP helper, address/timeline/condition rules, turbo + plugin notes, and the 34-tool directory.
 > - Read **[docs/11-tool-reference.md](docs/11-tool-reference.md)** for the complete 1:1 parameter, `op` enum, and return-key reference for all 34 tools.
-> - Read **[docs/12-plugins.md](docs/12-plugins.md)** (Plugin API), **[docs/13-simulation-and-expressions.md](docs/13-simulation-and-expressions.md)** (Expressions, Timelines & `SimEngine` v2), and **[docs/14-http-and-mcp-api.md](docs/14-http-and-mcp-api.md)** (HTTP, Auth, Play Mode Stream, SSE & MCP Wire Protocols).
+> - Read **[docs/12-plugins.md](docs/12-plugins.md)** (Plugin API), **[docs/13-simulation-and-expressions.md](docs/13-simulation-and-expressions.md)** (Expressions, Timelines & `SimEngine` v2), **[docs/14-http-and-mcp-api.md](docs/14-http-and-mcp-api.md)** (HTTP, Auth, Play Mode Stream, SSE & MCP Wire Protocols), and **[docs/15-mod-testing-harness.md](docs/15-mod-testing-harness.md)** (In-Process Mod Unit Testing Harness `sylph.harness`).
 > - Or query Sylph directly at runtime via `./sylph help [tool|topic]`, `GET /api/help`, or `{"tool": "sylph_help", "args": {}}`.
 
 ## Requirements
