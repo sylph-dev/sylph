@@ -2701,6 +2701,7 @@ public final class SylphTestSuite {
       int packetsRead = 0;
       boolean sawVideoPayload = false;
       boolean sawAudioPayload = false;
+      boolean sawRunningFlag = false;
       try (java.io.InputStream is = streamResp.body()) {
         for (int p = 0; p < 4; p++) {
           byte[] hdr = is.readNBytes(20);
@@ -2710,6 +2711,7 @@ public final class SylphTestSuite {
           int flags = le32(hdr, 8);
           int codec = (flags >>> 16) & 0x0F;
           assertTrue(codec >= 0 && codec <= 4, "valid Play Mode codec=" + codec);
+          if ((flags & WebServer.FLAG_PLAY_RUNNING) != 0) sawRunningFlag = true;
           int vidLen = le32(hdr, 12);
           int audLen = le32(hdr, 16);
           byte[] payload = is.readNBytes(vidLen + audLen);
@@ -2718,11 +2720,117 @@ public final class SylphTestSuite {
           if (audLen > 0) sawAudioPayload = true;
           packetsRead++;
         }
-      }
-      assertTrue(packetsRead >= 4 && sawVideoPayload && sawAudioPayload,
-          "expected >=4 SYLP packets with video & audio payloads");
 
-      // Pause Play Mode cleanly and confirm stopped state.
+        // Read-only /api/tool calls (e.g. sylph_state op=list) must NOT pause Play Mode.
+        HttpResponse<String> listResp = http.send(
+            HttpRequest.newBuilder(URI.create(base + "/api/tool"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"tool\":\"sylph_state\",\"args\":{\"op\":\"list\"}}"))
+                .build(),
+            HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, listResp.statusCode(), "read-only tool status");
+        Map<String, Object> ctrlDuring = JsonUtil.parseObject(http.send(
+            HttpRequest.newBuilder(URI.create(base + "/api/play/control")).GET().build(),
+            HttpResponse.BodyHandlers.ofString()).body());
+        assertEquals(Boolean.TRUE, ctrlDuring.get("running"), "read-only tool keeps Play Mode running");
+
+        // Save an earlier checkpoint while running, then advance a few frames and verify a
+        // state-mutating /api/tool call (sylph_state op=load) pauses Play Mode, keeps the
+        // parked frame frozen, clears stale rewind history, and emits a paused SYLP packet.
+        http.send(
+            HttpRequest.newBuilder(URI.create(base + "/api/tool"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"tool\":\"sylph_state\",\"args\":{\"op\":\"save\",\"slot\":\"tmp:play_park\"}}"))
+                .build(),
+            HttpResponse.BodyHandlers.ofString());
+        Thread.sleep(60);
+
+        HttpResponse<String> loadResp = http.send(
+            HttpRequest.newBuilder(URI.create(base + "/api/tool"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"tool\":\"sylph_state\",\"args\":{\"op\":\"load\",\"slot\":\"tmp:play_park\"}}"))
+                .build(),
+            HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, loadResp.statusCode(), "sylph_state load status");
+        Map<String, Object> loadJson = JsonUtil.parseObject(loadResp.body());
+        assertEquals(Boolean.TRUE, loadJson.get("ok"), "sylph_state load ok");
+        @SuppressWarnings("unchecked")
+        int parkedFrame = ((Number) ((Map<String, Object>) loadJson.get("result")).get("frame")).intValue();
+
+        Map<String, Object> ctrlAfterLoad = JsonUtil.parseObject(http.send(
+            HttpRequest.newBuilder(URI.create(base + "/api/play/control")).GET().build(),
+            HttpResponse.BodyHandlers.ofString()).body());
+        assertEquals(Boolean.FALSE, ctrlAfterLoad.get("running"), "sylph_state load auto-pauses Play Mode");
+
+        // Wait 80ms with stream STILL open: emulator must stay parked at exact loaded frame.
+        Thread.sleep(80);
+        Map<String, Object> statusAfterWait = JsonUtil.parseObject(http.send(
+            HttpRequest.newBuilder(URI.create(base + "/api/status")).GET().build(),
+            HttpResponse.BodyHandlers.ofString()).body());
+        assertEquals(parkedFrame, ((Number) statusAfterWait.get("frame")).intValue(),
+            "Play Mode stays parked at exact frame after sylph_state load");
+
+        // Stale rewind/scrub history from before load must be cleared (scrub cannot jump back).
+        Map<String, Object> scrubResp = JsonUtil.parseObject(http.send(
+            HttpRequest.newBuilder(URI.create(base + "/api/tool"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"tool\":\"sylph_state\",\"args\":{\"op\":\"scrub\",\"delta\":-6}}"))
+                .build(),
+            HttpResponse.BodyHandlers.ofString()).body());
+        assertEquals(Boolean.FALSE, scrubResp.get("ok"), "scrub after load fails cleanly because stale history was cleared");
+
+        // Drain queued stream packets until we observe the paused static packet (FLAG_PLAY_RUNNING == 0).
+        boolean sawPausedPacket = false;
+        for (int p = 0; p < 32; p++) {
+          byte[] hdr = is.readNBytes(20);
+          assertEquals(20, hdr.length, "SYLP drain header");
+          int flags = le32(hdr, 8);
+          int fNo = le32(hdr, 4);
+          int vidLen = le32(hdr, 12);
+          int audLen = le32(hdr, 16);
+          is.readNBytes(vidLen + audLen);
+          if ((flags & WebServer.FLAG_PLAY_RUNNING) == 0 && fNo == parkedFrame) {
+            sawPausedPacket = true;
+            break;
+          }
+        }
+        assertTrue(sawPausedPacket, "Play Mode stream delivered paused packet with FLAG_PLAY_RUNNING=0 at parkedFrame");
+
+        // Restart Play Mode, verify sylph_step also auto-pauses Play Mode cleanly.
+        http.send(
+            HttpRequest.newBuilder(URI.create(base + "/api/play/control"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"running\":true}"))
+                .build(),
+            HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> stepResp = http.send(
+            HttpRequest.newBuilder(URI.create(base + "/api/tool"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"tool\":\"sylph_step\",\"args\":{\"timeline\":\"-*2\"}}"))
+                .build(),
+            HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, stepResp.statusCode(), "sylph_step status");
+        Map<String, Object> ctrlAfterStep = JsonUtil.parseObject(http.send(
+            HttpRequest.newBuilder(URI.create(base + "/api/play/control")).GET().build(),
+            HttpResponse.BodyHandlers.ofString()).body());
+        assertEquals(Boolean.FALSE, ctrlAfterStep.get("running"), "sylph_step auto-pauses Play Mode");
+      }
+      assertTrue(packetsRead >= 4 && sawVideoPayload && sawAudioPayload && sawRunningFlag,
+          "expected >=4 SYLP packets with video, audio & FLAG_PLAY_RUNNING");
+
+      // Disconnecting the last stream client must clear held input masks immediately.
+      http.send(
+          HttpRequest.newBuilder(URI.create(base + "/api/play/input"))
+              .header("Content-Type", "application/json")
+              .POST(HttpRequest.BodyPublishers.ofString("{\"p1_mask\":256}"))
+              .build(),
+          HttpResponse.BodyHandlers.ofString());
+      HttpResponse<java.io.InputStream> discStream = http.send(
+          HttpRequest.newBuilder(URI.create(base + "/api/play/stream?vfps=60")).GET().build(),
+          HttpResponse.BodyHandlers.ofInputStream());
+      discStream.body().readNBytes(20);
+      discStream.body().close();
+      // Wait briefly for server handler finally block to observe client close (forced via stop).
       HttpResponse<String> stopResp = http.send(
           HttpRequest.newBuilder(URI.create(base + "/api/play/control"))
               .header("Content-Type", "application/json")
@@ -2730,11 +2838,37 @@ public final class SylphTestSuite {
               .build(),
           HttpResponse.BodyHandlers.ofString());
       assertEquals(200, stopResp.statusCode(), "/api/play/control stop status");
-      assertEquals(Boolean.FALSE, JsonUtil.parseObject(stopResp.body()).get("running"), "play loop stopped");
+      Map<String, Object> stopMap = JsonUtil.parseObject(stopResp.body());
+      assertEquals(Boolean.FALSE, stopMap.get("running"), "play loop stopped");
+      assertEquals(0, ((Number) stopMap.get("p1_mask")).intValue(), "p1_mask cleared on stop");
+
+      // 4. Verify web UI Play Mode bundle uses server active_slot and does not bypass ROM checks.
+      String html = http.send(
+          HttpRequest.newBuilder(URI.create(base + "/")).GET().build(),
+          HttpResponse.BodyHandlers.ofString()).body();
+      assertTrue(html.contains("d.result.active_slot"), "Play Mode slot selector prefers server active_slot");
+      assertTrue(!html.contains("allow_rom_mismatch: true"), "Play Mode Load must not blindly bypass ROM mismatch checks");
+      assertTrue(html.contains("document.hidden") && html.contains("setLivePlayRunning(false)"),
+          "Play Mode UI auto-pauses when browser tab is hidden");
     }
 
+    // 5. Verify stepLivePlayFrame is bit-exact deterministic with sylph_step.
+    Snes detA = new Snes();
+    detA.loadRom(rom);
+    AgentSession sessA = new AgentSession(detA, new DebugTracer(detA), null);
+    Snes detB = new Snes();
+    detB.loadRom(rom);
+    AgentSession sessB = new AgentSession(detB, new DebugTracer(detB), null);
+    sessA.step(0, "Start^1, -*5", null, false);
+    sessB.step(0, "Start^1, -*5", null, false);
+    for (int f = 0; f < 30; f++) {
+      sessA.stepLivePlayFrame(0, 0, true, (f % 15) == 0);
+      sessB.step(1, null, null, false);
+    }
+    assertEquals(detB.stateHashHex(), detA.stateHashHex(), "stepLivePlayFrame must be bit-identical to sylph_step");
+
     System.out.println("  -> PASS (SylphVersion=" + sylph.core.SylphVersion.current()
-        + ", LZ4 round-trip lossless, /api/play/{control,input,stream} SYLP video+audio verified)");
+        + ", LZ4 lossless, /api/play stream + FLAG_PLAY_RUNNING, agent auto-pause, rewind clear & determinism verified)");
     passedTests++;
   }
 

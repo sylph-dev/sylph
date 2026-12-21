@@ -582,6 +582,50 @@ public final class WebServer implements AutoCloseable {
     }
   }
 
+  @SuppressWarnings("unchecked")
+  private static boolean shouldPausePlayForTool(String toolName, Map<String, Object> req) {
+    if (toolName == null) return false;
+    String norm = toolName.trim().toLowerCase();
+    if (!norm.startsWith("sylph_")) {
+      norm = "sylph_" + norm;
+    }
+    Map<String, Object> args = (req != null && req.get("args") instanceof Map<?, ?> m)
+        ? (Map<String, Object>) m
+        : (req != null ? req : Map.of());
+    return switch (norm) {
+      case "sylph_step" -> {
+        if (Boolean.TRUE.equals(args.get("dry_run"))) yield false;
+        if (args.get("candidates") instanceof List<?> || args.get("branches") instanceof List<?>) {
+          yield Boolean.TRUE.equals(args.get("auto_commit")) || args.get("commit_index") != null;
+        }
+        yield true;
+      }
+      case "sylph_sim", "sylph_simulate" ->
+          Boolean.TRUE.equals(args.get("auto_commit")) || args.get("commit_index") != null;
+      case "sylph_run_until", "sylph_plan", "sylph_reach" -> true;
+      case "sylph_state" -> {
+        String op = String.valueOf(args.getOrDefault("op", "save")).trim().toLowerCase();
+        yield switch (op) {
+          case "load", "import", "switch_session", "switch", "rewind", "scrub" -> true;
+          default -> false;
+        };
+      }
+      case "sylph_poke", "sylph_freeze" -> {
+        String op = String.valueOf(args.getOrDefault("op", "poke")).trim().toLowerCase();
+        yield !"list".equals(op) && !"get".equals(op);
+      }
+      case "sylph_cmd" -> {
+        String cmd = String.valueOf(args.getOrDefault("command", "")).trim().toLowerCase();
+        yield cmd.startsWith("write");
+      }
+      case "sylph_mode" -> {
+        String m = String.valueOf(args.getOrDefault("mode", "play")).trim().toLowerCase();
+        yield "examine".equals(m);
+      }
+      default -> false;
+    };
+  }
+
   private void handleToolApi(HttpExchange ex) throws IOException {
     if (session == null) {
       byte[] err = "{\"ok\":false,\"error\":\"No AgentSession bound\"}".getBytes(StandardCharsets.UTF_8);
@@ -596,18 +640,20 @@ public final class WebServer implements AutoCloseable {
     String reqBody = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
     String respJson = null;
     String toolName = "?";
+    Map<String, Object> parsedReq = null;
     boolean noWait = false;
     long timeoutMs = 0;
     try {
-      Map<String, Object> req = JsonUtil.parseObject(reqBody);
-      toolName = String.valueOf(req.getOrDefault("tool", req.getOrDefault("cmd", "sylph_observe")));
-      noWait = Boolean.FALSE.equals(req.get("wait"));
-      if (req.get("timeout_ms") instanceof Number n) {
+      parsedReq = JsonUtil.parseObject(reqBody);
+      toolName = String.valueOf(parsedReq.getOrDefault("tool", parsedReq.getOrDefault("cmd", "sylph_observe")));
+      noWait = Boolean.FALSE.equals(parsedReq.get("wait"));
+      if (parsedReq.get("timeout_ms") instanceof Number n) {
         timeoutMs = n.longValue();
       }
     } catch (RuntimeException ignored) {
       // handleJsonLine reports the parse error
     }
+    boolean pausePlay = shouldPausePlayForTool(toolName, parsedReq);
     String busyTool = currentTool;
     if (noWait && busyTool != null) {
       Map<String, Object> busy = new LinkedHashMap<>();
@@ -622,6 +668,12 @@ public final class WebServer implements AutoCloseable {
     } else {
       toolsInFlight.incrementAndGet();
       try {
+        // Pause real-time Play Mode BEFORE taking the session lock whenever an agent/tool
+        // mutates the live timeline (step, state load/import/rewind/scrub, poke, etc.) so
+        // runPlayLoop() can never interleave frames or run away past an agent-parked state.
+        if (pausePlay && playRunning) {
+          stopPlayLoop();
+        }
         synchronized (session) {
           long seq = callSeq.incrementAndGet();
           currentCallSeq = seq;
@@ -639,8 +691,12 @@ public final class WebServer implements AutoCloseable {
           }
           try {
             respJson = sylph.agent.JsonLinesCli.handleJsonLine(session, reqBody);
-            tap.onFrameCompleted(session, true);
-            publishStaticPlayPacketFromSession();
+            if (!playRunning) {
+              tap.onFrameCompleted(session, true);
+              publishStaticPlayPacketFromSession();
+            } else if (tap.connectedClients() > 0) {
+              tap.onFrameCompleted(session, true);
+            }
           } finally {
             if (timer != null) {
               timer.cancel(false);
@@ -915,6 +971,8 @@ public final class WebServer implements AutoCloseable {
   public static final int CODEC_IDX_XOR_LZ4 = 2;
   public static final int CODEC_RGB555_LZ4 = 3;
   public static final int CODEC_NO_CHANGE = 4;
+  /** Header word-2 bit indicating the server's live 60 FPS Play Mode loop is running. */
+  public static final int FLAG_PLAY_RUNNING = 1 << 20;
 
   private static final int PLAY_RING_SIZE = 16;
 
@@ -930,13 +988,16 @@ public final class WebServer implements AutoCloseable {
     final int p1Mask;
     final int[] argbPixels;
     final short[] pcmStereo;
+    final boolean running;
 
-    LiveFrame(long seq, int frameNumber, int p1Mask, int[] argbPixels, short[] pcmStereo) {
+    LiveFrame(
+        long seq, int frameNumber, int p1Mask, int[] argbPixels, short[] pcmStereo, boolean running) {
       this.seq = seq;
       this.frameNumber = frameNumber;
       this.p1Mask = p1Mask;
       this.argbPixels = argbPixels;
       this.pcmStereo = pcmStereo;
+      this.running = running;
     }
   }
 
@@ -944,6 +1005,7 @@ public final class WebServer implements AutoCloseable {
   private final Object playFrameLock = new Object();
   private volatile boolean closed = false;
   private volatile boolean playRunning = false;
+  private volatile long playGeneration = 0L;
   private volatile int playTargetFps = 60;
   private volatile boolean playAudioEnabled = true;
   private volatile int playP1Mask = 0;
@@ -1030,23 +1092,30 @@ public final class WebServer implements AutoCloseable {
   }
 
   private void startPlayLoop() {
+    Thread prev;
     synchronized (playLifecycleLock) {
       if (closed || session == null) return;
       playLastClientMs = System.currentTimeMillis();
       if (playRunning && playLoopThread != null && playLoopThread.isAlive()) {
         return;
       }
+      prev = playLoopThread;
+      long gen = ++playGeneration;
       playRunning = true;
-      Thread t = new Thread(this::runPlayLoop, "sylph-live-play");
+      Thread t = new Thread(() -> runPlayLoop(gen), "sylph-live-play");
       t.setDaemon(true);
       playLoopThread = t;
       t.start();
+    }
+    if (prev != null && prev.isAlive() && prev != Thread.currentThread()) {
+      LockSupport.unpark(prev);
     }
   }
 
   private void stopPlayLoop() {
     Thread t;
     synchronized (playLifecycleLock) {
+      playGeneration++;
       playRunning = false;
       playP1Mask = 0;
       playP2Mask = 0;
@@ -1055,7 +1124,7 @@ public final class WebServer implements AutoCloseable {
     if (t != null && t != Thread.currentThread()) {
       LockSupport.unpark(t);
       try {
-        t.join(500);
+        t.join(2000);
       } catch (InterruptedException ignored) {
         Thread.currentThread().interrupt();
       }
@@ -1065,9 +1134,10 @@ public final class WebServer implements AutoCloseable {
     }
   }
 
-  private void publishLiveFrame(int frameNo, int p1, int[] argbPixels, short[] pcm) {
+  private void publishLiveFrame(
+      int frameNo, int p1, int[] argbPixels, short[] pcm, boolean running) {
     long seq = playFrameSeq.incrementAndGet();
-    LiveFrame lf = new LiveFrame(seq, frameNo, p1, argbPixels, pcm);
+    LiveFrame lf = new LiveFrame(seq, frameNo, p1, argbPixels, pcm, running);
     playRing[(int) (seq & (PLAY_RING_SIZE - 1))] = lf;
     latestPlayFrame = lf;
     synchronized (playFrameLock) {
@@ -1075,26 +1145,26 @@ public final class WebServer implements AutoCloseable {
     }
   }
 
-  private void runPlayLoop() {
+  private void runPlayLoop(long myGen) {
     long nextTickNs = System.nanoTime();
     int rewindTick = 0;
     try {
-      while (playRunning && !closed) {
+      while (playRunning && !closed && playGeneration == myGen) {
         // Auto-pause if all Play Mode tabs disconnected for > 5 seconds.
         if (playStreamClients.get() == 0
             && (System.currentTimeMillis() - playLastClientMs) > 5_000L) {
-          playRunning = false;
-          playP1Mask = 0;
-          playP2Mask = 0;
+          synchronized (playLifecycleLock) {
+            if (playGeneration == myGen) {
+              playRunning = false;
+              playP1Mask = 0;
+              playP2Mask = 0;
+            }
+          }
           break;
         }
         // Yield politely to agent / save-state / workbench tool requests.
         if (toolsInFlight.get() > 0) {
-          try {
-            Thread.sleep(5);
-          } catch (InterruptedException ignored) {
-            break;
-          }
+          LockSupport.parkNanos(5_000_000L);
           nextTickNs = System.nanoTime();
           continue;
         }
@@ -1107,13 +1177,13 @@ public final class WebServer implements AutoCloseable {
         int frameNo;
         int[] argbCopy = new int[FRAME_PIXELS];
         synchronized (session) {
-          if (!playRunning || closed) break;
+          if (!playRunning || closed || playGeneration != myGen) break;
           pcm = session.stepLivePlayFrame(p1, p2, wantAudio, doRewind);
           frameNo = session.snes().frames;
           System.arraycopy(session.snes().ppu.argbFrameBuffer, 0, argbCopy, 0, argbCopy.length);
         }
 
-        publishLiveFrame(frameNo, p1, argbCopy, pcm);
+        publishLiveFrame(frameNo, p1, argbCopy, pcm, true);
 
         int fps = playTargetFps;
         long frameNs = (fps == 60) ? 16_639_266L : (1_000_000_000L / Math.max(15, Math.min(120, fps)));
@@ -1126,14 +1196,25 @@ public final class WebServer implements AutoCloseable {
           nextTickNs = nowNs;
         }
       }
-    } catch (Throwable ignored) {
-      playRunning = false;
+    } catch (Throwable e) {
+      synchronized (playLifecycleLock) {
+        if (playGeneration == myGen) {
+          playRunning = false;
+          playP1Mask = 0;
+          playP2Mask = 0;
+        }
+      }
+      if (!(e instanceof InterruptedException)) {
+        System.err.println("[sylph-play] live loop stopped due to error: " + e);
+      }
     } finally {
       // Sync Workbench / SSE snapshot once when pausing Play Mode (zero SSE churn during play).
-      if (!closed && session != null && toolsInFlight.get() == 0) {
+      if (!closed && session != null && !playRunning && toolsInFlight.get() == 0) {
         synchronized (session) {
-          tap.onFrameCompleted(session, true);
-          publishStaticPlayPacketFromSession();
+          if (!playRunning) {
+            tap.onFrameCompleted(session, true);
+            publishStaticPlayPacketFromSession();
+          }
         }
       }
     }
@@ -1146,7 +1227,7 @@ public final class WebServer implements AutoCloseable {
     System.arraycopy(session.snes().ppu.argbFrameBuffer, 0, pixels, 0, pixels.length);
     int frameNo = session.snes().frames;
     int p1 = session.snes().input1.currentState & 0x0FFF;
-    publishLiveFrame(frameNo, p1, pixels, null);
+    publishLiveFrame(frameNo, p1, pixels, null, playRunning);
   }
 
   /**
@@ -1199,7 +1280,13 @@ public final class WebServer implements AutoCloseable {
       return true;
     }
 
-    byte[] encodePacket(int frameNumber, int p1Mask, int[] argb, short[] mergedAudio, boolean forceKey) {
+    byte[] encodePacket(
+        int frameNumber,
+        int p1Mask,
+        int[] argb,
+        short[] mergedAudio,
+        boolean forceKey,
+        boolean running) {
       if (forceKey || framesSinceKey >= 240) {
         resetPalette();
       }
@@ -1276,7 +1363,10 @@ public final class WebServer implements AutoCloseable {
       byte[] pkt = new byte[20 + totalVideoBytes + audioBytes];
       putLe32(pkt, 0, PLAY_MAGIC);
       putLe32(pkt, 4, frameNumber);
-      putLe32(pkt, 8, (p1Mask & 0x0FFF) | ((codec & 0x0F) << 16));
+      putLe32(
+          pkt,
+          8,
+          (p1Mask & 0x0FFF) | ((codec & 0x0F) << 16) | (running ? FLAG_PLAY_RUNNING : 0));
       putLe32(pkt, 12, totalVideoBytes);
       putLe32(pkt, 16, audioBytes);
 
@@ -1369,10 +1459,11 @@ public final class WebServer implements AutoCloseable {
         ViewerTap.Snapshot snap = tap.latestSnapshot();
         if (snap != null) {
           int[] pxCopy = Arrays.copyOf(snap.argbPixels, snap.argbPixels.length);
-          publishLiveFrame(snap.frameNumber, snap.p1Mask & 0x0FFF, pxCopy, null);
+          publishLiveFrame(snap.frameNumber, snap.p1Mask & 0x0FFF, pxCopy, null, playRunning);
         }
       }
       long lastSentSeq = -1L;
+      long lastSentTapSeq = -1L;
       long lastWriteDoneNs = 0L;
       int backpressureSkips = 0;
       while (!closed && !Thread.currentThread().isInterrupted()) {
@@ -1381,7 +1472,8 @@ public final class WebServer implements AutoCloseable {
           long nowNs = System.nanoTime();
           boolean isFirst = (lastSentSeq < 0);
           // Respect optional client vfps cap (e.g. 30fps Lite) or TCP backpressure skip while running.
-          if (!isFirst && playRunning) {
+          // Never skip static/paused frames so external tool state loads render immediately.
+          if (!isFirst && lf.running && playRunning) {
             if (backpressureSkips > 0 && (lf.seq - lastSentSeq) <= backpressureSkips) {
               synchronized (playFrameLock) {
                 playFrameLock.wait(20);
@@ -1396,8 +1488,11 @@ public final class WebServer implements AutoCloseable {
             }
           }
           short[] audio = collectAudioSince(lastSentSeq, lf.seq);
-          byte[] pkt = encoder.encodePacket(lf.frameNumber, lf.p1Mask, lf.argbPixels, audio, isFirst);
+          byte[] pkt =
+              encoder.encodePacket(
+                  lf.frameNumber, lf.p1Mask, lf.argbPixels, audio, isFirst, lf.running);
           lastSentSeq = lf.seq;
+          lastSentTapSeq = Math.max(lastSentTapSeq, tap.publishedFrames());
           playLastClientMs = System.currentTimeMillis();
           long t0 = System.nanoTime();
           os.write(pkt);
@@ -1412,6 +1507,22 @@ public final class WebServer implements AutoCloseable {
           }
           continue;
         }
+        // When paused, also forward out-of-band ViewerTap updates (e.g. stdio CLI/MCP with --web).
+        if (!playRunning) {
+          ViewerTap.Snapshot snap = tap.latestSnapshot();
+          if (snap != null && snap.publishSeq > lastSentTapSeq) {
+            boolean isFirst = (lastSentSeq < 0 && lastSentTapSeq < 0);
+            byte[] pkt =
+                encoder.encodePacket(
+                    snap.frameNumber, snap.p1Mask & 0x0FFF, snap.argbPixels, null, isFirst, false);
+            lastSentTapSeq = snap.publishSeq;
+            playLastClientMs = System.currentTimeMillis();
+            os.write(pkt);
+            os.flush();
+            lastWriteDoneNs = System.nanoTime();
+            continue;
+          }
+        }
         synchronized (playFrameLock) {
           if (latestPlayFrame != null && latestPlayFrame.seq != lastSentSeq) {
             continue;
@@ -1422,7 +1533,10 @@ public final class WebServer implements AutoCloseable {
     } catch (IOException | InterruptedException ignored) {
       // Client disconnected
     } finally {
-      playStreamClients.updateAndGet(v -> Math.max(0, v - 1));
+      if (playStreamClients.updateAndGet(v -> Math.max(0, v - 1)) == 0) {
+        playP1Mask = 0;
+        playP2Mask = 0;
+      }
       playLastClientMs = System.currentTimeMillis();
     }
   }

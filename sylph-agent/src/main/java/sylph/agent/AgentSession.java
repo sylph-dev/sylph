@@ -1046,8 +1046,8 @@ public final class AgentSession {
     if (detachTracer) {
       perfTracerDetachedFrames++;
     }
+    lastFrameStartState = startState;
     if (startState != null) {
-      lastFrameStartState = startState;
       lastFrameP1 = p1Mask;
       lastFrameP2 = p2Mask;
     }
@@ -1163,9 +1163,17 @@ public final class AgentSession {
     lastFrameStartState = null;
   }
 
-  /** A complete saved state (with its own rendered framebuffer) was just loaded. */
+  /**
+   * A complete saved state (with its own rendered framebuffer) was just loaded: invalidate
+   * single-frame replay and clear rewind/time-travel buffers so scrubbing or rewinding cannot
+   * teleport back into a previous unrelated state or session.
+   */
   private void markExternalStateLoaded() {
     invalidateFrameReplay();
+    rewindRing.clear();
+    historyBuffer.clear();
+    historyCursor = -1;
+    lastInputSummary = "-";
     fbFresh = true;
     framebufferStaleFlag = false;
     if (pluginManager != null) {
@@ -2948,6 +2956,8 @@ public final class AgentSession {
           if (sessionName != null && !sessionName.isBlank()) {
             namedSlots.put(sessionName.trim(), new SavedSlot(bytes, false, snes.frames));
             this.activeSlotName = sessionName.trim();
+          } else {
+            this.activeSlotName = null;
           }
           res.put("imported_path", p.toAbsolutePath().toString());
           res.put("bytes", bytes.length);

@@ -2562,6 +2562,7 @@ const playPalU32 = new Uint32Array(256);
 
 let playModeActive = false;
 let playRunning = false;
+let playControlPending = 0;
 let playStreamConnected = false;
 let playStreamAbort = null;
 let playAudioOn = localStorage.getItem('sylph.play.audio') !== '0';
@@ -2634,7 +2635,18 @@ function initPlayMode() {
   window.addEventListener('keyup', onPlayKeyUp, { passive: false });
   window.addEventListener('blur', releaseAllPlayInputs);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) releaseAllPlayInputs();
+    if (document.hidden) {
+      releaseAllPlayInputs();
+      if (playModeActive && playRunning) {
+        setLivePlayRunning(false);
+      }
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    if (playModeActive) {
+      releaseAllPlayInputs();
+      stopPlayStream();
+    }
   });
 
   updatePlayUiControls();
@@ -2751,6 +2763,7 @@ async function setLivePlayRunning(running) {
   if (!playRunning) {
     playHeldCodes.clear();
     playMouseHeldBtns.clear();
+    playGamepadMask = 0;
     playTurboHeld = false;
     playNextAudioTime = 0;
     highlightPlayButtons(0);
@@ -2758,23 +2771,41 @@ async function setLivePlayRunning(running) {
     ensurePlayAudioContext();
   }
   updatePlayUiControls();
+  const payload = {
+    running: playRunning,
+    fps: effectivePlayFps(),
+    audio: playAudioOn
+  };
+  // Never overwrite live /api/play/input from an async start request (avoids stuck buttons on
+  // quick key tap-release); only force p1_mask: 0 explicitly when pausing.
+  if (!playRunning) {
+    payload.p1_mask = 0;
+  }
+  playControlPending++;
   try {
     const r = await fetch('/api/play/control', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        running: playRunning,
-        fps: effectivePlayFps(),
-        audio: playAudioOn,
-        p1_mask: playRunning ? computePlayMask() : 0
-      })
+      body: JSON.stringify(payload)
     });
     const d = await r.json();
     if (d.ok) {
       playRunning = !!d.running;
-      playLastSentMask = d.p1_mask || 0;
+      if (playRunning) {
+        const wantMask = computePlayMask();
+        if (wantMask !== (d.p1_mask || 0)) {
+          playLastSentMask = -1;
+          syncPlayInputMask();
+        } else {
+          playLastSentMask = wantMask;
+        }
+      } else {
+        playLastSentMask = 0;
+      }
     }
-  } catch (e) { /* ignore */ }
+  } catch (e) { /* ignore */ } finally {
+    playControlPending = Math.max(0, playControlPending - 1);
+  }
   updatePlayUiControls();
 }
 
@@ -2899,9 +2930,9 @@ function releaseAllPlayInputs() {
     playTurboHeld = false;
     pushPlayFpsAndAudio();
   }
-  if (playLastSentMask !== 0) {
+  highlightPlayButtons(0);
+  if (playLastSentMask !== 0 || playInputInFlight || playInputQueuedMask !== null) {
     playLastSentMask = 0;
-    highlightPlayButtons(0);
     playInputQueuedMask = 0;
     flushPlayInputQueue();
   }
@@ -3110,7 +3141,7 @@ function stopPlayStream() {
   playStreamConnected = false;
 }
 
-async function startPlayStream() {
+async function startPlayStream(isReconnect = false) {
   stopPlayStream();
   const ctrl = new AbortController();
   playStreamAbort = ctrl;
@@ -3118,6 +3149,10 @@ async function startPlayStream() {
     const resp = await fetch(`/api/play/stream?vfps=${playVideoFps}`, { signal: ctrl.signal, cache: 'no-store' });
     if (!resp.ok || !resp.body) throw new Error('HTTP ' + resp.status);
     playStreamConnected = true;
+    if (isReconnect) {
+      syncPlayControlFromServer();
+      refreshPlaySlots();
+    }
     const reader = resp.body.getReader();
     let acc = new Uint8Array(0);
     let accLen = 0;
@@ -3135,7 +3170,10 @@ async function startPlayStream() {
 
         let offset = 0;
         let needPaint = false;
+        let packetsInBatch = 0;
         let lastMaskInBatch = playLastHighlightedMask;
+        let lastServerRunningInBatch = playRunning;
+        const prevFrameNo = playLatestFrameNo;
         while (accLen - offset >= 20) {
           const hdr = new DataView(acc.buffer, acc.byteOffset + offset, 20);
           const magic = hdr.getUint32(0, true);
@@ -3147,6 +3185,7 @@ async function startPlayStream() {
           const flagsAndMask = hdr.getUint32(8, true);
           const p1Mask = flagsAndMask & 0x0FFF;
           const codec = (flagsAndMask >>> 16) & 0x0F;
+          const serverRunning = (flagsAndMask & (1 << 20)) !== 0;
           const videoLen = hdr.getUint32(12, true);
           const audioLen = hdr.getUint32(16, true);
           const totalLen = 20 + videoLen + audioLen;
@@ -3160,6 +3199,8 @@ async function startPlayStream() {
           }
           playLatestFrameNo = frameNo;
           lastMaskInBatch = p1Mask;
+          lastServerRunningInBatch = serverRunning;
+          packetsInBatch++;
           playFpsWindowCount++;
           playFpsWindowBytes += totalLen;
           offset += totalLen;
@@ -3169,6 +3210,26 @@ async function startPlayStream() {
         }
         highlightPlayButtons(lastMaskInBatch);
 
+        let uiDirty = false;
+        if (packetsInBatch > 0 && playControlPending === 0 && lastServerRunningInBatch !== playRunning) {
+          playRunning = lastServerRunningInBatch;
+          if (!playRunning) {
+            playHeldCodes.clear();
+            playMouseHeldBtns.clear();
+            playGamepadMask = 0;
+            playTurboHeld = false;
+            playNextAudioTime = 0;
+            playLastSentMask = 0;
+            highlightPlayButtons(0);
+          }
+          uiDirty = true;
+        }
+        if (packetsInBatch > 0 && !playRunning && playLatestFrameNo !== prevFrameNo) {
+          uiDirty = true;
+          if (prevFrameNo > 0 && playLatestFrameNo < prevFrameNo) {
+            refreshPlaySlots();
+          }
+        }
         const now = performance.now();
         if (now - playFpsWindowStart >= 450 && playFpsWindowCount > 0) {
           playMeasuredFps = (playFpsWindowCount * 1000.0) / (now - playFpsWindowStart);
@@ -3176,6 +3237,9 @@ async function startPlayStream() {
           playFpsWindowStart = now;
           playFpsWindowCount = 0;
           playFpsWindowBytes = 0;
+          uiDirty = true;
+        }
+        if (uiDirty) {
           updatePlayUiControls();
         }
         if (offset > 0) {
@@ -3185,12 +3249,21 @@ async function startPlayStream() {
       }
     }
   } catch (e) {
-    if (!ctrl.signal.aborted && playModeActive) {
-      playStreamConnected = false;
-      setTimeout(() => { if (playModeActive) startPlayStream(); }, 600);
-    }
+    // Reconnect handled uniformly in finally (covers both network errors and clean server restart EOF).
   } finally {
-    if (playStreamAbort === ctrl) playStreamConnected = false;
+    if (playStreamAbort === ctrl) {
+      playStreamConnected = false;
+      if (playModeActive && !ctrl.signal.aborted) {
+        if (playRunning) {
+          playRunning = false;
+          releaseAllPlayInputs();
+          updatePlayUiControls();
+        }
+        setTimeout(() => {
+          if (playModeActive && playStreamAbort === ctrl) startPlayStream(true);
+        }, 600);
+      }
+    }
   }
 }
 
@@ -3205,6 +3278,7 @@ async function refreshPlaySlots() {
     });
     const d = await r.json();
     const slots = (d.result && d.result.slots) || [];
+    const activeSlot = d.result && d.result.active_slot;
     const prev = sel.value;
     sel.innerHTML = '';
     for (const s of slots) {
@@ -3215,10 +3289,10 @@ async function refreshPlaySlots() {
       opt.textContent = title;
       sel.appendChild(opt);
     }
-    if (prev && [...sel.options].some(o => o.value === prev)) {
+    if (activeSlot && [...sel.options].some(o => o.value === activeSlot)) {
+      sel.value = activeSlot;
+    } else if (prev && [...sel.options].some(o => o.value === prev)) {
       sel.value = prev;
-    } else if ([...sel.options].some(o => o.value === 'rooftop_girl')) {
-      sel.value = 'rooftop_girl';
     }
   } catch (e) { /* ignore */ }
 }
@@ -3227,11 +3301,26 @@ async function playLoadSelectedSlot() {
   const sel = document.getElementById('playSlotSelect');
   if (!sel || !sel.value) return;
   playNextAudioTime = 0;
-  await fetch('/api/tool', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tool: 'sylph_state', args: { op: 'load', slot: sel.value, allow_rom_mismatch: true } })
-  });
+  releaseAllPlayInputs();
+  try {
+    const r = await fetch('/api/tool', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tool: 'sylph_state', args: { op: 'load', slot: sel.value } })
+    });
+    const d = await r.json();
+    if (!d.ok) {
+      alert(`Failed to load state "${sel.value}": ${d.error || 'unknown error'}`);
+      return;
+    }
+    playRunning = false;
+    if (d.result && typeof d.result.frame === 'number') {
+      playLatestFrameNo = d.result.frame;
+    }
+    updatePlayUiControls();
+  } catch (e) {
+    alert(`Failed to load state "${sel.value}": ${e}`);
+  }
 }
 
 async function playQuickSave() {
@@ -3247,11 +3336,19 @@ async function playQuickSave() {
 
 async function playRewindStep() {
   playNextAudioTime = 0;
-  await fetch('/api/tool', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tool: 'sylph_state', args: { op: 'scrub', delta: -6 } })
-  });
+  try {
+    const r = await fetch('/api/tool', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tool: 'sylph_state', args: { op: 'scrub', delta: -6 } })
+    });
+    const d = await r.json();
+    if (d.ok && d.result && typeof d.result.frame === 'number') {
+      playRunning = false;
+      playLatestFrameNo = d.result.frame;
+      updatePlayUiControls();
+    }
+  } catch (e) { /* ignore */ }
 }
 
 // Startup (after lean-view & play-mode state above are initialized)

@@ -79,8 +79,8 @@ Opening `?view=play` (or toggling **Play Mode** in the top bar) switches the vie
   - **D-Pad:** `E` (Up), `S` (Left), `D` (Down), `F` (Right)
   - **Face Buttons:** `I` (X), `J` (Y), `K` (B), `L` (A)
   - **Shoulders & System:** `A` (L), `;` (R), `V` (Start), `N` (Select)
-- **Streaming Codec (`GET /api/play/stream`):** Per-client lossless **Indexed-8-bit + Persistent-Palette XOR-Delta + LZ4** video frames (~`1–8 KB/frame`) paired with continuous 32,040 Hz stereo S-DSP PCM audio via Web Audio, closing `/events` SSE while playing to eliminate workbench overhead. Supports optional `30fps Lite` video throttling for constrained links.
-- **Control Endpoints:** `POST /api/play/control` (start/pause/fps/audio/video-rate) and `POST /api/play/input` (live controller bitmask updates).
+- **Streaming Codec (`GET /api/play/stream`):** Per-client lossless **Indexed-8-bit + Persistent-Palette XOR-Delta + LZ4** video frames (~`1–8 KB/frame`) paired with continuous 32,040 Hz stereo S-DSP PCM audio via Web Audio, closing `/events` SSE while playing to eliminate workbench overhead. Supports optional `30fps Lite` video throttling for constrained links, carries server running/paused state in packet header bit 20, and auto-reconnects cleanly after server restarts.
+- **Control Endpoints & Agent Safety:** `POST /api/play/control` (start/pause/fps/audio/video-rate) and `POST /api/play/input` (live controller bitmask updates). Hidden browser tabs auto-pause cleanly, and state-mutating `/api/tool` calls (`sylph_step`, `sylph_run_until`, `sylph_plan`, `sylph_state` `load`/`import`/`switch_session`/`rewind`/`scrub`, `sylph_poke`, etc.) pause Play Mode automatically before executing so live emulation never races with or runs away past an agent-parked state.
 
 ---
 
