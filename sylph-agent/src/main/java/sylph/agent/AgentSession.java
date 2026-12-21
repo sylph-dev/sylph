@@ -4435,6 +4435,10 @@ public final class AgentSession {
       out.put("manual_regions", serializeManualRomRegions());
       out.put("count", kb != null ? kb.listManualRomRegions().size() : 0);
       return out;
+    } else if ("find_pointer_tables".equals(op)
+        || "find_ptrs".equals(op)
+        || "reverse_pointers".equals(op)) {
+      return findPointerTables(args, romSize);
     }
 
     byte[] rom = snes.cart.physicalRom();
@@ -4960,6 +4964,86 @@ public final class AgentSession {
       res.put("prescan_summary", ps);
     }
     return res;
+  }
+
+  private Map<String, Object> findPointerTables(Map<String, Object> args, int romSize)
+      throws IOException {
+    int[] explicitTargets = null;
+    Object rawTargets = args.containsKey("targets") ? args.get("targets") : args.get("target");
+    if (rawTargets != null) {
+      List<Integer> parsed = new ArrayList<>();
+      if (rawTargets instanceof List<?> list) {
+        for (Object item : list) {
+          if (item != null) parsed.add(parsePointerTargetOffset(item, romSize));
+        }
+      } else if (rawTargets instanceof Number n) {
+        parsed.add(parsePointerTargetOffset(n, romSize));
+      } else {
+        String s = String.valueOf(rawTargets).trim();
+        if (!s.isEmpty()) {
+          for (String part : s.split(",")) {
+            if (!part.isBlank()) parsed.add(parsePointerTargetOffset(part.trim(), romSize));
+          }
+        }
+      }
+      if (!parsed.isEmpty()) {
+        explicitTargets = new int[parsed.size()];
+        for (int i = 0; i < parsed.size(); i++) explicitTargets[i] = parsed.get(i);
+      }
+    }
+
+    java.util.Set<String> formats = PointerTableFinder.parseFormats(args.get("formats"));
+    int minEntries = args.containsKey("min_entries")
+        ? Math.max(2, parseNumberToken(String.valueOf(args.get("min_entries"))))
+        : 4;
+    int maxTables = args.containsKey("max_tables")
+        ? Math.max(1, parseNumberToken(String.valueOf(args.get("max_tables"))))
+        : 32;
+
+    Integer baseBank = null;
+    if (args.containsKey("base_bank") && args.get("base_bank") != null) {
+      String bb = String.valueOf(args.get("base_bank")).trim();
+      if (!bb.isEmpty()) {
+        if (bb.startsWith("$")) bb = "0x" + bb.substring(1);
+        baseBank = parseNumberToken(bb) & 0xFF;
+      }
+    }
+
+    Integer baseOffset = null;
+    if (args.containsKey("base_offset") && args.get("base_offset") != null) {
+      String bo = String.valueOf(args.get("base_offset")).trim();
+      if (!bo.isEmpty()) {
+        baseOffset = parsePointerTargetOffset(bo, romSize);
+      }
+    }
+
+    boolean apply = Boolean.TRUE.equals(args.get("apply"));
+    PointerTableFinder.Options opts = new PointerTableFinder.Options(
+        explicitTargets, formats, minEntries, maxTables, baseBank, baseOffset, apply);
+    return PointerTableFinder.find(snes, tracer, kb, opts);
+  }
+
+  private int parsePointerTargetOffset(Object item, int romSize) {
+    int off;
+    if (item instanceof Number n) {
+      off = n.intValue();
+    } else {
+      String s = String.valueOf(item).trim();
+      if (s.contains("..")) {
+        s = s.split("\\.\\.", 2)[0].trim();
+      }
+      if (s.contains(":") || s.startsWith("$") || s.toLowerCase().startsWith("rom:")) {
+        off = parseSnesAddressToRomOffset(s);
+      } else {
+        off = parseNumberToken(s);
+      }
+    }
+    if (off < 0 || off >= romSize) {
+      throw new IllegalArgumentException(
+          String.format("Target ROM offset 0x%X is out of physical ROM bounds (0..0x%X)",
+              off, Math.max(0, romSize - 1)));
+    }
+    return off;
   }
 
   private void overlayKbRomRegions(

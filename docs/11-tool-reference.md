@@ -115,14 +115,24 @@ Compiled expression language shared by `sylph_step`, `sylph_run_until`, `sylph_s
 
 #### `sylph_rom_map`
 - **Alias:** `sylph_rommap`
-- **Category:** `ROM Discovery` | **Mode:** `any` (writes KB files on `prescan`/`annotate`/`remove`/`clear_manual`/`save` and `scan_containers` when `apply=true`)
-- **Summary:** Inspect, scan, custom-label, unmap, or persist the physical ROM partition map (`kb/<slug>/world/rom_map.toml`), CDL (`world/cdl.bin`), and `world/asset_catalog.json`.
+- **Category:** `ROM Discovery` | **Mode:** `any` (writes KB files on `prescan`/`annotate`/`remove`/`clear_manual`/`save` and `scan_containers`/`find_pointer_tables` when `apply=true`)
+- **Summary:** Inspect, scan, reverse-search master pointer tables, custom-label, unmap, or persist the physical ROM partition map (`kb/<slug>/world/rom_map.toml`), CDL (`world/cdl.bin`), and `world/asset_catalog.json`.
 - **Parameters:**
-  - `op` (`string`, default `"get"`): `"get"`, `"prescan"`, `"scan_containers"`, `"annotate"` (aliases `"label"`, `"map"`), `"remove"` (alias `"unmap"`), `"list_manual"`, `"clear_manual"`, `"save"`.
+  - `op` (`string`, default `"get"`): `"get"`, `"prescan"`, `"scan_containers"`, `"find_pointer_tables"` (aliases `"find_ptrs"`, `"reverse_pointers"`), `"annotate"` (aliases `"label"`, `"map"`), `"remove"` (alias `"unmap"`), `"list_manual"`, `"clear_manual"`, `"save"`.
+  - **Reverse pointer-table finder fields (for `find_pointer_tables`):**
+    - `targets` (`array` of `string|int`, optional): Known ROM offsets or SNES bus addresses (e.g. `["$C1:0000", "0x020000"]`). When omitted, automatically seeds from live dynamic DMA/VRAM/CGRAM/APU/WRAM-DMA provenance and CDL hits.
+    - `formats` (`array` of `string`, optional): Subset of `["abs24", "bank16", "split24", "offset24"]` (default scans all 4: 24-bit absolute SNES pointers, 16-bit bank-local pointers, split parallel `lo/hi/bank` or `lo/hi` tables, and 24-bit relative offset archive tables).
+    - `min_entries` (`int`, default `4`): Minimum valid entries in an expanded table.
+    - `max_tables` (`int`, default `32`): Maximum ranked candidate tables returned.
+    - `base_bank` (`string|int`, optional): Explicit SNES bank (e.g. `"$C2"`) for cross-bank `bank16`/`split24` tables.
+    - `base_offset` (`string|int`, optional): Explicit physical base offset for `offset24` tables.
+    - `apply` (`boolean`, default `false`): When `true`, annotates discovered pointer tables in KB without overwriting user-authored manual annotations.
   - **Inclusive range fields (for `annotate`/`remove`):** `start_offset` (`string|int`), `end_offset` (`string|int`), `size` (`int`), `snes_span` (`string`, e.g. `"C1:0000..C1:1583"`), `snes_address` (`string`, e.g. `"$C1:0000"` paired with `size`).
   - **Annotation fields (for `annotate`):** `kind` (enum `CODE`, `GFX_TILES`, `COMPRESSED_GFX`, `TILEMAP`, `COMPRESSED_TILEMAP`, `PALETTE`, `AUDIO_SPC`, `COMPRESSED_AUDIO`, `LEVEL_DATA`, `COMPRESSED_LEVEL_DATA`, `SCRIPT_TEXT`, `CPU_DATA`, `POINTER_TABLE`), `custom_label` (alias `label`), `compression`, `color` (`#RRGGBB`), `name`, `dest_target`, `actor_pc`, `description`, `regions` (batch array of region objects for `annotate` or `remove`).
-- **Returns:** `{mapper, rom_size_bytes, active_coverage_pct, mapped_pct, manual_regions_count, coverage: {rom_size_bytes, padding_bytes, active_rom_bytes, mapped_active_bytes, unmapped_active_bytes, manual_mapped_bytes, active_coverage_pct, by_kind_bytes, by_label_bytes}, banks[], regions[], unexplored_regions[], scanned_containers?}` (or `{manual_regions, count}` on `list_manual`).
-- **Example:** `{"tool": "sylph_rom_map", "args": {"op": "annotate", "snes_span": "84:B4D5..84:DD84", "kind": "COMPRESSED_LEVEL_DATA", "custom_label": "Compressed LV Map", "compression": "LZ4"}}`
+- **Returns:** `{mapper, rom_size_bytes, active_coverage_pct, mapped_pct, manual_regions_count, coverage: {rom_size_bytes, padding_bytes, active_rom_bytes, mapped_active_bytes, unmapped_active_bytes, manual_mapped_bytes, active_coverage_pct, by_kind_bytes, by_label_bytes}, banks[], regions[], unexplored_regions[], scanned_containers?}` (or `{manual_regions, count}` on `list_manual`, or `{op, mapper, rom_size_bytes, seed_source, seed_count, seed_targets[], formats_scanned[], elapsed_ms, tables_found, applied, applied_count, tables: [{format, subformat, start_offset, end_offset, size_bytes, snes_start, snes_span, entry_count, stride, confidence, matched_targets, matched_target_offsets[], target_min_offset, target_max_offset, target_span_bytes, monotonic_ratio, sample_entries[]}]}` on `find_pointer_tables`).
+- **Examples:**
+  - `{"tool": "sylph_rom_map", "args": {"op": "find_pointer_tables"}}`
+  - `{"tool": "sylph_rom_map", "args": {"op": "annotate", "snes_span": "84:B4D5..84:DD84", "kind": "COMPRESSED_LEVEL_DATA", "custom_label": "Compressed LV Map", "compression": "LZ4"}}`
 
 #### `sylph_text`
 - **Aliases:** `sylph_script`, `sylph_strings`

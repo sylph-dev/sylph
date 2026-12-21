@@ -269,10 +269,18 @@ public final class ToolCatalog {
         - PRIORITY ORDER:
           1) User-authored manual annotations (`op: "annotate"`, `status: "manual"`) — highest priority, NEVER overwritten
              by `save`, `scan_containers`, or `prescan`!
-          2) Scanned containers (`prescan` / `scan_containers` with `apply: true`) — saved to `rom_map.toml` without
-             touching user-authored manual spans.
+          2) Scanned containers & reverse-discovered pointer tables (`prescan` / `scan_containers` / `find_pointer_tables`
+             with `apply: true`) — saved to `rom_map.toml` without touching user-authored manual spans.
           3) Runtime DMA / CPU->VRAM / CPU->CGRAM / CDL provenance (`CODE`, `AUDIO_SPC`, `GFX_TILES`, `COMPRESSED_GFX`,
              `TILEMAP`, `PALETTE`, `LEVEL_DATA`, `CPU_DATA`) — persisted to `world/cdl.bin` & `world/rom_map.toml` on `save`.
+        - FAST-MAPPING WORKFLOW (100% ROM Coverage in Minutes):
+          1) Boot minimally past logos/title to harvest live DMA/VRAM/CGRAM/APU/WRAM-DMA provenance (`sylph_assets`).
+          2) Run `sylph_rom_map({"op": "find_pointer_tables"})` (auto-seeded from live provenance, or with explicit
+             `targets`) to surface master pointer tables (`abs24`, `bank16`, `split24`, `offset24`).
+          3) Disassemble the loader/decompressor referencing each table (`sylph_disasm` / `sylph_xrefs`) and validate
+             every entry's exact bounds (decompression stream end, BRR end-bit framing, OAM piece counts).
+          4) Run a gap-subtraction loop over the largest remaining `unexplored_regions` in `sylph_rom_map({"op": "get"})`,
+             annotating each verified span via `op: "annotate"` until active coverage reaches ~100%.
         - BUILT-IN KINDS: `CODE`, `GFX_TILES`, `COMPRESSED_GFX`, `TILEMAP`, `COMPRESSED_TILEMAP`, `PALETTE`,
           `AUDIO_SPC`, `COMPRESSED_AUDIO`, `LEVEL_DATA`, `COMPRESSED_LEVEL_DATA`, `SCRIPT_TEXT`, `CPU_DATA`,
           `POINTER_TABLE`, `HEADER`, `PADDING`, `UNMAPPED`. Pair any kind with `custom_label` (e.g. `"SNESMOD BRR Samples"`)
@@ -458,10 +466,16 @@ public final class ToolCatalog {
         "any",
         "Inspect, pre-scan, container-scan, custom-label, unmap, or persist the complete per-bank ROM partition map (world/rom_map.toml). Note: start_offset and end_offset (and snes_span endpoints) are INCLUSIVE.",
         schema(props(
-            "op", propEnum("string", List.of("get", "prescan", "scan_containers", "annotate", "label", "map", "remove", "unmap", "list_manual", "clear_manual", "save"), "get",
-                "Operation: 'get' (inspect coverage & regions), 'prescan' (Frame-0 static + multi-codec scan, apply defaults true), 'scan_containers' (codec/audio container scan, pass apply:true to persist), 'annotate'/'label' (add custom label(s)), 'remove'/'unmap' (trim/delete manual label(s)), 'list_manual', 'clear_manual', 'save' (persist auto CDL/DMA regions + cdl.bin + rom_map.toml)."),
-            "apply", prop("boolean", "For scan_containers (default false) or prescan (default true): persist findings to KB."),
+            "op", propEnum("string", List.of("get", "prescan", "scan_containers", "find_pointer_tables", "annotate", "label", "map", "remove", "unmap", "list_manual", "clear_manual", "save"), "get",
+                "Operation: 'get' (inspect coverage & regions), 'prescan' (Frame-0 static + multi-codec scan, apply defaults true), 'scan_containers' (codec/audio container scan, pass apply:true to persist), 'find_pointer_tables' (reverse pointer-table finder seeded from targets or live DMA/APU/CDL provenance), 'annotate'/'label' (add custom label(s)), 'remove'/'unmap' (trim/delete manual label(s)), 'list_manual', 'clear_manual', 'save' (persist auto CDL/DMA regions + cdl.bin + rom_map.toml)."),
+            "apply", prop("boolean", "For scan_containers / find_pointer_tables (default false) or prescan (default true): persist findings to KB without overwriting manual annotations."),
             "only_unmapped", propDefault("boolean", true, "For prescan / scan_containers: restrict to unmapped spans."),
+            "targets", prop("array", "For find_pointer_tables: optional list of target ROM offsets or SNES addresses (e.g. ['$C1:0000', '0x020000']). If omitted, auto-seeds from live DMA/VRAM/CGRAM/APU/WRAM-DMA provenance & CDL hits."),
+            "formats", prop("array", "For find_pointer_tables: optional format filter list from ['abs24', 'bank16', 'split24', 'offset24']. Default scans all 4 formats."),
+            "min_entries", propDefault("integer", 4, "For find_pointer_tables: minimum valid entries in an expanded table."),
+            "max_tables", propDefault("integer", 32, "For find_pointer_tables: maximum candidate tables returned (sorted by matches & confidence)."),
+            "base_bank", prop("string", "For find_pointer_tables: optional SNES bank (e.g. '$C2' or '0x04') for cross-bank 16-bit pointer tables ('bank16'/'split24')."),
+            "base_offset", prop("string", "For find_pointer_tables: optional physical base offset (e.g. '0x010000') for 'offset24' relative tables."),
             "start_offset", prop("string", "For annotate/remove: INCLUSIVE ROM file start offset (e.g. '0x010000' or integer)."),
             "end_offset", prop("string", "For annotate/remove: INCLUSIVE ROM file end offset (e.g. '0x011583'). Optional if 'size' is given."),
             "size", prop("integer", "Byte length when using start_offset or snes_address instead of end_offset."),
@@ -484,9 +498,12 @@ public final class ToolCatalog {
             "banks", "Per-bank stats and contiguous segments[]",
             "regions", "All non-padding mapped regions + >=64B UNMAPPED gaps",
             "unexplored_regions", "Remaining UNMAPPED spans >= 128 bytes",
-            "scanned_containers", "Containers found when op is prescan or scan_containers"),
+            "scanned_containers", "Containers found when op is prescan or scan_containers",
+            "tables", "For op='find_pointer_tables': ranked candidate master pointer tables [{format, subformat, start_offset, end_offset, snes_start, entry_count, stride, confidence, matched_targets, target_min_offset, target_max_offset, sample_entries[]}]"),
         List.of(
             Map.of("op", "get"),
+            Map.of("op", "find_pointer_tables"),
+            Map.of("op", "find_pointer_tables", "targets", List.of("$C1:0000", "$C1:0800"), "apply", true),
             Map.of("op", "scan_containers", "apply", true),
             Map.of("op", "annotate", "snes_span", "C1:0000..C1:1583", "kind", "AUDIO_SPC", "custom_label", "SNESMOD SPC700 Driver", "dest_target", "APU $0200"),
             Map.of("op", "save"))));

@@ -37,7 +37,31 @@ Commercial and homebrew SNES games store graphics, tilemaps, level layouts, and 
     - `op: "annotate"` (or `"label"` / `"map"`, and `sylph_kb` `op: "map_rom"`): Accepts **inclusive** ROM file offsets (`start_offset`, `end_offset`, or `size`) or **inclusive** SNES CPU spans (`snes_span: "84:B4D5..84:DD84"` or `snes_address: "$84:B4D5", size: 10412`), single or batch `regions: [...]`. Manual mappings take top priority and are never overwritten by `op: "save"` or `prescan`.
     - `op: "remove"` (or `"unmap"`): Cleanly removes or trims/splits manual mappings across any specified file offset or SNES bus span.
     - `op: "prescan"` / `op: "scan_containers"`: Runs the static + multi-codec scanner (`prescan` defaults `apply: true`; `scan_containers` defaults `apply: false`).
+    - `op: "find_pointer_tables"`: Reverse-searches the physical ROM for master pointer tables (`abs24`, `bank16`, `split24`, `offset24`) referencing either explicit `targets` or automatically seeded live DMA/APU/WRAM-DMA/CDL provenance, expands full table bounds, scores confidence, and optionally annotates tables (`apply: true`) without overwriting manual mappings.
   - **Interactive Web Workbench Labeling:** In Tab 4 (`ROM Map`), click `⚡ Pre-Scan ROM (Static + Codecs)`, `🔍 Scan Containers`, `🏷️ + Label ROM Range`, or any `UNMAPPED` bank bar segment to inspect and label ROM ranges live.
+
+### 2.1 Fast-Mapping Workflow (~100% ROM Coverage via Reverse Pointer-Table Discovery)
+
+Instead of playing through an entire 2–4 MiB SNES game to trigger every asset via runtime CDL, use Sylph's reverse pointer-table workflow to map almost the entire ROM from just a few seconds of boot provenance:
+
+1. **Minimal Boot to Harvest Dynamic Provenance:**
+   - Run `sylph_prescan(apply=true)` at Frame 0, then step minimally past publisher logos/title into gameplay (`sylph_step`) to trigger initial DMA transfers (`VRAM`, `CGRAM`, `$2180` WRAM-DMA), CPU->VRAM/CGRAM streams, and SPC700/APU uploads.
+   - Inspect `sylph_assets` to see the exact ROM source offsets and loader caller PCs captured so far.
+2. **Surface Master Pointer Tables (`sylph_rom_map(op="find_pointer_tables")`):**
+   - Call `sylph_rom_map(op="find_pointer_tables")` with no `targets` to auto-seed from all live dynamic DMA/APU/WRAM-DMA/CDL provenance (or pass explicit `targets: ["$C1:0000", "0x020000"]` for a specific asset).
+   - Sylph scans the physical ROM in `<250 ms` across all four common SNES pointer table layouts:
+     - **`abs24`**: 24-bit absolute SNES pointers (`lo, hi, bank`, 3-byte stride, LoROM/HiROM/ExHiROM bus-aware),
+     - **`bank16`**: 16-bit bank-local pointers (`lo, hi`, 2-byte stride, same-bank or `base_bank` / cross-bank),
+     - **`split24`**: parallel byte arrays (`lo[N]`, `hi[N]`, `bank[N]` or `lo[N]`, `hi[N]` with matching index `i`),
+     - **`offset24`**: 24-bit relative archive offset tables (`base + u24le`, relative to table start, bank start, or `base_offset`).
+   - Pass `apply: true` to persist discovered pointer table spans into `world/rom_map.toml` without overwriting manual annotations.
+3. **Disassemble Loaders & Validate Exact Entry Bounds:**
+   - Use `sylph_xrefs` / `sylph_disasm` / `sylph_decompile` on the caller PCs that read each discovered table to identify the game's decompressor, BRR audio uploader, tilemap/map loader, or OAM sprite table format.
+   - Walk every entry in the discovered master table and measure exact byte bounds (e.g., running the game's decompression stream to its terminator, scanning 9-byte S-DSP BRR blocks to the end-bit flag, or parsing OAM piece counts/headers), then batch-annotate all verified spans via `sylph_rom_map(op="annotate", regions=[...])`.
+4. **Gap-Subtraction Loop to ~100% Coverage:**
+   - Call `sylph_rom_map(op="get")` and sort `unexplored_regions` by `size_bytes` descending.
+   - For the largest remaining gap, inspect its start bytes (`sylph_read`) and feed its address back into `sylph_rom_map(op="find_pointer_tables", targets=["0x..."])` to uncover the next master table.
+   - Repeat until `coverage.active_coverage_pct` approaches `100%`, then persist with `sylph_rom_map(op="save")`.
 
 ---
 

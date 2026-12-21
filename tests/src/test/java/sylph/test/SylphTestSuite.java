@@ -29,7 +29,7 @@ import sylph.web.WebServer;
  */
 public final class SylphTestSuite {
 
-  private static final int TOTAL_TESTS = 21;
+  private static final int TOTAL_TESTS = 22;
   private static int passedTests = 0;
   private static Path testWorkDir;
 
@@ -76,6 +76,7 @@ public final class SylphTestSuite {
       test19ExHiromAndSaveStateCartridgeCompat();
       test20PpuColorMathBrightnessAndApuClock();
       test21PlayModeStreamCodecAndVersion();
+      test22ReversePointerTableFinder();
     } finally {
       try (var s = Files.walk(testWorkDir)) {
         s.sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
@@ -2869,6 +2870,253 @@ public final class SylphTestSuite {
 
     System.out.println("  -> PASS (SylphVersion=" + sylph.core.SylphVersion.current()
         + ", LZ4 lossless, /api/play stream + FLAG_PLAY_RUNNING, agent auto-pause, rewind clear & determinism verified)");
+    passedTests++;
+  }
+
+  @SuppressWarnings("unchecked")
+  private static void test22ReversePointerTableFinder() throws Exception {
+    System.out.println("[Test 22/22] Reverse Pointer-Table Finder (abs24, bank16, split24, offset24, provenance & apply)...");
+
+    // 1. Build a 2 MiB HiROM with valid header + all 4 pointer table formats
+    int hiSize = 2 * 1024 * 1024;
+    byte[] hiRom = new byte[hiSize];
+    // Fill with non-zero, non-0xFF deterministic noise that won't accidentally form valid tables
+    for (int i = 0; i < hiSize; i++) {
+      hiRom[i] = (byte) ((i * 73 + 0x5A) & 0xFF);
+    }
+    // Clear padding sentinels around our test tables
+    java.util.Arrays.fill(hiRom, 0x0101E0, 0x010240, (byte) 0x00);
+    java.util.Arrays.fill(hiRom, 0x0200E0, 0x020140, (byte) 0x00);
+    java.util.Arrays.fill(hiRom, 0x0303E0, 0x030440, (byte) 0x00);
+    java.util.Arrays.fill(hiRom, 0x040000 - 32, 0x040040, (byte) 0x00);
+    java.util.Arrays.fill(hiRom, 0x0500E0, 0x050140, (byte) 0x00);
+
+    // Valid HiROM header at 0xFFC0
+    int hdr = 0xFFC0;
+    String title = "SYLPH PTR TEST HIROM ";
+    for (int i = 0; i < 21; i++) hiRom[hdr + i] = (byte) title.charAt(i);
+    hiRom[hdr + 0x15] = 0x31; // Fast HiROM
+    hiRom[hdr + 0x16] = 0x00; // ROM only
+    hiRom[hdr + 0x17] = 0x0B; // 2 MiB
+    hiRom[hdr + 0x18] = 0x00; // 0 SRAM
+    hiRom[hdr + 0x1C] = 0x00;
+    hiRom[hdr + 0x1D] = 0x00;
+    hiRom[hdr + 0x1E] = (byte) 0xFF;
+    hiRom[hdr + 0x1F] = (byte) 0xFF;
+    // Reset vector at 0xFFFC -> $8000, minimal STP/BRA loop at 0x8000
+    hiRom[0xFFFC] = 0x00;
+    hiRom[0xFFFD] = (byte) 0x80;
+    hiRom[0x8000] = (byte) 0x80; // BRA -2
+    hiRom[0x8001] = (byte) 0xFE;
+
+    // Table A: abs24 at 0x010200 (8 entries -> 0x010200..0x010217) pointing into banks $C4..$C7
+    int[] abs24Targets = {
+      0x041000, 0x042400, 0x045800, 0x051200, 0x058000, 0x062000, 0x06A400, 0x071800
+    };
+    for (int i = 0; i < abs24Targets.length; i++) {
+      int t = abs24Targets[i];
+      int p = 0x010200 + i * 3;
+      hiRom[p] = (byte) (t & 0xFF);
+      hiRom[p + 1] = (byte) ((t >>> 8) & 0xFF);
+      hiRom[p + 2] = (byte) (0xC0 | ((t >>> 16) & 0x3F));
+    }
+
+    // Table B: bank16 at 0x020100 (6 entries -> 0x020100..0x02010B) pointing into same bank $C2
+    int[] bank16Targets = {
+      0x021000, 0x022200, 0x023800, 0x025100, 0x027400, 0x029C00
+    };
+    for (int i = 0; i < bank16Targets.length; i++) {
+      int t = bank16Targets[i];
+      int p = 0x020100 + i * 2;
+      hiRom[p] = (byte) (t & 0xFF);
+      hiRom[p + 1] = (byte) ((t >>> 8) & 0xFF);
+    }
+
+    // Table C: split24 (lo[8], hi[8], bank[8]) at 0x030400..0x030417 pointing into banks $C6..$C7
+    int[] split24Targets = {
+      0x061010, 0x061820, 0x062430, 0x063840, 0x070450, 0x071260, 0x072870, 0x074080
+    };
+    for (int i = 0; i < split24Targets.length; i++) {
+      int t = split24Targets[i];
+      hiRom[0x030400 + i] = (byte) (t & 0xFF);
+      hiRom[0x030408 + i] = (byte) ((t >>> 8) & 0xFF);
+      hiRom[0x030410 + i] = (byte) (0xC0 | ((t >>> 16) & 0x3F));
+    }
+
+    // Table D: offset24 (table_start relative) at 0x040000..0x040011 (6 entries)
+    int[] off24Rel = {0x000018, 0x000200, 0x000680, 0x000B40, 0x001300, 0x001E00};
+    for (int i = 0; i < off24Rel.length; i++) {
+      int v = off24Rel[i];
+      int p = 0x040000 + i * 3;
+      hiRom[p] = (byte) (v & 0xFF);
+      hiRom[p + 1] = (byte) ((v >>> 8) & 0xFF);
+      hiRom[p + 2] = (byte) ((v >>> 16) & 0xFF);
+    }
+
+    // Table E: offset24 (bank_start relative) at 0x050100..0x05010E (5 entries, base = 0x050000)
+    int[] bankRel = {0x000400, 0x000900, 0x001100, 0x001A00, 0x002400};
+    for (int i = 0; i < bankRel.length; i++) {
+      int v = bankRel[i];
+      int p = 0x050100 + i * 3;
+      hiRom[p] = (byte) (v & 0xFF);
+      hiRom[p + 1] = (byte) ((v >>> 8) & 0xFF);
+      hiRom[p + 2] = (byte) ((v >>> 16) & 0xFF);
+    }
+
+    Snes hiSnes = new Snes();
+    hiSnes.loadRom(hiRom);
+    DebugTracer hiTracer = new DebugTracer(hiSnes);
+    KnowledgeBase hiKbObj = new KnowledgeBase(
+        testWorkDir.resolve("ptr-test-hirom-kb"), "ptr-test-hirom", "SYLPH PTR TEST HIROM", "00", "00000000", "HiROM");
+    AgentSession hiSess = new AgentSession(hiSnes, hiTracer, hiKbObj);
+    // Test abs24 via SNES address target ($C5:1200 -> 0x051200)
+    Map<String, Object> rAbs = JsonLinesCli.dispatchTool(
+        hiSess, "sylph_rom_map",
+        Map.of("op", "find_pointer_tables", "targets", List.of("$C5:1200", "0x06A400"), "formats", List.of("abs24")));
+    List<Map<String, Object>> tAbs = (List<Map<String, Object>>) rAbs.get("tables");
+    assertTrue(!tAbs.isEmpty(), "abs24 finds master 24-bit pointer table");
+    assertEquals("abs24", tAbs.get(0).get("format"), "abs24 format");
+    assertEquals("0x010200", tAbs.get(0).get("start_offset"), "abs24 start_offset");
+    assertEquals("0x010217", tAbs.get(0).get("end_offset"), "abs24 inclusive end_offset");
+    assertEquals(8, ((Number) tAbs.get(0).get("entry_count")).intValue(), "abs24 entry_count");
+    assertEquals(3, ((Number) tAbs.get(0).get("stride")).intValue(), "abs24 stride");
+    assertEquals(2, ((Number) tAbs.get(0).get("matched_targets")).intValue(), "abs24 matched_targets");
+    assertEquals("0x041000", tAbs.get(0).get("target_min_offset"), "abs24 target_min_offset");
+    assertEquals("0x071800", tAbs.get(0).get("target_max_offset"), "abs24 target_max_offset");
+
+    // Test bank16
+    Map<String, Object> rB16 = JsonLinesCli.dispatchTool(
+        hiSess, "sylph_rom_map",
+        Map.of("op", "find_pointer_tables", "targets", List.of("$C2:3800", "$C2:7400"), "formats", List.of("bank16")));
+    List<Map<String, Object>> tB16 = (List<Map<String, Object>>) rB16.get("tables");
+    assertTrue(!tB16.isEmpty(), "bank16 finds 16-bit bank-local pointer table");
+    assertEquals("bank16", tB16.get(0).get("format"), "bank16 format");
+    assertEquals("0x020100", tB16.get(0).get("start_offset"), "bank16 start_offset");
+    assertEquals("0x02010B", tB16.get(0).get("end_offset"), "bank16 inclusive end_offset");
+    assertEquals(6, ((Number) tB16.get(0).get("entry_count")).intValue(), "bank16 entry_count");
+
+    // Test split24
+    Map<String, Object> rSplit = JsonLinesCli.dispatchTool(
+        hiSess, "sylph_rom_map",
+        Map.of("op", "find_pointer_tables", "targets", List.of("$C6:2430", "$C7:1260"), "formats", List.of("split24")));
+    List<Map<String, Object>> tSplit = (List<Map<String, Object>>) rSplit.get("tables");
+    assertTrue(!tSplit.isEmpty(), "split24 finds parallel lo/hi/bank pointer table");
+    assertEquals("split24", tSplit.get(0).get("format"), "split24 format");
+    assertEquals("0x030400", tSplit.get(0).get("start_offset"), "split24 start_offset");
+    assertEquals("0x030417", tSplit.get(0).get("end_offset"), "split24 inclusive end_offset");
+    assertEquals(8, ((Number) tSplit.get(0).get("entry_count")).intValue(), "split24 entry_count");
+
+    // Test offset24 (both table_start and bank_start)
+    Map<String, Object> rOff = JsonLinesCli.dispatchTool(
+        hiSess, "sylph_rom_map",
+        Map.of("op", "find_pointer_tables",
+            "targets", List.of("0x040680", "0x041300", "0x050900", "0x051A00"),
+            "formats", List.of("offset24")));
+    List<Map<String, Object>> tOff = (List<Map<String, Object>>) rOff.get("tables");
+    boolean foundTableRel = tOff.stream().anyMatch(m ->
+        "0x040000".equals(m.get("start_offset")) && "0x040011".equals(m.get("end_offset"))
+            && "table_start".equals(m.get("base_mode")));
+    boolean foundBankRel = tOff.stream().anyMatch(m ->
+        "0x050100".equals(m.get("start_offset")) && "0x05010E".equals(m.get("end_offset"))
+            && "bank_start".equals(m.get("base_mode")));
+    assertTrue(foundTableRel, "offset24 finds table_start-relative archive table");
+    assertTrue(foundBankRel, "offset24 finds bank_start-relative archive table");
+
+    // Test all-formats scan speed on 2 MiB ROM (< 250 ms)
+    Map<String, Object> rAll = JsonLinesCli.dispatchTool(
+        hiSess, "sylph_rom_map",
+        Map.of("op", "find_pointer_tables",
+            "targets", List.of("$C5:1200", "$C2:3800", "$C6:2430", "0x040680")));
+    double elapsedMs = ((Number) rAll.get("elapsed_ms")).doubleValue();
+    assertTrue(elapsedMs < 250.0, "2 MiB all-formats scan finishes in <250ms (was " + elapsedMs + "ms)");
+
+    // 2. Test live dynamic provenance auto-seeding (targets omitted)
+    // Mark a 64-byte CDL_APU_SOURCE run at 0x051200 (targeted by abs24 table at 0x010200)
+    for (int i = 0; i < 64; i++) {
+      hiSess.tracer().cdl[0x051200 + i] |= sylph.debug.DebugTracer.CDL_APU_SOURCE;
+    }
+    Map<String, Object> rAuto = JsonLinesCli.dispatchTool(
+        hiSess, "sylph_rom_map",
+        Map.of("op", "find_pointer_tables"));
+    assertEquals("live_provenance", rAuto.get("seed_source"), "Auto-seeds from live provenance when targets omitted");
+    assertTrue(((Number) rAuto.get("seed_count")).intValue() >= 1, "Live provenance collected >= 1 seed");
+    List<Map<String, Object>> tAuto = (List<Map<String, Object>>) rAuto.get("tables");
+    assertTrue(
+        tAuto.stream().anyMatch(m -> "0x010200".equals(m.get("start_offset")) && "abs24".equals(m.get("format"))),
+        "Live provenance auto-seeding discovers abs24 master table at 0x010200");
+
+    // 3. Test apply=true non-overwrite guarantee against user-authored manual annotations
+    JsonLinesCli.dispatchTool(
+        hiSess, "sylph_rom_map",
+        Map.of("op", "annotate",
+            "start_offset", "0x010200",
+            "end_offset", "0x010217",
+            "kind", "CPU_DATA",
+            "custom_label", "Protected Manual Table"));
+    Map<String, Object> rApply = JsonLinesCli.dispatchTool(
+        hiSess, "sylph_rom_map",
+        Map.of("op", "find_pointer_tables",
+            "targets", List.of("$C5:1200", "$C2:3800"),
+            "apply", true));
+    assertTrue(Boolean.TRUE.equals(rApply.get("applied")), "apply=true reported");
+    assertTrue(((Number) rApply.get("applied_count")).intValue() >= 1, "Non-overlapping table applied to KB");
+
+    Map<String, Object> manualAfter = JsonLinesCli.dispatchTool(
+        hiSess, "sylph_rom_map", Map.of("op", "list_manual"));
+    List<Map<String, Object>> manualRegs = (List<Map<String, Object>>) manualAfter.get("manual_regions");
+    boolean manualPreserved = manualRegs.stream().anyMatch(m ->
+        "0x010200".equals(m.get("start_offset"))
+            && "CPU_DATA".equals(m.get("kind"))
+            && "Protected Manual Table".equals(m.get("custom_label")));
+    boolean bank16Annotated = manualRegs.stream().anyMatch(m ->
+        "0x020100".equals(m.get("start_offset"))
+            && "POINTER_TABLE".equals(m.get("kind")));
+    assertTrue(manualPreserved, "apply=true NEVER overwrites user-authored manual annotations");
+    assertTrue(bank16Annotated, "apply=true annotates non-overlapping discovered pointer tables");
+
+    // 4. Test LoROM bus translation (abs24 FastROM $82:9000 -> physical 0x011000)
+    int loSize = 256 * 1024;
+    byte[] loRom = new byte[loSize];
+    for (int i = 0; i < loSize; i++) loRom[i] = (byte) ((i * 37 + 0x33) & 0xFF);
+    java.util.Arrays.fill(loRom, 0x001000 - 32, 0x001040, (byte) 0x00);
+    // Valid LoROM header at 0x7FC0
+    int lhdr = 0x7FC0;
+    String lTitle = "SYLPH PTR TEST LOROM ";
+    for (int i = 0; i < 21; i++) loRom[lhdr + i] = (byte) lTitle.charAt(i);
+    loRom[lhdr + 0x15] = 0x30; // Fast LoROM
+    loRom[lhdr + 0x17] = 0x08; // 256 KB
+    loRom[lhdr + 0x1E] = (byte) 0xFF;
+    loRom[lhdr + 0x1F] = (byte) 0xFF;
+    loRom[0x7FFC] = 0x00;
+    loRom[0x7FFD] = (byte) 0x80;
+    // 5 FastROM LoROM abs24 pointers at 0x001000..0x00100E ($82:9000, $82:A000, $83:8400, $83:B200, $84:C000)
+    int[][] loPtrs = {{0x82, 0x9000}, {0x82, 0xA000}, {0x83, 0x8400}, {0x83, 0xB200}, {0x84, 0xC000}};
+    for (int i = 0; i < loPtrs.length; i++) {
+      int p = 0x001000 + i * 3;
+      loRom[p] = (byte) (loPtrs[i][1] & 0xFF);
+      loRom[p + 1] = (byte) ((loPtrs[i][1] >>> 8) & 0xFF);
+      loRom[p + 2] = (byte) loPtrs[i][0];
+    }
+    Snes loSnes = new Snes();
+    loSnes.loadRom(loRom);
+    DebugTracer loTracer = new DebugTracer(loSnes);
+    AgentSession loSess = new AgentSession(loSnes, loTracer, null);
+    Map<String, Object> rLo = JsonLinesCli.dispatchTool(
+        loSess, "sylph_rom_map",
+        Map.of("op", "find_pointer_tables", "targets", List.of("$82:9000", "$83:B200"), "formats", List.of("abs24")));
+    List<Map<String, Object>> tLo = (List<Map<String, Object>>) rLo.get("tables");
+    assertTrue(!tLo.isEmpty(), "LoROM abs24 finds FastROM 24-bit pointer table");
+    assertEquals("0x001000", tLo.get(0).get("start_offset"), "LoROM abs24 start_offset");
+    assertEquals("0x00100E", tLo.get(0).get("end_offset"), "LoROM abs24 inclusive end_offset");
+    assertEquals(5, ((Number) tLo.get(0).get("entry_count")).intValue(), "LoROM abs24 entry_count");
+
+    // 5. Verify ToolCatalog / sylph_help documents find_pointer_tables
+    String helpRomMap = sylph.agent.ToolCatalog.formatCliHelp("sylph_rom_map");
+    assertTrue(helpRomMap.contains("find_pointer_tables"), "sylph_help documents find_pointer_tables");
+    assertTrue(helpRomMap.contains("targets"), "sylph_help documents targets parameter");
+    assertTrue(helpRomMap.contains("formats"), "sylph_help documents formats parameter");
+
+    System.out.println("  -> PASS (abs24, bank16, split24, offset24 [table_start & bank_start], LoROM, live provenance, apply non-overwrite, 2 MiB in " + elapsedMs + "ms)");
     passedTests++;
   }
 

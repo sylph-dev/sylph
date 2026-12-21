@@ -109,9 +109,10 @@ Standard JSON-RPC 2.0 MCP server (`initialize`, `tools/list`, `tools/call`). Eve
      - `commit_verified: true` proves the live state equals the simulated branch.
    - **Spatial navigation:** Use `call("sylph_plan", target_x=160, target_y=112, avoid="hero.hp < 3", commit=True)` for in-engine beam-search pathfinding.
 
-5. **Close Unmapped Gaps to 100% & Export (`sylph_rom_map`, `sylph_disasm`, `sylph_decompile`, `sylph_extract`)**
-   - Run `call("sylph_rom_map", op="save")` to persist all runtime CDL code, DMA, `$2180` WRAM-DMA, CPU->VRAM/CGRAM stream, and APU audio provenance (`world/rom_map.toml`, `world/cdl.bin`, `world/asset_catalog.json`).
-   - Inspect `unexplored_regions` in `call("sylph_rom_map", op="get")`. Use `sylph_xrefs`, `sylph_disasm`, and `sylph_decompile` to identify any remaining custom lookup tables, annotate routines via `sylph_kb(op="annotate_routine", ...)`, and label custom ROM spans via `sylph_rom_map(op="annotate", ...)`.
+5. **Fast-Map & Close Unmapped Gaps to ~100% (`sylph_rom_map`, `sylph_disasm`, `sylph_decompile`, `sylph_extract`)**
+   - **Minimal boot -> provenance -> reverse pointer tables:** Boot past logos/title to harvest live DMA/VRAM/CGRAM/APU/WRAM-DMA provenance (`sylph_assets`), then run `call("sylph_rom_map", op="find_pointer_tables")` (auto-seeded from live provenance, or with explicit `targets`) to surface master pointer tables (`abs24`, `bank16`, `split24`, `offset24`). Pass `apply=True` to annotate discovered tables without overwriting manual labels.
+   - **Disassemble loaders & validate entry bounds:** Use `sylph_xrefs`, `sylph_disasm`, and `sylph_decompile` on the loader/decompressor referencing each table, validate every entry's exact byte bounds (decompression stream end, BRR end-bit framing, OAM piece counts), annotate routines via `sylph_kb(op="annotate_routine", ...)`, and batch-label verified spans via `sylph_rom_map(op="annotate", regions=[...])`.
+   - **Gap-subtraction loop:** Inspect `unexplored_regions` in `call("sylph_rom_map", op="get")` (largest gaps first), feed unmapped starts into `find_pointer_tables(targets=[...])` until active coverage approaches 100%, and persist everything with `call("sylph_rom_map", op="save")` (`world/rom_map.toml`, `world/cdl.bin`, `world/asset_catalog.json`).
 
 ---
 
@@ -187,7 +188,7 @@ Standard JSON-RPC 2.0 MCP server (`initialize`, `tools/list`, `tools/call`). Eve
 | :--- | :--- | :--- |
 | **Docs** | `sylph_help` | Live tool schemas, op enums, return keys & workflow guides (`tool` or `topic`) |
 | **ROM Discovery** | `sylph_prescan` | Frame-0 static call-graph, 8 SNES compression codecs, GIF/magic, BRR/SNESMOD, ptr tables & 4bpp scan |
-| **ROM Discovery** | `sylph_rom_map` | `get`, `prescan`, `scan_containers`, `annotate`/`label`, `remove`/`unmap`, `list_manual`, `save` |
+| **ROM Discovery** | `sylph_rom_map` | `get`, `prescan`, `scan_containers`, `find_pointer_tables`, `annotate`/`label`, `remove`/`unmap`, `list_manual`, `save` |
 | **ROM Discovery** | `sylph_text` | Scan, configure (`text/script_schema.json`), decode, dump & search DTE/dictionary RPG scripts |
 | **Execution** | `sylph_step` | Advance `frames` or `timeline` (with `repeat` & `(group)*N`), `until` early-stop, `symbol_min`/`max` |
 | **Execution** | `sylph_sim` | Dry-run branch search. v2: parallel workers, `generate`, `probes`, `then`, `abort_if`, `accept`/`score`, commit `best` by verified replay or exact `load`, handles. Legacy: `first_damage_frame` & `commit_index` |

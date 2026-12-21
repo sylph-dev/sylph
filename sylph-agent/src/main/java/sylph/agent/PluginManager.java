@@ -595,7 +595,9 @@ public final class PluginManager {
           ? Capabilities.READ : Capabilities.STATE;
       case "sylph_kb" -> (op.isEmpty() || "query".equals(op) || "get_ui".equals(op) || "list_rom_labels".equals(op))
           ? Capabilities.READ : Capabilities.KB;
-      case "sylph_rom_map", "sylph_rommap" -> (op.isEmpty() || "get".equals(op) || "list_manual".equals(op))
+      case "sylph_rom_map", "sylph_rommap" -> (op.isEmpty() || "get".equals(op) || "list_manual".equals(op)
+          || (("find_pointer_tables".equals(op) || "find_ptrs".equals(op) || "reverse_pointers".equals(op))
+              && !Boolean.TRUE.equals(args == null ? null : args.get("apply"))))
           ? Capabilities.READ : Capabilities.KB;
       case "sylph_prescan", "sylph_static_scan", "sylph_extract", "sylph_export_assets", "sylph_export_java",
           "sylph_java_export" -> Capabilities.KB;
