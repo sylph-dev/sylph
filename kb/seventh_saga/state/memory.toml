@@ -1,0 +1,350 @@
+# Discovered WRAM Symbols
+
+[[symbols]]
+address = "wram:000510"
+name = "sys.frame_count"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Global 60Hz frame tick counter"
+evidence = ["exp-0001"]
+
+[[symbols]]
+address = "wram:0007a8"
+name = "cam.x"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Camera scroll X pixel"
+evidence = ["exp-0002"]
+
+[[symbols]]
+address = "wram:0007b0"
+name = "cam.y"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Camera scroll Y pixel"
+evidence = ["exp-0003"]
+
+[[symbols]]
+address = "wram:000aa6"
+name = "hero.x"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Kamil world X pixel coordinate"
+evidence = ["exp-0004"]
+
+[[symbols]]
+address = "wram:000aa8"
+name = "hero.y"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Kamil world Y pixel coordinate"
+evidence = ["exp-0005"]
+
+[[symbols]]
+address = "wram:001dc0"
+name = "hero.char_id"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Protagonist apprentice ID (0=Kamil)"
+evidence = ["exp-0006"]
+
+[[symbols]]
+address = "wram:001dc2"
+name = "hero.lvl"
+type = "u8"
+status = "confirmed"
+confidence = 1.00
+description = "Kamil current level (1..80)"
+evidence = ["exp-0007"]
+
+[[symbols]]
+address = "wram:001dc4"
+name = "hero.hp"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Kamil current HP"
+evidence = ["exp-0008"]
+
+[[symbols]]
+address = "wram:001dc6"
+name = "hero.max_hp"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Kamil max HP"
+evidence = ["exp-0009"]
+
+[[symbols]]
+address = "wram:001dc8"
+name = "hero.mp"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Kamil current MP"
+evidence = ["exp-0010"]
+
+[[symbols]]
+address = "wram:001dca"
+name = "hero.max_mp"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Kamil max MP"
+evidence = ["exp-0011"]
+
+[[symbols]]
+address = "wram:001dd8"
+name = "hero.gold"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Party Gold (low 16 bits)"
+evidence = ["exp-0012"]
+
+[[symbols]]
+address = "wram:0006fe"
+name = "map.id"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Active room / town / dungeon / overworld map ID"
+evidence = ["exp-0013"]
+
+[[symbols]]
+address = "wram:0007cb"
+name = "map.header_off"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Active Map/Area Header 16-bit ROM offset"
+evidence = ["exp-0014"]
+
+[[symbols]]
+address = "wram:0007cd"
+name = "map.header_bank"
+type = "u8"
+status = "confirmed"
+confidence = 1.00
+description = "Active Map/Area Header ROM bank ($D5=Town/Dungeon, $C5=World)"
+evidence = ["exp-0015"]
+
+[[symbols]]
+address = "wram:000790"
+name = "map.width"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Active map width in 32x32 tiles"
+evidence = ["exp-0016"]
+
+[[symbols]]
+address = "wram:000792"
+name = "map.height"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Active map height in 32x32 tiles"
+evidence = ["exp-0017"]
+
+[[symbols]]
+address = "wram:001dc3"
+name = "battle.flag"
+type = "u8"
+status = "confirmed"
+confidence = 1.00
+description = "Battle active state flag (0x80=In Battle, 0x00=Field)"
+evidence = ["exp-0018"]
+
+[[symbols]]
+address = "wram:001f04"
+name = "enemy1.hp"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Battle Enemy Slot 1 current HP"
+evidence = ["exp-0019"]
+
+[[symbols]]
+address = "wram:001fa4"
+name = "enemy2.hp"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Battle Enemy Slot 2 current HP"
+evidence = ["exp-0020"]
+
+[[symbols]]
+address = "wram:00071f"
+name = "game.mode"
+type = "u8"
+status = "confirmed"
+confidence = 1.00
+description = "Engine mode (2=Town/Dungeon, 3=Overworld, !=3 Battle/Menu)"
+evidence = ["exp-0021"]
+
+[[symbols]]
+address = "wram:000722"
+name = "sys.battle_mode"
+type = "u8"
+status = "confirmed"
+confidence = 1.00
+description = "0=Field/Overworld, 2=Active Battle"
+evidence = ["exp-0022"]
+
+[[symbols]]
+address = "wram:0008b6"
+name = "battle.cursor"
+type = "u8"
+status = "confirmed"
+confidence = 1.00
+description = "Battle menu cursor (0=Attack,1=Defend,2=Magic,3=Item,4=Status,5=Escape)"
+evidence = ["exp-0023"]
+
+[[symbols]]
+address = "wram:001dd0"
+name = "hero.misc_1dd0"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Unknown (was mislabeled hero.buff; buff/status flags live at hero.status E:1DDE)"
+evidence = ["exp-0024"]
+
+[[symbols]]
+address = "wram:008661"
+name = "battle.menu_ready"
+type = "u8"
+status = "confirmed"
+confidence = 1.00
+description = "1 when Battle Command Menu BG3 window is open, 0 during combat/spell animations"
+evidence = ["exp-0025"]
+
+[[symbols]]
+address = "wram:000880"
+name = "battle.menu_ready"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Non-zero ($39F9) when Battle Command Menu is open and accepting input; 0 during animations"
+evidence = ["exp-0026"]
+
+[[symbols]]
+address = "wram:0007fe"
+name = "battle.menu_ready"
+type = "u8"
+status = "confirmed"
+confidence = 1.00
+description = "126 ($7E) when Battle Command Menu is open and accepting input; 0 during combat/spell animations"
+evidence = ["exp-0027"]
+
+[[symbols]]
+address = "wram:0008b8"
+name = "battle.menu_closed"
+type = "u8"
+status = "confirmed"
+confidence = 1.00
+description = "0 when Battle Command Menu is open; 1 during combat/spell animations"
+evidence = ["exp-0028"]
+
+[[symbols]]
+address = "wram:002044"
+name = "enemy3.hp"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Battle Enemy Slot 3 HP"
+evidence = ["exp-0029"]
+
+[[symbols]]
+address = "wram:0020e4"
+name = "enemy4.hp"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Battle Enemy Slot 4 HP"
+evidence = ["exp-0030"]
+
+[[symbols]]
+address = "wram:001e84"
+name = "enemy0.hp"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Battle Enemy Slot 0 (Boss / Center) HP"
+evidence = ["exp-0031"]
+
+[[symbols]]
+address = "wram:001f84"
+name = "enemy2_real.hp"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Battle Enemy Slot 2 (Right) HP"
+evidence = ["exp-0032"]
+
+[[symbols]]
+address = "wram:001dde"
+name = "hero.status"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Hero battle buffs/status bits: 0x0002 Poison (verified: Antid clears it), 0x0004 B Prtct, 0x0010 B Aglty, 0x0020 B Power, 0x0800 Defend, 0x0008 unknown status (Patrof Spider)"
+evidence = ["exp-0033"]
+
+[[symbols]]
+address = "wram:001dd5"
+name = "hero.exp"
+type = "u24"
+status = "confirmed"
+confidence = 1.00
+description = "Hero experience points (24-bit)"
+evidence = ["exp-0034"]
+
+[[symbols]]
+address = "wram:001dd2"
+name = "hero.weapon"
+type = "u8"
+status = "confirmed"
+confidence = 1.00
+description = "Equipped weapon item id (e.g. 0x6F Fire Sword); +1 armor, +2 shield"
+evidence = ["exp-0035"]
+
+[[symbols]]
+address = "wram:004e00"
+name = "story.flags"
+type = "u8[96]"
+role = "event_flags"
+category = "story"
+status = "confirmed"
+confidence = 1.00
+description = "Story/event flag bitfield: flag N = byte $7E:4E00+(N>>3), bit (N&7). Script ops: FC lo hi ptr24 = goto if set, FB lo hi ptr24 = goto if clear (FB 00 00 = goto if last Yes/No answer was No), FE lo hi = set, FD lo hi = clear. Code: JSL $C2:1C6C test (carry), JSL $C2:1C23 set. Examples: 0x23 Serpent dead, 0x20 Doros dead, 0x25 has the Star, 0x33 Moon Rune given, 0x71/0x72 Prosa left Padal for Telaine, 0x75/0x77 Pegim quest, 0xAB Bilthem Jail Key, 0x8B Polasu children talked."
+evidence = ["exp-0036"]
+
+[[symbols]]
+address = "wram:004c00"
+name = "inventory.items"
+type = "struct[24x2]"
+role = "inventory"
+category = "items"
+status = "confirmed"
+confidence = 1.00
+description = "Inventory pairs {item id, count/flags}; 0xFF/0 terminates. Equip ids >= 0x64."
+evidence = ["exp-0039"]
+
+[[symbols]]
+address = "wram:001dda"
+name = "hero.gold_hi"
+type = "u8"
+role = "currency"
+category = "hero"
+status = "confirmed"
+confidence = 1.00
+description = "High byte (bits 16..23) of Hero 24-bit Gold at $7E:1DD8..1DDA"
+evidence = ["exp-0040"]
+

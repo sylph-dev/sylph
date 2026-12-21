@@ -1,0 +1,335 @@
+# Save State Tree & Metadata
+
+[[states]]
+slot = "00_lang_select"
+parent_slot = ""
+title = "Language Select (English / Deutsch)"
+description = ""
+tags = ""
+summary_stats = "Frame 360"
+frame = 360
+
+[[states]]
+slot = "01_title_screen"
+parent_slot = "00_lang_select"
+title = "Title Screen (Start game / Options)"
+description = ""
+tags = ""
+summary_stats = "Frame 901"
+frame = 901
+
+[[states]]
+slot = "02_difficulty_menu"
+parent_slot = "01_title_screen"
+title = "Difficulty Menu (Slow Day / Rush Hour)"
+description = ""
+tags = ""
+summary_stats = "Frame 1088"
+frame = 1088
+
+[[states]]
+slot = "03_lobby_free_move"
+parent_slot = "02_difficulty_menu"
+title = "Tower Lobby Free Movement"
+description = ""
+tags = ""
+summary_stats = "Frame 4662"
+frame = 4662
+
+[[states]]
+slot = "_tmp_right24"
+parent_slot = "03_lobby_free_move"
+title = "_tmp_right24"
+description = ""
+tags = ""
+summary_stats = "Frame 4686"
+frame = 4686
+
+[[states]]
+slot = "_tmp_down24"
+parent_slot = "03_lobby_free_move"
+title = "_tmp_down24"
+description = ""
+tags = ""
+summary_stats = "Frame 4686"
+frame = 4686
+
+[[states]]
+slot = "03_lobby_ready"
+parent_slot = "03_lobby_free_move"
+title = "Dungeon Lobby Free Movement!"
+description = ""
+tags = ""
+summary_stats = "Frame 5109"
+frame = 5109
+
+[[states]]
+slot = "_tmp_r"
+parent_slot = "03_lobby_ready"
+title = "_tmp_r"
+description = ""
+tags = ""
+summary_stats = "Frame 5133"
+frame = 5133
+
+[[states]]
+slot = "_tmp_d"
+parent_slot = "03_lobby_ready"
+title = "_tmp_d"
+description = ""
+tags = ""
+summary_stats = "Frame 5133"
+frame = 5133
+
+[[states]]
+slot = "_tmp_before_pickup"
+parent_slot = "03_lobby_ready"
+title = "_tmp_before_pickup"
+description = ""
+tags = ""
+summary_stats = "Frame 5235"
+frame = 5235
+
+[[states]]
+slot = "_tmp_after_pickup"
+parent_slot = "_tmp_before_pickup"
+title = "_tmp_after_pickup"
+description = ""
+tags = ""
+summary_stats = "Frame 5275"
+frame = 5275
+
+[[states]]
+slot = "_onb_harvested"
+parent_slot = "03_lobby_ready"
+title = "Onboarding ingredients harvested"
+description = ""
+tags = ""
+summary_stats = "Frame 11193"
+frame = 11193
+
+[[states]]
+slot = "_onb_ready_to_brew"
+parent_slot = "_onb_harvested"
+title = "All ingredients + Moon Prism ready"
+description = ""
+tags = ""
+summary_stats = "Frame 13080"
+frame = 13080
+
+[[states]]
+slot = "_onb_gate_open"
+parent_slot = "_onb_ready_to_brew"
+title = "Onboarding gate open, Pixie at Cauldron"
+description = ""
+tags = ""
+summary_stats = "Frame 13724"
+frame = 13724
+
+[[states]]
+slot = "_onb_at_cauldron"
+parent_slot = "_onb_gate_open"
+title = "Standing in front of Cauldron"
+description = ""
+tags = ""
+summary_stats = "Frame 13983"
+frame = 13983
+
+[[states]]
+slot = "03b_alchemy_ui"
+parent_slot = "_onb_gate_open"
+title = "Onboarding Alchemy Cauldron UI (Fresh)"
+description = ""
+tags = ""
+summary_stats = "Frame 14065"
+frame = 14065
+
+[[states]]
+slot = "04_day1_start"
+parent_slot = "03b_alchemy_ui"
+title = "1st Work Day - Floor 1 Start"
+description = ""
+tags = ""
+summary_stats = "Frame 16179"
+frame = 16179
+
+[[states]]
+slot = "_day1_farmed"
+parent_slot = "04_day1_start"
+title = "Day 1 ingredients farmed"
+description = ""
+tags = ""
+summary_stats = "Frame 26044"
+frame = 26044
+
+[[states]]
+slot = "_day1_chest2_done"
+parent_slot = "_day1_farmed"
+title = "Day 1 Chest #2 restocked"
+description = ""
+tags = ""
+summary_stats = "Frame 29114"
+frame = 29114
+
+[[states]]
+slot = "05_day2_start"
+parent_slot = "_day1_chest2_done"
+title = "2nd Work Day - Floor 2 Start"
+description = ""
+tags = ""
+summary_stats = "Frame 33771"
+frame = 33771
+
+[[states]]
+slot = "_day2_unlocked"
+parent_slot = "05_day2_start"
+title = "Day 2 gates unlocked"
+description = ""
+tags = ""
+summary_stats = "Frame 35052"
+frame = 35052
+
+[[states]]
+slot = "_day2_farmed"
+parent_slot = "_day2_unlocked"
+title = "Day 2 all 3 crystals farmed"
+description = ""
+tags = ""
+summary_stats = "Frame 51716"
+frame = 51716
+
+[[states]]
+slot = "_day2_chestC_done"
+parent_slot = "_day2_farmed"
+title = "Day 2 ChestC restocked"
+description = ""
+tags = ""
+summary_stats = "Frame 55546"
+frame = 55546
+
+[[states]]
+slot = "_day2_chestB_done"
+parent_slot = "_day2_chestC_done"
+title = "Day 2 ChestB restocked"
+description = ""
+tags = ""
+summary_stats = "Frame 61702"
+frame = 61702
+
+[[states]]
+slot = "_day2_before_chestA"
+parent_slot = "_day2_chestB_done"
+title = "Day 2 2/3 chests done, in Breakroom with 12F/20M/11G"
+description = ""
+tags = ""
+summary_stats = "Frame 63161"
+frame = 63161
+
+[[states]]
+slot = "06_day3_start"
+parent_slot = "_day2_before_chestA"
+title = "3rd Work Day - Floor 3 Start"
+description = ""
+tags = ""
+summary_stats = "Frame 68037"
+frame = 68037
+
+[[states]]
+slot = "_day3_farmed"
+parent_slot = "06_day3_start"
+title = "Day 3 all items farmed"
+description = ""
+tags = ""
+summary_stats = "Frame 100914"
+frame = 100914
+
+[[states]]
+slot = "_day3_at_dhl"
+parent_slot = "_day3_farmed"
+title = "Day 3 at DHL with 37F/34M/34G"
+description = ""
+tags = ""
+summary_stats = "Frame 103763"
+frame = 103763
+
+[[states]]
+slot = "_day3_chest2_done"
+parent_slot = "_day3_at_dhl"
+title = "Day 3 Chest #2 restocked"
+description = ""
+tags = ""
+summary_stats = "Frame 115814"
+frame = 115814
+
+[[states]]
+slot = "_day3_inv_open"
+parent_slot = "_day3_chest2_done"
+title = "Day 3 Inventory Book open with Healing Potion"
+description = ""
+tags = ""
+summary_stats = "Frame 119451"
+frame = 119451
+
+[[states]]
+slot = "_day3_healed_at_cauldron"
+parent_slot = "_day3_inv_open"
+title = "Day 3 HP=80 at Cauldron with Moon Prism #2"
+description = ""
+tags = ""
+summary_stats = "Frame 119531"
+frame = 119531
+
+[[states]]
+slot = "_day3_chest1_done"
+parent_slot = "_day3_healed_at_cauldron"
+title = "Day 3 Chest #1 restocked"
+description = ""
+tags = ""
+summary_stats = "Frame 122811"
+frame = 122811
+
+[[states]]
+slot = "_day3_before_cooldown_sprint"
+parent_slot = "_day3_chest1_done"
+title = "Day 3 Cooldown + Mana Crystal #3 ready"
+description = ""
+tags = ""
+summary_stats = "Frame 127059"
+frame = 127059
+
+[[states]]
+slot = "07_pinnacle_boss"
+parent_slot = "_day3_before_cooldown_sprint"
+title = "Pinnacle of the Tower - Lord van Doom & Legendary Hero"
+description = ""
+tags = ""
+summary_stats = "Frame 131975"
+frame = 131975
+
+[[states]]
+slot = "09_credits_roll"
+parent_slot = "07_pinnacle_boss"
+title = "Credits Roll (100% Untainted Pacifist Clear)"
+description = ""
+tags = ""
+summary_stats = "Frame 134210"
+frame = 134210
+
+[[states]]
+slot = "08_happy_ending"
+parent_slot = "07_pinnacle_boss"
+title = "Happy Ending (Pacifist Clear)"
+description = ""
+tags = ""
+summary_stats = "Frame 132675"
+frame = 132675
+
+[[states]]
+slot = "07b_pinnacle_branch"
+parent_slot = "08_happy_ending"
+title = "Pinnacle right before Pacifist vs Combat branch!"
+description = ""
+tags = ""
+summary_stats = "Frame 133625"
+frame = 133625
+

@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "title": "UWOL: Quest for Money",
+  "subtitle": "PVSnesLib Platformer • Pyramid Room HUD • 10.6 Subpixel Physics",
+  "default_routine": "01:8320",
+  "collision_label": "Z0: 32×28 Room Collision Map ($7E:2401)",
+  "joypad_bindings": {
+    "B": "Variable Jump (6-frame subpixel boost)",
+    "A": "Variable Jump",
+    "Down": "Take Unlocked Left/Right Exit Arrow",
+    "Left": "Accelerate Left (-13 subpx/f²)",
+    "Right": "Accelerate Right (+13 subpx/f²)"
+  },
+  "hud_widgets": [
+    {
+      "kind": "stat",
+      "icon": "❤️",
+      "label": "Lives & Pyramid Tier",
+      "symbol": "lives",
+      "sub_symbol": "pyramid_row",
+      "sub_prefix": "• Row",
+      "help": "Remaining player lives ($7E:37A9) and current pyramid row ($7E:3862)."
+    },
+    {
+      "kind": "bitflags",
+      "icon": "🛡️",
+      "label": "Armor & Room Flags",
+      "symbol": "room_flags",
+      "empty_label": "Armored",
+      "flags": [
+        { "mask": 1, "label": "UNARMORED", "color": "#da3633" },
+        { "mask": 2, "label": "INVULN", "color": "#d29922" },
+        { "mask": 8, "label": "DOORS OPEN", "color": "#238636" }
+      ],
+      "help": "Room status bitmask ($7E:376B): 0x01=Unarmored, 0x02=Blinking Invulnerable, 0x08=All Coins Collected."
+    },
+    {
+      "kind": "gauge",
+      "icon": "🪙",
+      "label": "Coins Remaining",
+      "symbol": "coins_remaining",
+      "min": 0,
+      "max": 10,
+      "help": "Coins left to collect in the current room ($7E:385E) before exit arrows unlock."
+    },
+    {
+      "kind": "stat",
+      "icon": "⏱️",
+      "label": "Timer & Score",
+      "symbol": "time_remaining",
+      "sub_symbol": "score",
+      "sub_prefix": "s • Score:",
+      "help": "Countdown timer ($7E:388A; spawns Fantasma when wrapping 0->255) and total score ($7E:3886)."
+    }
+  ],
+  "radar": {
+    "title": "10.6 Subpixel Velocity & Jump",
+    "x_symbol": "player_x",
+    "y_symbol": "player_y",
+    "vx_symbol": "player_vx",
+    "vy_symbol": "player_vy",
+    "vx_scale": 128,
+    "vy_scale": 256,
+    "ground_symbol": "on_ground",
+    "meter_symbol": "jump_frames",
+    "meter_max": 6,
+    "meter_label": "Jump Boost Frames"
+  },
+  "quick_actions": [
+    {
+      "icon": "🌙",
+      "label": "Moon Gravity (8)",
+      "help": "Lowers gravity ($7E:375F) from 18 to 8 subpx/frame².",
+      "ops": [{ "type": "poke", "symbol": "gravity", "value": 8 }]
+    },
+    {
+      "icon": "⚡",
+      "label": "Normal Gravity (18)",
+      "help": "Restores default gravity ($7E:375F) = 18.",
+      "ops": [{ "type": "poke", "symbol": "gravity", "value": 18 }]
+    },
+    {
+      "icon": "🚪",
+      "label": "Unlock Exit Arrows",
+      "help": "Sets coins_remaining=0 and room_flags=8 to open both room exits immediately.",
+      "ops": [
+        { "type": "poke", "symbol": "coins_remaining", "value": 0 },
+        { "type": "poke", "symbol": "room_flags", "value": 8 }
+      ]
+    },
+    {
+      "icon": "❤️",
+      "label": "Lock 9 Lives",
+      "help": "Freezes lives ($7E:37A9) at 9.",
+      "ops": [{ "type": "freeze", "symbol": "lives", "value": 9 }]
+    }
+  ]
+}

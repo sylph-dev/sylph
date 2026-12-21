@@ -1,0 +1,6 @@
+# Discovered State Enums
+
+[enums.GameMode]
+type = "u8"
+values = { 0 = "title", 1 = "field", 2 = "dialogue" }
+

@@ -1,0 +1,592 @@
+# Discovered & Annotated Global WRAM Symbols
+
+[[symbols]]
+address = "wram:003757"
+name = "player_x_subpx"
+type = "u16"
+role = "physics"
+category = "Player Physics"
+unit = "10.6 fixed-point subpx (>>6 = px)"
+status = "confirmed"
+confidence = 1.00
+description = "Player 16-bit 10.6 fixed-point horizontal coordinate ($7E:3757). Dividing by 64 (player_x_subpx >> 6) yields pixel coordinate player_x. Clamped/wrapped across horizontal screen tunnels at 0x0440 <-> 0x37BE ($01:8A05)."
+evidence = ["exp-0001"]
+
+[[symbols]]
+address = "wram:003759"
+name = "player_y_subpx"
+type = "u16"
+role = "physics"
+category = "Player Physics"
+unit = "10.6 fixed-point subpx (>>6 = px)"
+status = "confirmed"
+confidence = 1.00
+description = "Player 16-bit 10.6 fixed-point vertical coordinate ($7E:3759). Dividing by 64 (player_y_subpx >> 6) yields pixel coordinate player_y. Snaps to (tile_y << 9) when landing on a solid platform tile ($01:8378)."
+evidence = ["exp-0002"]
+
+[[symbols]]
+address = "wram:00375b"
+name = "player_vx"
+type = "i16"
+role = "physics"
+category = "Player Physics"
+unit = "subpx/frame (1/64 px)"
+status = "confirmed"
+confidence = 1.00
+description = "Player signed 16-bit horizontal velocity in subpixels/frame ($7E:375B). Accelerates by ±accel_x (13) while Left/Right held (clamped to ±128 = ±2.0 px/frame) and decelerates toward 0 by friction_x (18) when released ($01:86F1)."
+evidence = ["exp-0003"]
+
+[[symbols]]
+address = "wram:00375d"
+name = "player_vy"
+type = "i16"
+role = "physics"
+category = "Player Physics"
+unit = "subpx/frame (1/64 px)"
+status = "confirmed"
+confidence = 1.00
+description = "Player signed 16-bit vertical velocity in subpixels/frame ($7E:375D). Increases by gravity (+18) each frame up to terminal falling velocity (+256 = +4.0 px/frame). Negative values move upward during jumps or enemy knockback ($01:8356)."
+evidence = ["exp-0004"]
+
+[[symbols]]
+address = "wram:00375f"
+name = "gravity"
+type = "u8"
+role = "physics_const"
+category = "Player Physics"
+unit = "subpx/frame²"
+status = "confirmed"
+confidence = 1.00
+description = "Vertical gravity constant added to player_vy every frame (18 = +0.28125 px/frame², read at $01:8326)."
+evidence = ["exp-0005"]
+
+[[symbols]]
+address = "wram:003760"
+name = "accel_x"
+type = "u8"
+role = "physics_const"
+category = "Player Physics"
+unit = "subpx/frame²"
+status = "confirmed"
+confidence = 1.00
+description = "Horizontal acceleration increment per frame when holding Left or Right on D-Pad (13 = 0.203125 px/frame², read at $01:8780)."
+evidence = ["exp-0006"]
+
+[[symbols]]
+address = "wram:003761"
+name = "friction_x"
+type = "u8"
+role = "physics_const"
+category = "Player Physics"
+unit = "subpx/frame²"
+status = "confirmed"
+confidence = 1.00
+description = "Horizontal ground/air friction deceleration per frame when neither Left nor Right is pressed (18 = 0.28125 px/frame², read at $01:86E3)."
+evidence = ["exp-0007"]
+
+[[symbols]]
+address = "wram:003762"
+name = "jump_impulse"
+type = "u8"
+role = "physics_const"
+category = "Player Physics"
+unit = "subpx/frame"
+status = "confirmed"
+confidence = 1.00
+description = "Base upward jump velocity impulse parameter (36, combined with +27 boost = 63 subpx/frame upward boost on first jump frame, read at $01:85DB)."
+evidence = ["exp-0008"]
+
+[[symbols]]
+address = "wram:00386d"
+name = "player_x"
+type = "u8"
+role = "player_pos"
+category = "Player State"
+unit = "pixels (0..255)"
+status = "confirmed"
+confidence = 1.00
+description = "Player integer X pixel coordinate on screen ($7E:386D), computed each frame as (player_x_subpx >> 6) at $00:BC6C and used for coin, item, enemy, and OAM sprite placement."
+evidence = ["exp-0009"]
+
+[[symbols]]
+address = "wram:00386e"
+name = "player_y"
+type = "u8"
+role = "player_pos"
+category = "Player State"
+unit = "pixels (0..223)"
+status = "confirmed"
+confidence = 1.00
+description = "Player integer Y pixel coordinate on screen ($7E:386E), computed each frame as (player_y_subpx >> 6) at $00:BC7D and used for hitbox tests and OAM sprite placement."
+evidence = ["exp-0010"]
+
+[[symbols]]
+address = "wram:003767"
+name = "jump_frames"
+type = "u8"
+role = "player_state"
+category = "Player State"
+unit = "frames (0..6)"
+status = "confirmed"
+confidence = 1.00
+description = "Active upward jump boost frame counter ($7E:3767, range 0..6). Reset to 0 on jump initiation; while is_jumping == 1 and jump_frames < 6, subtracts (63 - (jump_frames >> 1)) from player_vy each frame ($01:85D0)."
+evidence = ["exp-0011"]
+
+[[symbols]]
+address = "wram:003769"
+name = "is_jumping"
+type = "u8"
+role = "player_state"
+category = "Player State"
+unit = "boolean (0 or 1)"
+status = "confirmed"
+confidence = 1.00
+description = "Active jump boost phase flag ($7E:3769): set to 1 when Jump is pressed on solid ground, remains 1 for up to 6 frames while Jump button stays held, cleared to 0 on release or when jump_frames reaches 6 ($01:859E)."
+evidence = ["exp-0012"]
+
+[[symbols]]
+address = "wram:003894"
+name = "on_ground"
+type = "u8"
+role = "player_state"
+category = "Player State"
+unit = "boolean (255=grounded, 0=air)"
+status = "confirmed"
+confidence = 1.00
+description = "Player grounded state flag ($7E:3894): 0xFF (255) when standing on a solid floor/platform tile, 0x00 when airborne or falling ($01:8510)."
+evidence = ["exp-0013"]
+
+[[symbols]]
+address = "wram:003896"
+name = "jump_btn_latch"
+type = "u8"
+role = "input_state"
+category = "Input & Controls"
+unit = "boolean (255=latched, 0=ready)"
+status = "confirmed"
+confidence = 1.00
+description = "Jump button edge-detection latch ($7E:3896): set to 0xFF while Jump button is held so holding Jump after landing cannot auto-pogo; cleared to 0 only when Jump button is released ($01:8539)."
+evidence = ["exp-0014"]
+
+[[symbols]]
+address = "wram:00376b"
+name = "room_flags"
+type = "u8"
+role = "room_state"
+category = "Room & Progression"
+unit = "bitmask"
+status = "confirmed"
+confidence = 1.00
+description = "Room & player state bitmask ($7E:376B): 0x01=UNARMORED (shirt lost after hit), 0x02=INVULNERABLE (blinking post-hit/pickup), 0x04=LIFE_LOST (death sequence), 0x08=ALL_COINS (exit arrows unlocked), 0x10=LEFT_EXIT taken, 0x20=RIGHT_EXIT taken."
+evidence = ["exp-0015"]
+
+[[symbols]]
+address = "wram:00376c"
+name = "invuln_timer"
+type = "u8"
+role = "player_state"
+category = "Player State"
+unit = "frames (48..0)"
+status = "confirmed"
+confidence = 1.00
+description = "Post-hit or post-shirt-pickup blinking invulnerability countdown timer ($7E:376C). Initialized to 48 frames (0.8s) on armor loss ($00:BF22) or shirt pickup ($00:C2C5) and decremented each frame at $00:BC98; clears room_flags bit 0x02 when reaching 0."
+evidence = ["exp-0016"]
+
+[[symbols]]
+address = "wram:004153"
+name = "lives"
+type = "u16"
+role = "hud_stat"
+category = "Player State"
+unit = "count"
+status = "confirmed"
+confidence = 1.00
+description = "Remaining player lives ($7E:4153, initialized to 3 at new game start). Decremented when hit by an enemy while unarmored (room_flags & 0x01) or when falling into a bottomless pit."
+evidence = ["exp-0017"]
+
+[[symbols]]
+address = "wram:003867"
+name = "coins_remaining"
+type = "u8"
+role = "room_state"
+category = "Coin & Item Entities"
+unit = "count (0..10)"
+status = "confirmed"
+confidence = 1.00
+description = "Number of uncollected Euro coins remaining in the current room ($7E:3867). Decremented on each coin pickup ($00:C999); when it reaches 0, room_flags |= 0x08 (FLAG_ALL_COINS) unlocks the Left and Right Exit Arrows."
+evidence = ["exp-0018"]
+
+[[symbols]]
+address = "wram:004157"
+name = "total_coins"
+type = "u16"
+role = "hud_stat"
+category = "Coin & Item Entities"
+unit = "count"
+status = "confirmed"
+confidence = 1.00
+description = "Cumulative Euro coins collected across the entire pyramid run ($7E:4157). Collecting >= 47 coins and exiting Level 5 triggers the Victory ending."
+evidence = ["exp-0019"]
+
+[[symbols]]
+address = "wram:004155"
+name = "score"
+type = "u16"
+role = "hud_stat"
+category = "Coin & Item Entities"
+unit = "points"
+status = "confirmed"
+confidence = 1.00
+description = "Cumulative player score ($7E:4155): +1 per coin collected, +15 per recovery shirt picked up, and +(time_remaining * 5) time bonus upon exiting a room."
+evidence = ["exp-0020"]
+
+[[symbols]]
+address = "wram:003868"
+name = "time_remaining"
+type = "u8"
+role = "hud_stat"
+category = "Room & Progression"
+unit = "seconds (255=expired)"
+status = "confirmed"
+confidence = 1.00
+description = "Room countdown timer ($7E:3868). Decrements once every 32 logic steps ((room_frame_counter & 0x1F) == 0) via update_room_timer ($00:B852). When wrapping 0 -> 255, spawns the Fantasma homing ghost ($00:B960)."
+evidence = ["exp-0021"]
+
+[[symbols]]
+address = "wram:003884"
+name = "room_frame_counter"
+type = "u8"
+role = "room_state"
+category = "Room & Progression"
+unit = "frames (0..255)"
+status = "confirmed"
+confidence = 1.00
+description = "Per-room 8-bit frame counter ($7E:3884) incremented every room loop iteration at $00:B769. Drives coin spin animation ((room_frame_counter & 3) == 0) and the 32-frame room timer prescaler ((room_frame_counter & 0x1F) == 0)."
+evidence = ["exp-0022"]
+
+[[symbols]]
+address = "wram:003863"
+name = "exit_choice"
+type = "u8"
+role = "progression"
+category = "Room & Progression"
+unit = "0=Left, 1=Right"
+status = "confirmed"
+confidence = 1.00
+description = "Selected exit door direction ($7E:3863): set to 0 when pressing Down on Left Exit Arrow (advances to pyramid_row+1, pyramid_col), or 1 on Right Exit Arrow (advances to pyramid_row+1, pyramid_col+1) at $01:8BAE."
+evidence = ["exp-0023"]
+
+[[symbols]]
+address = "wram:003862"
+name = "pyramid_row"
+type = "u8"
+role = "progression"
+category = "Room & Progression"
+unit = "row (1..5)"
+status = "confirmed"
+confidence = 1.00
+description = "Current pyramid tier/row depth (1 at top room 1-1 down to 5 at base rooms 5-1..5-5, $7E:3862)."
+evidence = ["exp-0024"]
+
+[[symbols]]
+address = "wram:00386c"
+name = "rooms_visited_count"
+type = "u8"
+role = "progression"
+category = "Room & Progression"
+unit = "count"
+status = "confirmed"
+confidence = 1.00
+description = "Count of pyramid rooms completed in the current run ($7E:386C)."
+evidence = ["exp-0025"]
+
+[[symbols]]
+address = "wram:0038aa"
+name = "joypad_raw"
+type = "u16"
+role = "input_state"
+category = "Input & Controls"
+unit = "SNES pad1 word"
+status = "confirmed"
+confidence = 1.00
+description = "Raw 16-bit SNES joypad 1 state copied from PVSnesLib pad_keys ($7F:01C3) inside poll_and_map_joypad ($00:83AD)."
+evidence = ["exp-0026"]
+
+[[symbols]]
+address = "wram:0038ae"
+name = "joypad_mapped"
+type = "u16"
+role = "input_state"
+category = "Input & Controls"
+unit = "button bitmask"
+status = "confirmed"
+confidence = 1.00
+description = "Mapped gameplay input bitmask ($7E:38AE) polled at the end of each room loop iteration ($00:B7A7): 0x01=Up, 0x02=Down, 0x04=Left, 0x08=Right, 0x10..0x80=Jump (B/A/Y/X)."
+evidence = ["exp-0027"]
+
+[[symbols]]
+address = "wram:00388b"
+name = "item_x"
+type = "u8"
+role = "entity_pos"
+category = "Coin & Item Entities"
+unit = "pixels"
+status = "confirmed"
+confidence = 1.00
+description = "Armor recovery T-shirt pickup pixel X coordinate ($7E:388B), randomized via next_random_lfsr16 ($00:99B0) when UWOL loses his shirt on an armored enemy hit ($00:BF2E)."
+evidence = ["exp-0028"]
+
+[[symbols]]
+address = "wram:00388c"
+name = "item_y"
+type = "u8"
+role = "entity_pos"
+category = "Coin & Item Entities"
+unit = "pixels"
+status = "confirmed"
+confidence = 1.00
+description = "Armor recovery T-shirt pickup pixel Y coordinate ($7E:388C), randomized via next_random_lfsr16 ($00:99B0) when UWOL loses his shirt on an armored enemy hit ($00:C056)."
+evidence = ["exp-0029"]
+
+[[symbols]]
+address = "wram:00415b"
+name = "prng_seed1"
+type = "u16"
+role = "system_state"
+category = "Collision, PRNG & PPU"
+unit = "16-bit LFSR state"
+status = "confirmed"
+confidence = 1.00
+description = "Primary 16-bit LFSR PRNG state word ($7E:415B) updated by next_random_lfsr16 ($00:99B0): prng_seed1 = (prng_seed1 + (prng_seed2 >>> 1)) & 0xFFFF."
+evidence = ["exp-0030"]
+
+[[symbols]]
+address = "wram:00415d"
+name = "prng_seed2"
+type = "u16"
+role = "system_state"
+category = "Collision, PRNG & PPU"
+unit = "16-bit LFSR state"
+status = "confirmed"
+confidence = 1.00
+description = "Secondary 16-bit LFSR PRNG state word ($7E:415D) updated by next_random_lfsr16 ($00:99B0): prng_seed2 = (prng_seed2 - (prng_seed1 ^ 0x000F)) & 0xFFFF."
+evidence = ["exp-0031"]
+
+[[symbols]]
+address = "wram:0037aa"
+name = "enemy_0_x"
+type = "u8"
+role = "entity_table"
+category = "Enemy AI Table"
+unit = "pixels"
+status = "confirmed"
+confidence = 1.00
+description = "Enemy Slot 0 pixel X coordinate ($7E:37AA), updated from (enemy_0_subx >> 6) inside update_room_enemies ($00:E25F)."
+evidence = ["exp-0032"]
+
+[[symbols]]
+address = "wram:0037ac"
+name = "enemy_0_y"
+type = "u8"
+role = "entity_table"
+category = "Enemy AI Table"
+unit = "pixels"
+status = "confirmed"
+confidence = 1.00
+description = "Enemy Slot 0 pixel Y coordinate ($7E:37AC), updated from (enemy_0_suby >> 6) inside update_room_enemies ($00:E25F)."
+evidence = ["exp-0033"]
+
+[[symbols]]
+address = "wram:0037ae"
+name = "enemy_0_vx"
+type = "i16"
+role = "entity_table"
+category = "Enemy AI Table"
+unit = "subpx/frame"
+status = "confirmed"
+confidence = 1.00
+description = "Enemy Slot 0 signed 16-bit subpixel X velocity ($7E:37AE). Reverses sign at patrol bounds [min_x, max_x] or when colliding with armored UWOL."
+evidence = ["exp-0034"]
+
+[[symbols]]
+address = "wram:0037b0"
+name = "enemy_0_vy"
+type = "i16"
+role = "entity_table"
+category = "Enemy AI Table"
+unit = "subpx/frame"
+status = "confirmed"
+confidence = 1.00
+description = "Enemy Slot 0 signed 16-bit subpixel Y velocity ($7E:37B0). Reverses sign at vertical patrol bounds [min_y, max_y]."
+evidence = ["exp-0035"]
+
+[[symbols]]
+address = "wram:0037bc"
+name = "enemy_0_type"
+type = "u8"
+role = "entity_table"
+category = "Enemy AI Table"
+unit = "0=Wolf,1=Franky,2=Vamp,3=Ghost,255=Off"
+status = "confirmed"
+confidence = 1.00
+description = "Enemy Slot 0 AI & sprite archetype ($7E:37BC): 0=Wolf (horizontal patrol), 1=Franky (vertical patrol), 2=Vampiro (diagonal patrol), 3=Fantasma (homing ghost), 255=Inactive."
+evidence = ["exp-0036"]
+
+[[symbols]]
+address = "wram:0037be"
+name = "enemy_1_x"
+type = "u8"
+role = "entity_table"
+category = "Enemy AI Table"
+unit = "pixels"
+status = "confirmed"
+confidence = 1.00
+description = "Enemy Slot 1 pixel X coordinate ($7E:37BE), updated from (enemy_1_subx >> 6) inside update_room_enemies ($00:E25F)."
+evidence = ["exp-0037"]
+
+[[symbols]]
+address = "wram:0037c0"
+name = "enemy_1_y"
+type = "u8"
+role = "entity_table"
+category = "Enemy AI Table"
+unit = "pixels"
+status = "confirmed"
+confidence = 1.00
+description = "Enemy Slot 1 pixel Y coordinate ($7E:37C0), updated from (enemy_1_suby >> 6) inside update_room_enemies ($00:E25F)."
+evidence = ["exp-0038"]
+
+[[symbols]]
+address = "wram:0037c2"
+name = "enemy_1_vx"
+type = "i16"
+role = "entity_table"
+category = "Enemy AI Table"
+unit = "subpx/frame"
+status = "confirmed"
+confidence = 1.00
+description = "Enemy Slot 1 signed 16-bit subpixel X velocity ($7E:37C2). Reverses sign at patrol bounds or on armored player hit."
+evidence = ["exp-0039"]
+
+[[symbols]]
+address = "wram:0037c4"
+name = "enemy_1_vy"
+type = "i16"
+role = "entity_table"
+category = "Enemy AI Table"
+unit = "subpx/frame"
+status = "confirmed"
+confidence = 1.00
+description = "Enemy Slot 1 signed 16-bit subpixel Y velocity ($7E:37C4)."
+evidence = ["exp-0040"]
+
+[[symbols]]
+address = "wram:0037d0"
+name = "enemy_1_type"
+type = "u8"
+role = "entity_table"
+category = "Enemy AI Table"
+unit = "0=Wolf,1=Franky,2=Vamp,3=Ghost,255=Off"
+status = "confirmed"
+confidence = 1.00
+description = "Enemy Slot 1 AI & sprite archetype ($7E:37D0): 0=Wolf, 1=Franky, 2=Vampiro, 3=Fantasma, 255=Inactive."
+evidence = ["exp-0040"]
+
+[[symbols]]
+address = "wram:0037d2"
+name = "enemy_2_x"
+type = "u8"
+role = "entity_table"
+category = "Enemy AI Table"
+unit = "pixels"
+status = "confirmed"
+confidence = 1.00
+description = "Enemy Slot 2 / Fantasma pixel X coordinate ($7E:37D2). In 2-enemy rooms, spawns at X=127 when room timer expires ($00:B960); in 3-enemy rooms, transforms in-place at its current X."
+evidence = ["exp-0040"]
+
+[[symbols]]
+address = "wram:0037d4"
+name = "enemy_2_y"
+type = "u8"
+role = "entity_table"
+category = "Enemy AI Table"
+unit = "pixels"
+status = "confirmed"
+confidence = 1.00
+description = "Enemy Slot 2 / Fantasma pixel Y coordinate ($7E:37D4). In 2-enemy rooms, spawns at Y=87 when room timer expires ($00:B960); in 3-enemy rooms, transforms in-place at its current Y."
+evidence = ["exp-0040"]
+
+[[symbols]]
+address = "wram:0037d6"
+name = "enemy_2_vx"
+type = "i16"
+role = "entity_table"
+category = "Enemy AI Table"
+unit = "subpx/frame"
+status = "confirmed"
+confidence = 1.00
+description = "Enemy Slot 2 / Fantasma signed 16-bit subpixel X velocity ($7E:37D6). When enemy_2_type == 3 (Fantasma), accelerates by ±2 subpx/frame² (clamped to ±64) toward player_x_subpx."
+evidence = ["exp-0040"]
+
+[[symbols]]
+address = "wram:0037d8"
+name = "enemy_2_vy"
+type = "i16"
+role = "entity_table"
+category = "Enemy AI Table"
+unit = "subpx/frame"
+status = "confirmed"
+confidence = 1.00
+description = "Enemy Slot 2 / Fantasma signed 16-bit subpixel Y velocity ($7E:37D8). When enemy_2_type == 3 (Fantasma), accelerates by ±2 subpx/frame² (clamped to ±64) toward player_y_subpx."
+evidence = ["exp-0040"]
+
+[[symbols]]
+address = "wram:0037e4"
+name = "enemy_2_type"
+type = "u8"
+role = "entity_table"
+category = "Enemy AI Table"
+unit = "0=Wolf,1=Franky,2=Vamp,3=Ghost,255=Off"
+status = "confirmed"
+confidence = 1.00
+description = "Enemy Slot 2 AI & sprite archetype ($7E:37E4): set to 3 (Fantasma homing ghost) when time_remaining expires ($00:B960)."
+evidence = ["exp-0040"]
+
+[[symbols]]
+address = "wram:002401"
+name = "collision_map"
+type = "u8"
+role = "room_state"
+category = "Collision, PRNG & PPU"
+unit = "32x28 tile array (>=0x40 solid)"
+status = "confirmed"
+confidence = 1.00
+description = "32x28 room collision attribute map ($7E:2401..$7E:2780), indexed by get_collision_tile ($00:A8CF) at offset (tile_y << 5) + tile_x. Tile values >= 0x40 (64) represent solid walls and platforms."
+evidence = ["exp-0040"]
+
+[[symbols]]
+address = "wram:00415f"
+name = "oam_shadow_buffer"
+type = "u8"
+role = "oam_buffer"
+category = "Collision, PRNG & PPU"
+unit = "544-byte OAM DMA table"
+status = "confirmed"
+confidence = 1.00
+description = "544-byte WRAM shadow OAM buffer ($7E:415F..$7E:437E: 128 x 4-byte low OAM entries + 32-byte high X/size bit table) transferred to PPU OAM via DMA Channel 0 during nmi_vblank_isr ($00:8091)."
+evidence = ["exp-0040"]
+
+[[symbols]]
+address = "wram:0037e6"
+name = "coin_table"
+type = "struct[10x12]"
+role = "entity_table"
+category = "Coin & Item Entities"
+unit = "10 x 12-byte struct array"
+count = 10
+stride = 12
+fields = { active = "0:u8", x = "2:u8", y = "4:u8", anim = "6:u8" }
+status = "confirmed"
+confidence = 1.00
+description = "10x12-byte room coin descriptor table at $7E:37E6 (+0:active flag, +2:pixel X, +4:pixel Y, +6:spin animation frame 0..7, +8:OAM shadow pointer). Iterated each frame by check_coin_collection_loop ($00:C480)."
+evidence = ["exp-0037"]

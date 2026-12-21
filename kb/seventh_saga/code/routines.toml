@@ -1,0 +1,78 @@
+# Discovered 65816 Routines
+
+[[routines]]
+address = "rom:c0fa02"
+name = "reset_boot_entry"
+role = "audio_driver"
+status = "hypothesis"
+confidence = 0.90
+summary = "SPC700 APU port ($2140..$2143) driver / soundbank transfer routine"
+
+[[routines]]
+address = "rom:c0fc88"
+name = "vblank_nmi_handler"
+role = "vector_entry"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware interrupt / reset vector entry point (vblank_nmi_handler)"
+
+[[routines]]
+address = "rom:c0fa01"
+name = "irq_handler"
+role = "audio_driver"
+status = "hypothesis"
+confidence = 0.90
+summary = "SPC700 APU port ($2140..$2143) driver / soundbank transfer routine"
+
+[[routines]]
+address = "rom:c0fa00"
+name = "emu_nmi_handler"
+role = "audio_driver"
+status = "hypothesis"
+confidence = 0.90
+summary = "SPC700 APU port ($2140..$2143) driver / soundbank transfer routine"
+
+[[routines]]
+address = "rom:c3f072"
+name = "apu_spc_upload_f072"
+role = "audio_driver"
+status = "hypothesis"
+confidence = 0.90
+summary = "SPC700 APU port ($2140..$2143) driver / soundbank transfer routine"
+
+[[routines]]
+address = "rom:c0fd21"
+name = "poll_joypad_fd21"
+role = "input_poller"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware joypad register ($4016 / $4218) polling subroutine"
+
+[[routines]]
+address = "rom:c28ca3"
+name = "vram_stream_loader_8ca3"
+role = "decompressor"
+status = "hypothesis"
+confidence = 0.90
+summary = "Direct CPU-to-VRAM ($2118/$2119) stream / decompressor routine"
+
+[[routines]]
+address = "rom:c21c6c"
+name = "flag_test"
+role = "subroutine"
+category = "story"
+status = "confirmed"
+confidence = 1.00
+summary = "Test story flag A (u16 index) in the $7E:4E00 bitfield; returns carry set if the flag is set."
+evidence = ["exp-0037"]
+
+[[routines]]
+address = "rom:c21c23"
+name = "flag_set"
+role = "subroutine"
+category = "story"
+status = "confirmed"
+confidence = 1.00
+summary = "Set story flag A (u16 index) in the $7E:4E00 bitfield (e.g. battle code sets 0x23 after the Serpent, 0x20 after Doros)."
+evidence = ["exp-0038"]
+

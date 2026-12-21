@@ -1,0 +1,5888 @@
+{
+  "summary": {
+    "audio_routine_count": 16,
+    "spc_driver_bytes": 3026,
+    "brr_sample_count": 60,
+    "brr_pack_total_bytes": 161616,
+    "song_count": 29,
+    "resident_sfx_pack_count": 1,
+    "master_song_table_entries": 30,
+    "master_song_table_unique_targets": 27,
+    "region_count": 39,
+    "total_mapped_bytes": 231776,
+    "bytes_by_kind": {
+      "POINTER_TABLE": 90,
+      "AUDIO_SPC": 231671,
+      "PADDING": 15
+    }
+  },
+  "spc_driver": {
+    "label": "spc700_sound_driver",
+    "snes_address": "$82:9210",
+    "start_offset": 168464,
+    "end_offset": 171489,
+    "total_size": 3026,
+    "payload_size": 3018,
+    "spc_load_address": "$0400",
+    "spc_end_address": "$0FC9",
+    "spc_exec_address": "$0400",
+    "ipl_blocks": [
+      {
+        "header_start_offset": 168464,
+        "header_end_offset": 168467,
+        "length": 3018,
+        "spc_dest": "$0400",
+        "is_terminator": false,
+        "data_start_offset": 168468,
+        "data_end_offset": 171485,
+        "spc_end": "$0FC9"
+      },
+      {
+        "header_start_offset": 171486,
+        "header_end_offset": 171489,
+        "length": 0,
+        "spc_dest": "$0400",
+        "is_terminator": true,
+        "spc_exec_address": "$0400"
+      }
+    ],
+    "spc_ram_layout": {
+      "$0400..$0FC9": "SPC700 sound driver code & tables (includes custom built-in IPL uploader at $0F89..$0FC9 that returns via RET on len==0 instead of jumping to exec_addr)",
+      "$0FE0..$0FFB": "Instrument-to-BRR-directory sample index table (uploaded per song; $0E.. for standard BGM, $00.. for full-SPC songs)",
+      "$0FFC..$0FFD": "Song sequence base address pointer ($5532 for standard BGM, $1400 for full-SPC songs)",
+      "$0FFE..$0FFF": "End-of-BRR-samples address in SPC RAM (brr_spc_dest + sum(BRR lengths), used for echo buffer placement)",
+      "$1000..$1037": "DSP sample directory (DIR=$10) slots 0..13 \u2014 resident SFX BRR #00..#13 (or overwritten by full-SPC songs)",
+      "$1038..$11FF": "DSP sample directory slots 14+ \u2014 current song BRR samples",
+      "$1200..$1253": "Instrument/patch table (6 bytes/entry) slots 0..13 \u2014 resident SFX (or overwritten by full-SPC songs)",
+      "$1254..$12FF": "Instrument/patch table slots 14+ \u2014 current song instruments",
+      "$1300..$1317": "24-byte volume/velocity lookup table",
+      "$1400..$1A4E": "Resident SFX sequence data (1,615 bytes from $D7:1CAC; overwritten by full-SPC songs)",
+      "$1A4F..$5531": "Resident SFX BRR samples #00..#13 (15,075 = 0x3AE3 bytes; $1A4F + $3AE3 = $5532 exact)",
+      "$5532+": "Standard BGM sequence data followed immediately by song-specific BRR samples"
+    },
+    "apu_io_protocol": {
+      "$2140 (SPC $F4 / APUIO0)": "Music command register: $01=play/resume, $F0=stop (echoes $00), $F1=fade/prepare switch, $F2=fade out, $FF=enter custom SPC IPL uploader at $0F89 (outputs $BBAA).",
+      "$2141 (SPC $F5 / APUIO1)": "Status/feedback register: SPC writes $FF at $0768 when a non-looping song/fanfare ends; also carries IPL data/mode byte during transfer.",
+      "$2142 (SPC $F6 / APUIO2)": "SFX trigger channel 1 (fed from $06F8 on even NMI frames, $00 on odd frames; read at SPC $0E98); also IPL dest lo.",
+      "$2143 (SPC $F7 / APUIO3)": "SFX trigger channel 2 (fed from $06F9 on even NMI frames, $00 on odd frames; read at SPC $0EB0); also IPL dest hi."
+    }
+  },
+  "brr_sample_pack": {
+    "walker_routine": "$82:90C9..$82:9152",
+    "base_snes_address": "$C5:0000",
+    "wrapping_rule": "Contiguous 2-byte LE length-prefixed linked list walking lower 32KB half-banks ($0000..$7FFF -> AND #$7FFF; INC bank) from $C5:LO through $C9:LO.",
+    "sample_count": 60,
+    "resident_sfx_sample_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "music_sample_indices": [
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59
+    ],
+    "total_header_bytes": 120,
+    "total_brr_payload_bytes": 161496,
+    "total_rom_bytes": 161616,
+    "all_samples_used_by_songs_or_sfx": true,
+    "tail_analysis_c9_lo": {
+      "brr_pack_end_offset": 620367,
+      "next_asset_start_offset": 620368,
+      "has_tail_padding": false,
+      "note": "No tail padding after BRR #59. Offset 0x097750 ($C9:7750) is immediately Map $3F's compressed map/tilemap data referenced by map resource opcode $06 at PC 0x0D8C87 (pointer bytes at 0x0D8C89: 50 77 C9)."
+    },
+    "half_bank_spans": [
+      {
+        "bank": "$C5:LO",
+        "start_offset": 327680,
+        "end_offset": 360447,
+        "size": 32768,
+        "contains_samples": "BRR #00..#18 + BRR #19 part 1 (header + 3082B)"
+      },
+      {
+        "bank": "$C6:LO",
+        "start_offset": 393216,
+        "end_offset": 425983,
+        "size": 32768,
+        "contains_samples": "BRR #19 part 2 (1985B) + BRR #20..#30 + BRR #31 part 1 (header + 78B)"
+      },
+      {
+        "bank": "$C7:LO",
+        "start_offset": 458752,
+        "end_offset": 491519,
+        "size": 32768,
+        "contains_samples": "BRR #31 part 2 (1479B) + BRR #32..#39 + BRR #40 part 1 (header + 860B)"
+      },
+      {
+        "bank": "$C8:LO",
+        "start_offset": 524288,
+        "end_offset": 557055,
+        "size": 32768,
+        "contains_samples": "BRR #40 part 2 (1534B) + BRR #41..#47 + BRR #48 part 1 (header + 3453B)"
+      },
+      {
+        "bank": "$C9:LO",
+        "start_offset": 589824,
+        "end_offset": 620367,
+        "size": 30544,
+        "contains_samples": "BRR #48 part 2 (4989B) + BRR #49..#59"
+      }
+    ],
+    "samples": [
+      {
+        "index": 0,
+        "index_hex": "0x00",
+        "snes_header_address": "$C5:0000",
+        "header_start_offset": 327680,
+        "header_end_offset": 327681,
+        "brr_data_length": 1629,
+        "total_rom_bytes": 1631,
+        "brr_9byte_blocks": 181,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:0000",
+            "snes_end": "$C5:065E",
+            "start_offset": 327680,
+            "end_offset": 329310,
+            "byte_length": 1631,
+            "includes_length_header": true
+          }
+        ],
+        "category": "resident_sfx"
+      },
+      {
+        "index": 1,
+        "index_hex": "0x01",
+        "snes_header_address": "$C5:065F",
+        "header_start_offset": 329311,
+        "header_end_offset": 329312,
+        "brr_data_length": 99,
+        "total_rom_bytes": 101,
+        "brr_9byte_blocks": 11,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:065F",
+            "snes_end": "$C5:06C3",
+            "start_offset": 329311,
+            "end_offset": 329411,
+            "byte_length": 101,
+            "includes_length_header": true
+          }
+        ],
+        "category": "resident_sfx"
+      },
+      {
+        "index": 2,
+        "index_hex": "0x02",
+        "snes_header_address": "$C5:06C4",
+        "header_start_offset": 329412,
+        "header_end_offset": 329413,
+        "brr_data_length": 2529,
+        "total_rom_bytes": 2531,
+        "brr_9byte_blocks": 281,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:06C4",
+            "snes_end": "$C5:10A6",
+            "start_offset": 329412,
+            "end_offset": 331942,
+            "byte_length": 2531,
+            "includes_length_header": true
+          }
+        ],
+        "category": "resident_sfx"
+      },
+      {
+        "index": 3,
+        "index_hex": "0x03",
+        "snes_header_address": "$C5:10A7",
+        "header_start_offset": 331943,
+        "header_end_offset": 331944,
+        "brr_data_length": 81,
+        "total_rom_bytes": 83,
+        "brr_9byte_blocks": 9,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:10A7",
+            "snes_end": "$C5:10F9",
+            "start_offset": 331943,
+            "end_offset": 332025,
+            "byte_length": 83,
+            "includes_length_header": true
+          }
+        ],
+        "category": "resident_sfx"
+      },
+      {
+        "index": 4,
+        "index_hex": "0x04",
+        "snes_header_address": "$C5:10FA",
+        "header_start_offset": 332026,
+        "header_end_offset": 332027,
+        "brr_data_length": 846,
+        "total_rom_bytes": 848,
+        "brr_9byte_blocks": 94,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:10FA",
+            "snes_end": "$C5:1449",
+            "start_offset": 332026,
+            "end_offset": 332873,
+            "byte_length": 848,
+            "includes_length_header": true
+          }
+        ],
+        "category": "resident_sfx"
+      },
+      {
+        "index": 5,
+        "index_hex": "0x05",
+        "snes_header_address": "$C5:144A",
+        "header_start_offset": 332874,
+        "header_end_offset": 332875,
+        "brr_data_length": 558,
+        "total_rom_bytes": 560,
+        "brr_9byte_blocks": 62,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:144A",
+            "snes_end": "$C5:1679",
+            "start_offset": 332874,
+            "end_offset": 333433,
+            "byte_length": 560,
+            "includes_length_header": true
+          }
+        ],
+        "category": "resident_sfx"
+      },
+      {
+        "index": 6,
+        "index_hex": "0x06",
+        "snes_header_address": "$C5:167A",
+        "header_start_offset": 333434,
+        "header_end_offset": 333435,
+        "brr_data_length": 1170,
+        "total_rom_bytes": 1172,
+        "brr_9byte_blocks": 130,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:167A",
+            "snes_end": "$C5:1B0D",
+            "start_offset": 333434,
+            "end_offset": 334605,
+            "byte_length": 1172,
+            "includes_length_header": true
+          }
+        ],
+        "category": "resident_sfx"
+      },
+      {
+        "index": 7,
+        "index_hex": "0x07",
+        "snes_header_address": "$C5:1B0E",
+        "header_start_offset": 334606,
+        "header_end_offset": 334607,
+        "brr_data_length": 99,
+        "total_rom_bytes": 101,
+        "brr_9byte_blocks": 11,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:1B0E",
+            "snes_end": "$C5:1B72",
+            "start_offset": 334606,
+            "end_offset": 334706,
+            "byte_length": 101,
+            "includes_length_header": true
+          }
+        ],
+        "category": "resident_sfx"
+      },
+      {
+        "index": 8,
+        "index_hex": "0x08",
+        "snes_header_address": "$C5:1B73",
+        "header_start_offset": 334707,
+        "header_end_offset": 334708,
+        "brr_data_length": 1413,
+        "total_rom_bytes": 1415,
+        "brr_9byte_blocks": 157,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:1B73",
+            "snes_end": "$C5:20F9",
+            "start_offset": 334707,
+            "end_offset": 336121,
+            "byte_length": 1415,
+            "includes_length_header": true
+          }
+        ],
+        "category": "resident_sfx"
+      },
+      {
+        "index": 9,
+        "index_hex": "0x09",
+        "snes_header_address": "$C5:20FA",
+        "header_start_offset": 336122,
+        "header_end_offset": 336123,
+        "brr_data_length": 1413,
+        "total_rom_bytes": 1415,
+        "brr_9byte_blocks": 157,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:20FA",
+            "snes_end": "$C5:2680",
+            "start_offset": 336122,
+            "end_offset": 337536,
+            "byte_length": 1415,
+            "includes_length_header": true
+          }
+        ],
+        "category": "resident_sfx"
+      },
+      {
+        "index": 10,
+        "index_hex": "0x0A",
+        "snes_header_address": "$C5:2681",
+        "header_start_offset": 337537,
+        "header_end_offset": 337538,
+        "brr_data_length": 3537,
+        "total_rom_bytes": 3539,
+        "brr_9byte_blocks": 393,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:2681",
+            "snes_end": "$C5:3453",
+            "start_offset": 337537,
+            "end_offset": 341075,
+            "byte_length": 3539,
+            "includes_length_header": true
+          }
+        ],
+        "category": "resident_sfx"
+      },
+      {
+        "index": 11,
+        "index_hex": "0x0B",
+        "snes_header_address": "$C5:3454",
+        "header_start_offset": 341076,
+        "header_end_offset": 341077,
+        "brr_data_length": 27,
+        "total_rom_bytes": 29,
+        "brr_9byte_blocks": 3,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:3454",
+            "snes_end": "$C5:3470",
+            "start_offset": 341076,
+            "end_offset": 341104,
+            "byte_length": 29,
+            "includes_length_header": true
+          }
+        ],
+        "category": "resident_sfx"
+      },
+      {
+        "index": 12,
+        "index_hex": "0x0C",
+        "snes_header_address": "$C5:3471",
+        "header_start_offset": 341105,
+        "header_end_offset": 341106,
+        "brr_data_length": 261,
+        "total_rom_bytes": 263,
+        "brr_9byte_blocks": 29,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:3471",
+            "snes_end": "$C5:3577",
+            "start_offset": 341105,
+            "end_offset": 341367,
+            "byte_length": 263,
+            "includes_length_header": true
+          }
+        ],
+        "category": "resident_sfx"
+      },
+      {
+        "index": 13,
+        "index_hex": "0x0D",
+        "snes_header_address": "$C5:3578",
+        "header_start_offset": 341368,
+        "header_end_offset": 341369,
+        "brr_data_length": 1413,
+        "total_rom_bytes": 1415,
+        "brr_9byte_blocks": 157,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:3578",
+            "snes_end": "$C5:3AFE",
+            "start_offset": 341368,
+            "end_offset": 342782,
+            "byte_length": 1415,
+            "includes_length_header": true
+          }
+        ],
+        "category": "resident_sfx"
+      },
+      {
+        "index": 14,
+        "index_hex": "0x0E",
+        "snes_header_address": "$C5:3AFF",
+        "header_start_offset": 342783,
+        "header_end_offset": 342784,
+        "brr_data_length": 4842,
+        "total_rom_bytes": 4844,
+        "brr_9byte_blocks": 538,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:3AFF",
+            "snes_end": "$C5:4DEA",
+            "start_offset": 342783,
+            "end_offset": 347626,
+            "byte_length": 4844,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 15,
+        "index_hex": "0x0F",
+        "snes_header_address": "$C5:4DEB",
+        "header_start_offset": 347627,
+        "header_end_offset": 347628,
+        "brr_data_length": 6588,
+        "total_rom_bytes": 6590,
+        "brr_9byte_blocks": 732,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:4DEB",
+            "snes_end": "$C5:67A8",
+            "start_offset": 347627,
+            "end_offset": 354216,
+            "byte_length": 6590,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 16,
+        "index_hex": "0x10",
+        "snes_header_address": "$C5:67A9",
+        "header_start_offset": 354217,
+        "header_end_offset": 354218,
+        "brr_data_length": 1449,
+        "total_rom_bytes": 1451,
+        "brr_9byte_blocks": 161,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:67A9",
+            "snes_end": "$C5:6D53",
+            "start_offset": 354217,
+            "end_offset": 355667,
+            "byte_length": 1451,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 17,
+        "index_hex": "0x11",
+        "snes_header_address": "$C5:6D54",
+        "header_start_offset": 355668,
+        "header_end_offset": 355669,
+        "brr_data_length": 702,
+        "total_rom_bytes": 704,
+        "brr_9byte_blocks": 78,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:6D54",
+            "snes_end": "$C5:7013",
+            "start_offset": 355668,
+            "end_offset": 356371,
+            "byte_length": 704,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 18,
+        "index_hex": "0x12",
+        "snes_header_address": "$C5:7014",
+        "header_start_offset": 356372,
+        "header_end_offset": 356373,
+        "brr_data_length": 990,
+        "total_rom_bytes": 992,
+        "brr_9byte_blocks": 110,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C5:7014",
+            "snes_end": "$C5:73F3",
+            "start_offset": 356372,
+            "end_offset": 357363,
+            "byte_length": 992,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 19,
+        "index_hex": "0x13",
+        "snes_header_address": "$C5:73F4",
+        "header_start_offset": 357364,
+        "header_end_offset": 357365,
+        "brr_data_length": 5067,
+        "total_rom_bytes": 5069,
+        "brr_9byte_blocks": 563,
+        "looped": false,
+        "crosses_half_bank": true,
+        "segments": [
+          {
+            "snes_start": "$C5:73F4",
+            "snes_end": "$C5:7FFF",
+            "start_offset": 357364,
+            "end_offset": 360447,
+            "byte_length": 3084,
+            "includes_length_header": true
+          },
+          {
+            "snes_start": "$C6:0000",
+            "snes_end": "$C6:07C0",
+            "start_offset": 393216,
+            "end_offset": 395200,
+            "byte_length": 1985,
+            "includes_length_header": false
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 20,
+        "index_hex": "0x14",
+        "snes_header_address": "$C6:07C1",
+        "header_start_offset": 395201,
+        "header_end_offset": 395202,
+        "brr_data_length": 2052,
+        "total_rom_bytes": 2054,
+        "brr_9byte_blocks": 228,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C6:07C1",
+            "snes_end": "$C6:0FC6",
+            "start_offset": 395201,
+            "end_offset": 397254,
+            "byte_length": 2054,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 21,
+        "index_hex": "0x15",
+        "snes_header_address": "$C6:0FC7",
+        "header_start_offset": 397255,
+        "header_end_offset": 397256,
+        "brr_data_length": 2871,
+        "total_rom_bytes": 2873,
+        "brr_9byte_blocks": 319,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C6:0FC7",
+            "snes_end": "$C6:1AFF",
+            "start_offset": 397255,
+            "end_offset": 400127,
+            "byte_length": 2873,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 22,
+        "index_hex": "0x16",
+        "snes_header_address": "$C6:1B00",
+        "header_start_offset": 400128,
+        "header_end_offset": 400129,
+        "brr_data_length": 1971,
+        "total_rom_bytes": 1973,
+        "brr_9byte_blocks": 219,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C6:1B00",
+            "snes_end": "$C6:22B4",
+            "start_offset": 400128,
+            "end_offset": 402100,
+            "byte_length": 1973,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 23,
+        "index_hex": "0x17",
+        "snes_header_address": "$C6:22B5",
+        "header_start_offset": 402101,
+        "header_end_offset": 402102,
+        "brr_data_length": 1971,
+        "total_rom_bytes": 1973,
+        "brr_9byte_blocks": 219,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C6:22B5",
+            "snes_end": "$C6:2A69",
+            "start_offset": 402101,
+            "end_offset": 404073,
+            "byte_length": 1973,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 24,
+        "index_hex": "0x18",
+        "snes_header_address": "$C6:2A6A",
+        "header_start_offset": 404074,
+        "header_end_offset": 404075,
+        "brr_data_length": 1863,
+        "total_rom_bytes": 1865,
+        "brr_9byte_blocks": 207,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C6:2A6A",
+            "snes_end": "$C6:31B2",
+            "start_offset": 404074,
+            "end_offset": 405938,
+            "byte_length": 1865,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 25,
+        "index_hex": "0x19",
+        "snes_header_address": "$C6:31B3",
+        "header_start_offset": 405939,
+        "header_end_offset": 405940,
+        "brr_data_length": 1863,
+        "total_rom_bytes": 1865,
+        "brr_9byte_blocks": 207,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C6:31B3",
+            "snes_end": "$C6:38FB",
+            "start_offset": 405939,
+            "end_offset": 407803,
+            "byte_length": 1865,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 26,
+        "index_hex": "0x1A",
+        "snes_header_address": "$C6:38FC",
+        "header_start_offset": 407804,
+        "header_end_offset": 407805,
+        "brr_data_length": 5148,
+        "total_rom_bytes": 5150,
+        "brr_9byte_blocks": 572,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C6:38FC",
+            "snes_end": "$C6:4D19",
+            "start_offset": 407804,
+            "end_offset": 412953,
+            "byte_length": 5150,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 27,
+        "index_hex": "0x1B",
+        "snes_header_address": "$C6:4D1A",
+        "header_start_offset": 412954,
+        "header_end_offset": 412955,
+        "brr_data_length": 1134,
+        "total_rom_bytes": 1136,
+        "brr_9byte_blocks": 126,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C6:4D1A",
+            "snes_end": "$C6:5189",
+            "start_offset": 412954,
+            "end_offset": 414089,
+            "byte_length": 1136,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 28,
+        "index_hex": "0x1C",
+        "snes_header_address": "$C6:518A",
+        "header_start_offset": 414090,
+        "header_end_offset": 414091,
+        "brr_data_length": 4257,
+        "total_rom_bytes": 4259,
+        "brr_9byte_blocks": 473,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C6:518A",
+            "snes_end": "$C6:622C",
+            "start_offset": 414090,
+            "end_offset": 418348,
+            "byte_length": 4259,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 29,
+        "index_hex": "0x1D",
+        "snes_header_address": "$C6:622D",
+        "header_start_offset": 418349,
+        "header_end_offset": 418350,
+        "brr_data_length": 5625,
+        "total_rom_bytes": 5627,
+        "brr_9byte_blocks": 625,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C6:622D",
+            "snes_end": "$C6:7827",
+            "start_offset": 418349,
+            "end_offset": 423975,
+            "byte_length": 5627,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 30,
+        "index_hex": "0x1E",
+        "snes_header_address": "$C6:7828",
+        "header_start_offset": 423976,
+        "header_end_offset": 423977,
+        "brr_data_length": 1926,
+        "total_rom_bytes": 1928,
+        "brr_9byte_blocks": 214,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C6:7828",
+            "snes_end": "$C6:7FAF",
+            "start_offset": 423976,
+            "end_offset": 425903,
+            "byte_length": 1928,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 31,
+        "index_hex": "0x1F",
+        "snes_header_address": "$C6:7FB0",
+        "header_start_offset": 425904,
+        "header_end_offset": 425905,
+        "brr_data_length": 1557,
+        "total_rom_bytes": 1559,
+        "brr_9byte_blocks": 173,
+        "looped": true,
+        "crosses_half_bank": true,
+        "segments": [
+          {
+            "snes_start": "$C6:7FB0",
+            "snes_end": "$C6:7FFF",
+            "start_offset": 425904,
+            "end_offset": 425983,
+            "byte_length": 80,
+            "includes_length_header": true
+          },
+          {
+            "snes_start": "$C7:0000",
+            "snes_end": "$C7:05C6",
+            "start_offset": 458752,
+            "end_offset": 460230,
+            "byte_length": 1479,
+            "includes_length_header": false
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 32,
+        "index_hex": "0x20",
+        "snes_header_address": "$C7:05C7",
+        "header_start_offset": 460231,
+        "header_end_offset": 460232,
+        "brr_data_length": 7830,
+        "total_rom_bytes": 7832,
+        "brr_9byte_blocks": 870,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C7:05C7",
+            "snes_end": "$C7:245E",
+            "start_offset": 460231,
+            "end_offset": 468062,
+            "byte_length": 7832,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 33,
+        "index_hex": "0x21",
+        "snes_header_address": "$C7:245F",
+        "header_start_offset": 468063,
+        "header_end_offset": 468064,
+        "brr_data_length": 1098,
+        "total_rom_bytes": 1100,
+        "brr_9byte_blocks": 122,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C7:245F",
+            "snes_end": "$C7:28AA",
+            "start_offset": 468063,
+            "end_offset": 469162,
+            "byte_length": 1100,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 34,
+        "index_hex": "0x22",
+        "snes_header_address": "$C7:28AB",
+        "header_start_offset": 469163,
+        "header_end_offset": 469164,
+        "brr_data_length": 1251,
+        "total_rom_bytes": 1253,
+        "brr_9byte_blocks": 139,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C7:28AB",
+            "snes_end": "$C7:2D8F",
+            "start_offset": 469163,
+            "end_offset": 470415,
+            "byte_length": 1253,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 35,
+        "index_hex": "0x23",
+        "snes_header_address": "$C7:2D90",
+        "header_start_offset": 470416,
+        "header_end_offset": 470417,
+        "brr_data_length": 1071,
+        "total_rom_bytes": 1073,
+        "brr_9byte_blocks": 119,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C7:2D90",
+            "snes_end": "$C7:31C0",
+            "start_offset": 470416,
+            "end_offset": 471488,
+            "byte_length": 1073,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 36,
+        "index_hex": "0x24",
+        "snes_header_address": "$C7:31C1",
+        "header_start_offset": 471489,
+        "header_end_offset": 471490,
+        "brr_data_length": 3348,
+        "total_rom_bytes": 3350,
+        "brr_9byte_blocks": 372,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C7:31C1",
+            "snes_end": "$C7:3ED6",
+            "start_offset": 471489,
+            "end_offset": 474838,
+            "byte_length": 3350,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 37,
+        "index_hex": "0x25",
+        "snes_header_address": "$C7:3ED7",
+        "header_start_offset": 474839,
+        "header_end_offset": 474840,
+        "brr_data_length": 1035,
+        "total_rom_bytes": 1037,
+        "brr_9byte_blocks": 115,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C7:3ED7",
+            "snes_end": "$C7:42E3",
+            "start_offset": 474839,
+            "end_offset": 475875,
+            "byte_length": 1037,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 38,
+        "index_hex": "0x26",
+        "snes_header_address": "$C7:42E4",
+        "header_start_offset": 475876,
+        "header_end_offset": 475877,
+        "brr_data_length": 2817,
+        "total_rom_bytes": 2819,
+        "brr_9byte_blocks": 313,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C7:42E4",
+            "snes_end": "$C7:4DE6",
+            "start_offset": 475876,
+            "end_offset": 478694,
+            "byte_length": 2819,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 39,
+        "index_hex": "0x27",
+        "snes_header_address": "$C7:4DE7",
+        "header_start_offset": 478695,
+        "header_end_offset": 478696,
+        "brr_data_length": 11961,
+        "total_rom_bytes": 11963,
+        "brr_9byte_blocks": 1329,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C7:4DE7",
+            "snes_end": "$C7:7CA1",
+            "start_offset": 478695,
+            "end_offset": 490657,
+            "byte_length": 11963,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 40,
+        "index_hex": "0x28",
+        "snes_header_address": "$C7:7CA2",
+        "header_start_offset": 490658,
+        "header_end_offset": 490659,
+        "brr_data_length": 2394,
+        "total_rom_bytes": 2396,
+        "brr_9byte_blocks": 266,
+        "looped": true,
+        "crosses_half_bank": true,
+        "segments": [
+          {
+            "snes_start": "$C7:7CA2",
+            "snes_end": "$C7:7FFF",
+            "start_offset": 490658,
+            "end_offset": 491519,
+            "byte_length": 862,
+            "includes_length_header": true
+          },
+          {
+            "snes_start": "$C8:0000",
+            "snes_end": "$C8:05FD",
+            "start_offset": 524288,
+            "end_offset": 525821,
+            "byte_length": 1534,
+            "includes_length_header": false
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 41,
+        "index_hex": "0x29",
+        "snes_header_address": "$C8:05FE",
+        "header_start_offset": 525822,
+        "header_end_offset": 525823,
+        "brr_data_length": 1125,
+        "total_rom_bytes": 1127,
+        "brr_9byte_blocks": 125,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C8:05FE",
+            "snes_end": "$C8:0A64",
+            "start_offset": 525822,
+            "end_offset": 526948,
+            "byte_length": 1127,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 42,
+        "index_hex": "0x2A",
+        "snes_header_address": "$C8:0A65",
+        "header_start_offset": 526949,
+        "header_end_offset": 526950,
+        "brr_data_length": 3537,
+        "total_rom_bytes": 3539,
+        "brr_9byte_blocks": 393,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C8:0A65",
+            "snes_end": "$C8:1837",
+            "start_offset": 526949,
+            "end_offset": 530487,
+            "byte_length": 3539,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 43,
+        "index_hex": "0x2B",
+        "snes_header_address": "$C8:1838",
+        "header_start_offset": 530488,
+        "header_end_offset": 530489,
+        "brr_data_length": 1179,
+        "total_rom_bytes": 1181,
+        "brr_9byte_blocks": 131,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C8:1838",
+            "snes_end": "$C8:1CD4",
+            "start_offset": 530488,
+            "end_offset": 531668,
+            "byte_length": 1181,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 44,
+        "index_hex": "0x2C",
+        "snes_header_address": "$C8:1CD5",
+        "header_start_offset": 531669,
+        "header_end_offset": 531670,
+        "brr_data_length": 3600,
+        "total_rom_bytes": 3602,
+        "brr_9byte_blocks": 400,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C8:1CD5",
+            "snes_end": "$C8:2AE6",
+            "start_offset": 531669,
+            "end_offset": 535270,
+            "byte_length": 3602,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 45,
+        "index_hex": "0x2D",
+        "snes_header_address": "$C8:2AE7",
+        "header_start_offset": 535271,
+        "header_end_offset": 535272,
+        "brr_data_length": 8442,
+        "total_rom_bytes": 8444,
+        "brr_9byte_blocks": 938,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C8:2AE7",
+            "snes_end": "$C8:4BE2",
+            "start_offset": 535271,
+            "end_offset": 543714,
+            "byte_length": 8444,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 46,
+        "index_hex": "0x2E",
+        "snes_header_address": "$C8:4BE3",
+        "header_start_offset": 543715,
+        "header_end_offset": 543716,
+        "brr_data_length": 4257,
+        "total_rom_bytes": 4259,
+        "brr_9byte_blocks": 473,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C8:4BE3",
+            "snes_end": "$C8:5C85",
+            "start_offset": 543715,
+            "end_offset": 547973,
+            "byte_length": 4259,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 47,
+        "index_hex": "0x2F",
+        "snes_header_address": "$C8:5C86",
+        "header_start_offset": 547974,
+        "header_end_offset": 547975,
+        "brr_data_length": 5625,
+        "total_rom_bytes": 5627,
+        "brr_9byte_blocks": 625,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C8:5C86",
+            "snes_end": "$C8:7280",
+            "start_offset": 547974,
+            "end_offset": 553600,
+            "byte_length": 5627,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 48,
+        "index_hex": "0x30",
+        "snes_header_address": "$C8:7281",
+        "header_start_offset": 553601,
+        "header_end_offset": 553602,
+        "brr_data_length": 8442,
+        "total_rom_bytes": 8444,
+        "brr_9byte_blocks": 938,
+        "looped": false,
+        "crosses_half_bank": true,
+        "segments": [
+          {
+            "snes_start": "$C8:7281",
+            "snes_end": "$C8:7FFF",
+            "start_offset": 553601,
+            "end_offset": 557055,
+            "byte_length": 3455,
+            "includes_length_header": true
+          },
+          {
+            "snes_start": "$C9:0000",
+            "snes_end": "$C9:137C",
+            "start_offset": 589824,
+            "end_offset": 594812,
+            "byte_length": 4989,
+            "includes_length_header": false
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 49,
+        "index_hex": "0x31",
+        "snes_header_address": "$C9:137D",
+        "header_start_offset": 594813,
+        "header_end_offset": 594814,
+        "brr_data_length": 990,
+        "total_rom_bytes": 992,
+        "brr_9byte_blocks": 110,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C9:137D",
+            "snes_end": "$C9:175C",
+            "start_offset": 594813,
+            "end_offset": 595804,
+            "byte_length": 992,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 50,
+        "index_hex": "0x32",
+        "snes_header_address": "$C9:175D",
+        "header_start_offset": 595805,
+        "header_end_offset": 595806,
+        "brr_data_length": 1557,
+        "total_rom_bytes": 1559,
+        "brr_9byte_blocks": 173,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C9:175D",
+            "snes_end": "$C9:1D73",
+            "start_offset": 595805,
+            "end_offset": 597363,
+            "byte_length": 1559,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 51,
+        "index_hex": "0x33",
+        "snes_header_address": "$C9:1D74",
+        "header_start_offset": 597364,
+        "header_end_offset": 597365,
+        "brr_data_length": 1926,
+        "total_rom_bytes": 1928,
+        "brr_9byte_blocks": 214,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C9:1D74",
+            "snes_end": "$C9:24FB",
+            "start_offset": 597364,
+            "end_offset": 599291,
+            "byte_length": 1928,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 52,
+        "index_hex": "0x34",
+        "snes_header_address": "$C9:24FC",
+        "header_start_offset": 599292,
+        "header_end_offset": 599293,
+        "brr_data_length": 1071,
+        "total_rom_bytes": 1073,
+        "brr_9byte_blocks": 119,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C9:24FC",
+            "snes_end": "$C9:292C",
+            "start_offset": 599292,
+            "end_offset": 600364,
+            "byte_length": 1073,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 53,
+        "index_hex": "0x35",
+        "snes_header_address": "$C9:292D",
+        "header_start_offset": 600365,
+        "header_end_offset": 600366,
+        "brr_data_length": 7830,
+        "total_rom_bytes": 7832,
+        "brr_9byte_blocks": 870,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C9:292D",
+            "snes_end": "$C9:47C4",
+            "start_offset": 600365,
+            "end_offset": 608196,
+            "byte_length": 7832,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 54,
+        "index_hex": "0x36",
+        "snes_header_address": "$C9:47C5",
+        "header_start_offset": 608197,
+        "header_end_offset": 608198,
+        "brr_data_length": 1134,
+        "total_rom_bytes": 1136,
+        "brr_9byte_blocks": 126,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C9:47C5",
+            "snes_end": "$C9:4C34",
+            "start_offset": 608197,
+            "end_offset": 609332,
+            "byte_length": 1136,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 55,
+        "index_hex": "0x37",
+        "snes_header_address": "$C9:4C35",
+        "header_start_offset": 609333,
+        "header_end_offset": 609334,
+        "brr_data_length": 1449,
+        "total_rom_bytes": 1451,
+        "brr_9byte_blocks": 161,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C9:4C35",
+            "snes_end": "$C9:51DF",
+            "start_offset": 609333,
+            "end_offset": 610783,
+            "byte_length": 1451,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 56,
+        "index_hex": "0x38",
+        "snes_header_address": "$C9:51E0",
+        "header_start_offset": 610784,
+        "header_end_offset": 610785,
+        "brr_data_length": 5004,
+        "total_rom_bytes": 5006,
+        "brr_9byte_blocks": 556,
+        "looped": true,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C9:51E0",
+            "snes_end": "$C9:656D",
+            "start_offset": 610784,
+            "end_offset": 615789,
+            "byte_length": 5006,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 57,
+        "index_hex": "0x39",
+        "snes_header_address": "$C9:656E",
+        "header_start_offset": 615790,
+        "header_end_offset": 615791,
+        "brr_data_length": 621,
+        "total_rom_bytes": 623,
+        "brr_9byte_blocks": 69,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C9:656E",
+            "snes_end": "$C9:67DC",
+            "start_offset": 615790,
+            "end_offset": 616412,
+            "byte_length": 623,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 58,
+        "index_hex": "0x3A",
+        "snes_header_address": "$C9:67DD",
+        "header_start_offset": 616413,
+        "header_end_offset": 616414,
+        "brr_data_length": 1413,
+        "total_rom_bytes": 1415,
+        "brr_9byte_blocks": 157,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C9:67DD",
+            "snes_end": "$C9:6D63",
+            "start_offset": 616413,
+            "end_offset": 617827,
+            "byte_length": 1415,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      },
+      {
+        "index": 59,
+        "index_hex": "0x3B",
+        "snes_header_address": "$C9:6D64",
+        "header_start_offset": 617828,
+        "header_end_offset": 617829,
+        "brr_data_length": 2538,
+        "total_rom_bytes": 2540,
+        "brr_9byte_blocks": 282,
+        "looped": false,
+        "crosses_half_bank": false,
+        "segments": [
+          {
+            "snes_start": "$C9:6D64",
+            "snes_end": "$C9:774F",
+            "start_offset": 617828,
+            "end_offset": 620367,
+            "byte_length": 2540,
+            "includes_length_header": true
+          }
+        ],
+        "category": "music_instrument"
+      }
+    ]
+  },
+  "songs": {
+    "master_song_pointer_table": {
+      "label": "master_song_pointer_table",
+      "base_snes_address_0_indexed": "$81:CBA3",
+      "start_snes_address": "$81:CBA6",
+      "end_snes_address": "$81:CBFF",
+      "start_offset": 117670,
+      "end_offset": 117759,
+      "size": 90,
+      "entry_count": 30,
+      "unique_song_targets": 27,
+      "entry_format": "3-byte little-endian 24-bit SNES address (1-indexed: song_id 0x01..0x1E at $81:CBA3 + song_id * 3)",
+      "loader_routine": "$83:E21E",
+      "duplicate_slots_note": "Slots 0x01, 0x02, 0x0D, and 0x17 all point to $97:C443 (PC 0x17C443..0x17CFFB).",
+      "entries": [
+        {
+          "song_id": 1,
+          "song_id_hex": "0x01",
+          "table_offset": 117670,
+          "snes_pointer": "$97:C443",
+          "target_pc": 1557571,
+          "target_pc_hex": "0x17C443"
+        },
+        {
+          "song_id": 2,
+          "song_id_hex": "0x02",
+          "table_offset": 117673,
+          "snes_pointer": "$97:C443",
+          "target_pc": 1557571,
+          "target_pc_hex": "0x17C443"
+        },
+        {
+          "song_id": 3,
+          "song_id_hex": "0x03",
+          "table_offset": 117676,
+          "snes_pointer": "$D4:1CFC",
+          "target_pc": 1318140,
+          "target_pc_hex": "0x141CFC"
+        },
+        {
+          "song_id": 4,
+          "song_id_hex": "0x04",
+          "table_offset": 117679,
+          "snes_pointer": "$DB:49B7",
+          "target_pc": 1788343,
+          "target_pc_hex": "0x1B49B7"
+        },
+        {
+          "song_id": 5,
+          "song_id_hex": "0x05",
+          "table_offset": 117682,
+          "snes_pointer": "$D5:338D",
+          "target_pc": 1389453,
+          "target_pc_hex": "0x15338D"
+        },
+        {
+          "song_id": 6,
+          "song_id_hex": "0x06",
+          "table_offset": 117685,
+          "snes_pointer": "$D4:4290",
+          "target_pc": 1327760,
+          "target_pc_hex": "0x144290"
+        },
+        {
+          "song_id": 7,
+          "song_id_hex": "0x07",
+          "table_offset": 117688,
+          "snes_pointer": "$D4:670F",
+          "target_pc": 1337103,
+          "target_pc_hex": "0x14670F"
+        },
+        {
+          "song_id": 8,
+          "song_id_hex": "0x08",
+          "table_offset": 117691,
+          "snes_pointer": "$D3:71DA",
+          "target_pc": 1274330,
+          "target_pc_hex": "0x1371DA"
+        },
+        {
+          "song_id": 9,
+          "song_id_hex": "0x09",
+          "table_offset": 117694,
+          "snes_pointer": "$D2:0000",
+          "target_pc": 1179648,
+          "target_pc_hex": "0x120000"
+        },
+        {
+          "song_id": 10,
+          "song_id_hex": "0x0A",
+          "table_offset": 117697,
+          "snes_pointer": "$D4:3017",
+          "target_pc": 1323031,
+          "target_pc_hex": "0x143017"
+        },
+        {
+          "song_id": 11,
+          "song_id_hex": "0x0B",
+          "table_offset": 117700,
+          "snes_pointer": "$CD:7007",
+          "target_pc": 880647,
+          "target_pc_hex": "0x0D7007"
+        },
+        {
+          "song_id": 12,
+          "song_id_hex": "0x0C",
+          "table_offset": 117703,
+          "snes_pointer": "$D0:71A0",
+          "target_pc": 1077664,
+          "target_pc_hex": "0x1071A0"
+        },
+        {
+          "song_id": 13,
+          "song_id_hex": "0x0D",
+          "table_offset": 117706,
+          "snes_pointer": "$97:C443",
+          "target_pc": 1557571,
+          "target_pc_hex": "0x17C443"
+        },
+        {
+          "song_id": 14,
+          "song_id_hex": "0x0E",
+          "table_offset": 117709,
+          "snes_pointer": "$D8:6037",
+          "target_pc": 1597495,
+          "target_pc_hex": "0x186037"
+        },
+        {
+          "song_id": 15,
+          "song_id_hex": "0x0F",
+          "table_offset": 117712,
+          "snes_pointer": "$D2:73AE",
+          "target_pc": 1209262,
+          "target_pc_hex": "0x1273AE"
+        },
+        {
+          "song_id": 16,
+          "song_id_hex": "0x10",
+          "table_offset": 117715,
+          "snes_pointer": "$CC:0000",
+          "target_pc": 786432,
+          "target_pc_hex": "0x0C0000"
+        },
+        {
+          "song_id": 17,
+          "song_id_hex": "0x11",
+          "table_offset": 117718,
+          "snes_pointer": "$DA:4B72",
+          "target_pc": 1723250,
+          "target_pc_hex": "0x1A4B72"
+        },
+        {
+          "song_id": 18,
+          "song_id_hex": "0x12",
+          "table_offset": 117721,
+          "snes_pointer": "$D5:7329",
+          "target_pc": 1405737,
+          "target_pc_hex": "0x157329"
+        },
+        {
+          "song_id": 19,
+          "song_id_hex": "0x13",
+          "table_offset": 117724,
+          "snes_pointer": "$D2:1793",
+          "target_pc": 1185683,
+          "target_pc_hex": "0x121793"
+        },
+        {
+          "song_id": 20,
+          "song_id_hex": "0x14",
+          "table_offset": 117727,
+          "snes_pointer": "$99:D266",
+          "target_pc": 1692262,
+          "target_pc_hex": "0x19D266"
+        },
+        {
+          "song_id": 21,
+          "song_id_hex": "0x15",
+          "table_offset": 117730,
+          "snes_pointer": "$DC:5C8D",
+          "target_pc": 1858701,
+          "target_pc_hex": "0x1C5C8D"
+        },
+        {
+          "song_id": 22,
+          "song_id_hex": "0x16",
+          "table_offset": 117733,
+          "snes_pointer": "$D6:3553",
+          "target_pc": 1455443,
+          "target_pc_hex": "0x163553"
+        },
+        {
+          "song_id": 23,
+          "song_id_hex": "0x17",
+          "table_offset": 117736,
+          "snes_pointer": "$97:C443",
+          "target_pc": 1557571,
+          "target_pc_hex": "0x17C443"
+        },
+        {
+          "song_id": 24,
+          "song_id_hex": "0x18",
+          "table_offset": 117739,
+          "snes_pointer": "$DD:57FC",
+          "target_pc": 1923068,
+          "target_pc_hex": "0x1D57FC"
+        },
+        {
+          "song_id": 25,
+          "song_id_hex": "0x19",
+          "table_offset": 117742,
+          "snes_pointer": "$DE:6C12",
+          "target_pc": 1993746,
+          "target_pc_hex": "0x1E6C12"
+        },
+        {
+          "song_id": 26,
+          "song_id_hex": "0x1A",
+          "table_offset": 117745,
+          "snes_pointer": "$DE:6B33",
+          "target_pc": 1993523,
+          "target_pc_hex": "0x1E6B33"
+        },
+        {
+          "song_id": 27,
+          "song_id_hex": "0x1B",
+          "table_offset": 117748,
+          "snes_pointer": "$DF:2A1D",
+          "target_pc": 2042397,
+          "target_pc_hex": "0x1F2A1D"
+        },
+        {
+          "song_id": 28,
+          "song_id_hex": "0x1C",
+          "table_offset": 117751,
+          "snes_pointer": "$95:F39C",
+          "target_pc": 1438620,
+          "target_pc_hex": "0x15F39C"
+        },
+        {
+          "song_id": 29,
+          "song_id_hex": "0x1D",
+          "table_offset": 117754,
+          "snes_pointer": "$DF:2BCB",
+          "target_pc": 2042827,
+          "target_pc_hex": "0x1F2BCB"
+        },
+        {
+          "song_id": 30,
+          "song_id_hex": "0x1E",
+          "table_offset": 117757,
+          "snes_pointer": "$DE:2A6E",
+          "target_pc": 1976942,
+          "target_pc_hex": "0x1E2A6E"
+        }
+      ]
+    },
+    "map_resource_music_table_note": {
+      "map_table_pc": "0x0D8000..0x0DAFFF",
+      "maps_parsed": 231,
+      "opcode": "0x11",
+      "handler_routine": "$82:8B6D",
+      "unique_audio_targets": 30,
+      "blocks_only_in_map_table_not_master_table": [
+        {
+          "pc": "0x111233",
+          "snes": "$D1:1233",
+          "role": "Boot/Title/Intro full-SPC song (Map 0xFC, param0=0x14)"
+        },
+        {
+          "pc": "0x171CAC",
+          "snes": "$D7:1CAC",
+          "role": "Resident SFX pack (Maps 0xF0 & 0xFA, param0=0x00, loads BRR #00..#13)"
+        },
+        {
+          "pc": "0x1D4F6B",
+          "snes": "$DD:4F6B",
+          "role": "Song/jingle (Map 0xF9, param0=0x17; Master Table slot 0x17 aliases $97:C443)"
+        }
+      ]
+    },
+    "total_audio_blocks": 30,
+    "song_count": 29,
+    "sfx_pack_count": 1,
+    "blocks": [
+      {
+        "index": 0,
+        "label": "song_id_10_0c0000",
+        "audio_type": "standard_song",
+        "snes_address": "$CC:0000",
+        "start_offset": 786432,
+        "end_offset": 792371,
+        "total_size": 5940,
+        "master_table_song_ids": [
+          16
+        ],
+        "master_table_song_ids_hex": [
+          "0x10"
+        ],
+        "map_op11_param0_ids": [
+          16
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x10"
+        ],
+        "map_reference_count": 1,
+        "map_ids_hex": [
+          "0xF9"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$6BED",
+        "spc_brr_end": "$BB97",
+        "spc_brr_total_bytes": 20394,
+        "brr_list_offset": 792366,
+        "brr_count": 5,
+        "brr_indices": [
+          28,
+          29,
+          32,
+          41,
+          31
+        ],
+        "brr_indices_hex": [
+          "0x1C",
+          "0x1D",
+          "0x20",
+          "0x29",
+          "0x1F"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 786432,
+            "header_end_offset": 786435,
+            "length": 30,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 786436,
+            "data_end_offset": 786465,
+            "spc_end": "$1271"
+          },
+          {
+            "header_start_offset": 786466,
+            "header_end_offset": 786469,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 786470,
+            "data_end_offset": 786493,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 786494,
+            "header_end_offset": 786497,
+            "length": 5819,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 786498,
+            "data_end_offset": 792316,
+            "spc_end": "$6BEC"
+          },
+          {
+            "header_start_offset": 792317,
+            "header_end_offset": 792320,
+            "length": 20,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 792321,
+            "data_end_offset": 792340,
+            "spc_end": "$104B"
+          },
+          {
+            "header_start_offset": 792341,
+            "header_end_offset": 792344,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 792345,
+            "data_end_offset": 792346,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 792347,
+            "header_end_offset": 792350,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 792351,
+            "data_end_offset": 792352,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 792353,
+            "header_end_offset": 792356,
+            "length": 5,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 792357,
+            "data_end_offset": 792361,
+            "spc_end": "$0FE4"
+          },
+          {
+            "header_start_offset": 792362,
+            "header_end_offset": 792365,
+            "length": 0,
+            "spc_dest": "$6BED",
+            "is_terminator": true,
+            "brr_spc_dest": "$6BED"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 5 BRR entries -> SPC $6BED..$BB97."
+      },
+      {
+        "index": 1,
+        "label": "song_id_0b_0d7007",
+        "audio_type": "standard_song",
+        "snes_address": "$CD:7007",
+        "start_offset": 880647,
+        "end_offset": 884074,
+        "total_size": 3428,
+        "master_table_song_ids": [
+          11
+        ],
+        "master_table_song_ids_hex": [
+          "0x0B"
+        ],
+        "map_op11_param0_ids": [
+          11
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x0B"
+        ],
+        "map_reference_count": 14,
+        "map_ids_hex": [
+          "0xB1",
+          "0xB2",
+          "0xB3",
+          "0xB4",
+          "0xB5",
+          "0xB6",
+          "0xB7",
+          "0xB8",
+          "0xB9",
+          "0xBA",
+          "0xBB",
+          "0xBC",
+          "0xBD",
+          "0xBE"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$6211",
+        "spc_brr_end": "$BCF2",
+        "spc_brr_total_bytes": 23265,
+        "brr_list_offset": 884068,
+        "brr_count": 6,
+        "brr_indices": [
+          28,
+          29,
+          32,
+          35,
+          36,
+          27
+        ],
+        "brr_indices_hex": [
+          "0x1C",
+          "0x1D",
+          "0x20",
+          "0x23",
+          "0x24",
+          "0x1B"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 880647,
+            "header_end_offset": 880650,
+            "length": 36,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 880651,
+            "data_end_offset": 880686,
+            "spc_end": "$1277"
+          },
+          {
+            "header_start_offset": 880687,
+            "header_end_offset": 880690,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 880691,
+            "data_end_offset": 880714,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 880715,
+            "header_end_offset": 880718,
+            "length": 3295,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 880719,
+            "data_end_offset": 884013,
+            "spc_end": "$6210"
+          },
+          {
+            "header_start_offset": 884014,
+            "header_end_offset": 884017,
+            "length": 24,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 884018,
+            "data_end_offset": 884041,
+            "spc_end": "$104F"
+          },
+          {
+            "header_start_offset": 884042,
+            "header_end_offset": 884045,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 884046,
+            "data_end_offset": 884047,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 884048,
+            "header_end_offset": 884051,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 884052,
+            "data_end_offset": 884053,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 884054,
+            "header_end_offset": 884057,
+            "length": 6,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 884058,
+            "data_end_offset": 884063,
+            "spc_end": "$0FE5"
+          },
+          {
+            "header_start_offset": 884064,
+            "header_end_offset": 884067,
+            "length": 0,
+            "spc_dest": "$6211",
+            "is_terminator": true,
+            "brr_spc_dest": "$6211"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 6 BRR entries -> SPC $6211..$BCF2."
+      },
+      {
+        "index": 2,
+        "label": "song_id_0c_1071a0",
+        "audio_type": "standard_song",
+        "snes_address": "$D0:71A0",
+        "start_offset": 1077664,
+        "end_offset": 1080890,
+        "total_size": 3227,
+        "master_table_song_ids": [
+          12
+        ],
+        "master_table_song_ids_hex": [
+          "0x0C"
+        ],
+        "map_op11_param0_ids": [
+          12
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x0C"
+        ],
+        "map_reference_count": 14,
+        "map_ids_hex": [
+          "0xCE",
+          "0xCF",
+          "0xD0",
+          "0xD1",
+          "0xD2",
+          "0xD3",
+          "0xD4",
+          "0xD5",
+          "0xD6",
+          "0xD7",
+          "0xD8",
+          "0xD9",
+          "0xDA",
+          "0xDB"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$613C",
+        "spc_brr_end": "$BE54",
+        "spc_brr_total_bytes": 23832,
+        "brr_list_offset": 1080883,
+        "brr_count": 7,
+        "brr_indices": [
+          28,
+          29,
+          32,
+          35,
+          33,
+          27,
+          38
+        ],
+        "brr_indices_hex": [
+          "0x1C",
+          "0x1D",
+          "0x20",
+          "0x23",
+          "0x21",
+          "0x1B",
+          "0x26"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1077664,
+            "header_end_offset": 1077667,
+            "length": 42,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1077668,
+            "data_end_offset": 1077709,
+            "spc_end": "$127D"
+          },
+          {
+            "header_start_offset": 1077710,
+            "header_end_offset": 1077713,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1077714,
+            "data_end_offset": 1077737,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1077738,
+            "header_end_offset": 1077741,
+            "length": 3082,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1077742,
+            "data_end_offset": 1080823,
+            "spc_end": "$613B"
+          },
+          {
+            "header_start_offset": 1080824,
+            "header_end_offset": 1080827,
+            "length": 28,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1080828,
+            "data_end_offset": 1080855,
+            "spc_end": "$1053"
+          },
+          {
+            "header_start_offset": 1080856,
+            "header_end_offset": 1080859,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1080860,
+            "data_end_offset": 1080861,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1080862,
+            "header_end_offset": 1080865,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1080866,
+            "data_end_offset": 1080867,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1080868,
+            "header_end_offset": 1080871,
+            "length": 7,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1080872,
+            "data_end_offset": 1080878,
+            "spc_end": "$0FE6"
+          },
+          {
+            "header_start_offset": 1080879,
+            "header_end_offset": 1080882,
+            "length": 0,
+            "spc_dest": "$613C",
+            "is_terminator": true,
+            "brr_spc_dest": "$613C"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 7 BRR entries -> SPC $613C..$BE54."
+      },
+      {
+        "index": 3,
+        "label": "song_full_spc_id_14_111233",
+        "audio_type": "full_spc_song",
+        "snes_address": "$D1:1233",
+        "start_offset": 1118771,
+        "end_offset": 1123395,
+        "total_size": 4625,
+        "master_table_song_ids": [],
+        "master_table_song_ids_hex": [],
+        "map_op11_param0_ids": [
+          20
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x14"
+        ],
+        "map_reference_count": 1,
+        "map_ids_hex": [
+          "0xFC"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$1400",
+        "spc_brr_start": "$255C",
+        "spc_brr_end": "$AB45",
+        "spc_brr_total_bytes": 34281,
+        "brr_list_offset": 1123385,
+        "brr_count": 10,
+        "brr_indices": [
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55
+        ],
+        "brr_indices_hex": [
+          "0x2E",
+          "0x2F",
+          "0x30",
+          "0x31",
+          "0x32",
+          "0x33",
+          "0x34",
+          "0x35",
+          "0x36",
+          "0x37"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1118771,
+            "header_end_offset": 1118774,
+            "length": 60,
+            "spc_dest": "$1200",
+            "is_terminator": false,
+            "data_start_offset": 1118775,
+            "data_end_offset": 1118834,
+            "spc_end": "$123B"
+          },
+          {
+            "header_start_offset": 1118835,
+            "header_end_offset": 1118838,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1118839,
+            "data_end_offset": 1118862,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1118863,
+            "header_end_offset": 1118866,
+            "length": 4444,
+            "spc_dest": "$1400",
+            "is_terminator": false,
+            "data_start_offset": 1118867,
+            "data_end_offset": 1123310,
+            "spc_end": "$255B"
+          },
+          {
+            "header_start_offset": 1123311,
+            "header_end_offset": 1123314,
+            "length": 40,
+            "spc_dest": "$1000",
+            "is_terminator": false,
+            "data_start_offset": 1123315,
+            "data_end_offset": 1123354,
+            "spc_end": "$1027"
+          },
+          {
+            "header_start_offset": 1123355,
+            "header_end_offset": 1123358,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1123359,
+            "data_end_offset": 1123360,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1123361,
+            "header_end_offset": 1123364,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1123365,
+            "data_end_offset": 1123366,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1123367,
+            "header_end_offset": 1123370,
+            "length": 10,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1123371,
+            "data_end_offset": 1123380,
+            "spc_end": "$0FE9"
+          },
+          {
+            "header_start_offset": 1123381,
+            "header_end_offset": 1123384,
+            "length": 0,
+            "spc_dest": "$255C",
+            "is_terminator": true,
+            "brr_spc_dest": "$255C"
+          }
+        ],
+        "description": "Full-SPC song overwriting resident SFX RAM ($1200/$1400/$1000) (Boot/Title/Intro, Map 0xFC, not in $81:CBA3); 10 BRR samples -> SPC $255C..$AB45."
+      },
+      {
+        "index": 4,
+        "label": "song_id_09_120000",
+        "audio_type": "standard_song",
+        "snes_address": "$D2:0000",
+        "start_offset": 1179648,
+        "end_offset": 1182668,
+        "total_size": 3021,
+        "master_table_song_ids": [
+          9
+        ],
+        "master_table_song_ids_hex": [
+          "0x09"
+        ],
+        "map_op11_param0_ids": [
+          9
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x09"
+        ],
+        "map_reference_count": 6,
+        "map_ids_hex": [
+          "0x5F",
+          "0x60",
+          "0x61",
+          "0x62",
+          "0x64",
+          "0x65"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$607A",
+        "spc_brr_end": "$BB76",
+        "spc_brr_total_bytes": 23292,
+        "brr_list_offset": 1182662,
+        "brr_count": 6,
+        "brr_indices": [
+          28,
+          29,
+          32,
+          33,
+          36,
+          27
+        ],
+        "brr_indices_hex": [
+          "0x1C",
+          "0x1D",
+          "0x20",
+          "0x21",
+          "0x24",
+          "0x1B"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1179648,
+            "header_end_offset": 1179651,
+            "length": 36,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1179652,
+            "data_end_offset": 1179687,
+            "spc_end": "$1277"
+          },
+          {
+            "header_start_offset": 1179688,
+            "header_end_offset": 1179691,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1179692,
+            "data_end_offset": 1179715,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1179716,
+            "header_end_offset": 1179719,
+            "length": 2888,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1179720,
+            "data_end_offset": 1182607,
+            "spc_end": "$6079"
+          },
+          {
+            "header_start_offset": 1182608,
+            "header_end_offset": 1182611,
+            "length": 24,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1182612,
+            "data_end_offset": 1182635,
+            "spc_end": "$104F"
+          },
+          {
+            "header_start_offset": 1182636,
+            "header_end_offset": 1182639,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1182640,
+            "data_end_offset": 1182641,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1182642,
+            "header_end_offset": 1182645,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1182646,
+            "data_end_offset": 1182647,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1182648,
+            "header_end_offset": 1182651,
+            "length": 6,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1182652,
+            "data_end_offset": 1182657,
+            "spc_end": "$0FE5"
+          },
+          {
+            "header_start_offset": 1182658,
+            "header_end_offset": 1182661,
+            "length": 0,
+            "spc_dest": "$607A",
+            "is_terminator": true,
+            "brr_spc_dest": "$607A"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 6 BRR entries -> SPC $607A..$BB76."
+      },
+      {
+        "index": 5,
+        "label": "song_full_spc_id_13_121793",
+        "audio_type": "full_spc_song",
+        "snes_address": "$D2:1793",
+        "start_offset": 1185683,
+        "end_offset": 1188661,
+        "total_size": 2979,
+        "master_table_song_ids": [
+          19
+        ],
+        "master_table_song_ids_hex": [
+          "0x13"
+        ],
+        "map_op11_param0_ids": [
+          19
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x13"
+        ],
+        "map_reference_count": 1,
+        "map_ids_hex": [
+          "0xF9"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$1400",
+        "spc_brr_start": "$1F12",
+        "spc_brr_end": "$93EE",
+        "spc_brr_total_bytes": 29916,
+        "brr_list_offset": 1188654,
+        "brr_count": 7,
+        "brr_indices": [
+          28,
+          29,
+          32,
+          35,
+          27,
+          31,
+          45
+        ],
+        "brr_indices_hex": [
+          "0x1C",
+          "0x1D",
+          "0x20",
+          "0x23",
+          "0x1B",
+          "0x1F",
+          "0x2D"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1185683,
+            "header_end_offset": 1185686,
+            "length": 42,
+            "spc_dest": "$1200",
+            "is_terminator": false,
+            "data_start_offset": 1185687,
+            "data_end_offset": 1185728,
+            "spc_end": "$1229"
+          },
+          {
+            "header_start_offset": 1185729,
+            "header_end_offset": 1185732,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1185733,
+            "data_end_offset": 1185756,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1185757,
+            "header_end_offset": 1185760,
+            "length": 2834,
+            "spc_dest": "$1400",
+            "is_terminator": false,
+            "data_start_offset": 1185761,
+            "data_end_offset": 1188594,
+            "spc_end": "$1F11"
+          },
+          {
+            "header_start_offset": 1188595,
+            "header_end_offset": 1188598,
+            "length": 28,
+            "spc_dest": "$1000",
+            "is_terminator": false,
+            "data_start_offset": 1188599,
+            "data_end_offset": 1188626,
+            "spc_end": "$101B"
+          },
+          {
+            "header_start_offset": 1188627,
+            "header_end_offset": 1188630,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1188631,
+            "data_end_offset": 1188632,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1188633,
+            "header_end_offset": 1188636,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1188637,
+            "data_end_offset": 1188638,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1188639,
+            "header_end_offset": 1188642,
+            "length": 7,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1188643,
+            "data_end_offset": 1188649,
+            "spc_end": "$0FE6"
+          },
+          {
+            "header_start_offset": 1188650,
+            "header_end_offset": 1188653,
+            "length": 0,
+            "spc_dest": "$1F12",
+            "is_terminator": true,
+            "brr_spc_dest": "$1F12"
+          }
+        ],
+        "description": "Full-SPC song overwriting resident SFX RAM ($1200/$1400/$1000) (Full-SPC event/theme song, Song ID 0x13); 7 BRR samples -> SPC $1F12..$93EE."
+      },
+      {
+        "index": 6,
+        "label": "song_id_0f_1273ae",
+        "audio_type": "standard_song",
+        "snes_address": "$D2:73AE",
+        "start_offset": 1209262,
+        "end_offset": 1212095,
+        "total_size": 2834,
+        "master_table_song_ids": [
+          15
+        ],
+        "master_table_song_ids_hex": [
+          "0x0F"
+        ],
+        "map_op11_param0_ids": [
+          15
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x0F"
+        ],
+        "map_reference_count": 6,
+        "map_ids_hex": [
+          "0xDD",
+          "0xF2",
+          "0xF3",
+          "0xF4",
+          "0xF5",
+          "0xF6"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$5FD7",
+        "spc_brr_end": "$A96C",
+        "spc_brr_total_bytes": 18837,
+        "brr_list_offset": 1212091,
+        "brr_count": 4,
+        "brr_indices": [
+          28,
+          29,
+          32,
+          41
+        ],
+        "brr_indices_hex": [
+          "0x1C",
+          "0x1D",
+          "0x20",
+          "0x29"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1209262,
+            "header_end_offset": 1209265,
+            "length": 24,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1209266,
+            "data_end_offset": 1209289,
+            "spc_end": "$126B"
+          },
+          {
+            "header_start_offset": 1209290,
+            "header_end_offset": 1209293,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1209294,
+            "data_end_offset": 1209317,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1209318,
+            "header_end_offset": 1209321,
+            "length": 2725,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1209322,
+            "data_end_offset": 1212046,
+            "spc_end": "$5FD6"
+          },
+          {
+            "header_start_offset": 1212047,
+            "header_end_offset": 1212050,
+            "length": 16,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1212051,
+            "data_end_offset": 1212066,
+            "spc_end": "$1047"
+          },
+          {
+            "header_start_offset": 1212067,
+            "header_end_offset": 1212070,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1212071,
+            "data_end_offset": 1212072,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1212073,
+            "header_end_offset": 1212076,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1212077,
+            "data_end_offset": 1212078,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1212079,
+            "header_end_offset": 1212082,
+            "length": 4,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1212083,
+            "data_end_offset": 1212086,
+            "spc_end": "$0FE3"
+          },
+          {
+            "header_start_offset": 1212087,
+            "header_end_offset": 1212090,
+            "length": 0,
+            "spc_dest": "$5FD7",
+            "is_terminator": true,
+            "brr_spc_dest": "$5FD7"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 4 BRR entries -> SPC $5FD7..$A96C."
+      },
+      {
+        "index": 7,
+        "label": "song_id_08_1371da",
+        "audio_type": "standard_song",
+        "snes_address": "$D3:71DA",
+        "start_offset": 1274330,
+        "end_offset": 1276819,
+        "total_size": 2490,
+        "master_table_song_ids": [
+          8
+        ],
+        "master_table_song_ids_hex": [
+          "0x08"
+        ],
+        "map_op11_param0_ids": [
+          8
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x08"
+        ],
+        "map_reference_count": 11,
+        "map_ids_hex": [
+          "0x4C",
+          "0x4D",
+          "0x4E",
+          "0x4F",
+          "0x50",
+          "0x51",
+          "0x52",
+          "0x53",
+          "0x54",
+          "0x55",
+          "0x56"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$5E67",
+        "spc_brr_end": "$B264",
+        "spc_brr_total_bytes": 21501,
+        "brr_list_offset": 1276813,
+        "brr_count": 6,
+        "brr_indices": [
+          32,
+          27,
+          28,
+          29,
+          31,
+          33
+        ],
+        "brr_indices_hex": [
+          "0x20",
+          "0x1B",
+          "0x1C",
+          "0x1D",
+          "0x1F",
+          "0x21"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1274330,
+            "header_end_offset": 1274333,
+            "length": 36,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1274334,
+            "data_end_offset": 1274369,
+            "spc_end": "$1277"
+          },
+          {
+            "header_start_offset": 1274370,
+            "header_end_offset": 1274373,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1274374,
+            "data_end_offset": 1274397,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1274398,
+            "header_end_offset": 1274401,
+            "length": 2357,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1274402,
+            "data_end_offset": 1276758,
+            "spc_end": "$5E66"
+          },
+          {
+            "header_start_offset": 1276759,
+            "header_end_offset": 1276762,
+            "length": 24,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1276763,
+            "data_end_offset": 1276786,
+            "spc_end": "$104F"
+          },
+          {
+            "header_start_offset": 1276787,
+            "header_end_offset": 1276790,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1276791,
+            "data_end_offset": 1276792,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1276793,
+            "header_end_offset": 1276796,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1276797,
+            "data_end_offset": 1276798,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1276799,
+            "header_end_offset": 1276802,
+            "length": 6,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1276803,
+            "data_end_offset": 1276808,
+            "spc_end": "$0FE5"
+          },
+          {
+            "header_start_offset": 1276809,
+            "header_end_offset": 1276812,
+            "length": 0,
+            "spc_dest": "$5E67",
+            "is_terminator": true,
+            "brr_spc_dest": "$5E67"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 6 BRR entries -> SPC $5E67..$B264."
+      },
+      {
+        "index": 8,
+        "label": "song_id_03_141cfc",
+        "audio_type": "standard_song",
+        "snes_address": "$D4:1CFC",
+        "start_offset": 1318140,
+        "end_offset": 1320604,
+        "total_size": 2465,
+        "master_table_song_ids": [
+          3
+        ],
+        "master_table_song_ids_hex": [
+          "0x03"
+        ],
+        "map_op11_param0_ids": [
+          3
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x03"
+        ],
+        "map_reference_count": 14,
+        "map_ids_hex": [
+          "0x15",
+          "0x16",
+          "0x17",
+          "0x18",
+          "0x2B",
+          "0x2C",
+          "0x2D",
+          "0x2E",
+          "0x49",
+          "0x69",
+          "0x6A",
+          "0x6B",
+          "0x6C",
+          "0xAC"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$5E42",
+        "spc_brr_end": "$922F",
+        "spc_brr_total_bytes": 13293,
+        "brr_list_offset": 1320597,
+        "brr_count": 7,
+        "brr_indices": [
+          20,
+          21,
+          17,
+          22,
+          23,
+          24,
+          25
+        ],
+        "brr_indices_hex": [
+          "0x14",
+          "0x15",
+          "0x11",
+          "0x16",
+          "0x17",
+          "0x18",
+          "0x19"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1318140,
+            "header_end_offset": 1318143,
+            "length": 42,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1318144,
+            "data_end_offset": 1318185,
+            "spc_end": "$127D"
+          },
+          {
+            "header_start_offset": 1318186,
+            "header_end_offset": 1318189,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1318190,
+            "data_end_offset": 1318213,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1318214,
+            "header_end_offset": 1318217,
+            "length": 2320,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1318218,
+            "data_end_offset": 1320537,
+            "spc_end": "$5E41"
+          },
+          {
+            "header_start_offset": 1320538,
+            "header_end_offset": 1320541,
+            "length": 28,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1320542,
+            "data_end_offset": 1320569,
+            "spc_end": "$1053"
+          },
+          {
+            "header_start_offset": 1320570,
+            "header_end_offset": 1320573,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1320574,
+            "data_end_offset": 1320575,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1320576,
+            "header_end_offset": 1320579,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1320580,
+            "data_end_offset": 1320581,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1320582,
+            "header_end_offset": 1320585,
+            "length": 7,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1320586,
+            "data_end_offset": 1320592,
+            "spc_end": "$0FE6"
+          },
+          {
+            "header_start_offset": 1320593,
+            "header_end_offset": 1320596,
+            "length": 0,
+            "spc_dest": "$5E42",
+            "is_terminator": true,
+            "brr_spc_dest": "$5E42"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 7 BRR entries -> SPC $5E42..$922F."
+      },
+      {
+        "index": 9,
+        "label": "song_id_0a_143017",
+        "audio_type": "standard_song",
+        "snes_address": "$D4:3017",
+        "start_offset": 1323031,
+        "end_offset": 1325406,
+        "total_size": 2376,
+        "master_table_song_ids": [
+          10
+        ],
+        "master_table_song_ids_hex": [
+          "0x0A"
+        ],
+        "map_op11_param0_ids": [
+          10
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x0A"
+        ],
+        "map_reference_count": 8,
+        "map_ids_hex": [
+          "0x82",
+          "0x83",
+          "0x85",
+          "0x86",
+          "0x87",
+          "0x88",
+          "0x8A",
+          "0x8B"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$5DF5",
+        "spc_brr_end": "$B108",
+        "spc_brr_total_bytes": 21267,
+        "brr_list_offset": 1325400,
+        "brr_count": 6,
+        "brr_indices": [
+          28,
+          29,
+          35,
+          32,
+          16,
+          37
+        ],
+        "brr_indices_hex": [
+          "0x1C",
+          "0x1D",
+          "0x23",
+          "0x20",
+          "0x10",
+          "0x25"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1323031,
+            "header_end_offset": 1323034,
+            "length": 36,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1323035,
+            "data_end_offset": 1323070,
+            "spc_end": "$1277"
+          },
+          {
+            "header_start_offset": 1323071,
+            "header_end_offset": 1323074,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1323075,
+            "data_end_offset": 1323098,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1323099,
+            "header_end_offset": 1323102,
+            "length": 2243,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1323103,
+            "data_end_offset": 1325345,
+            "spc_end": "$5DF4"
+          },
+          {
+            "header_start_offset": 1325346,
+            "header_end_offset": 1325349,
+            "length": 24,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1325350,
+            "data_end_offset": 1325373,
+            "spc_end": "$104F"
+          },
+          {
+            "header_start_offset": 1325374,
+            "header_end_offset": 1325377,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1325378,
+            "data_end_offset": 1325379,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1325380,
+            "header_end_offset": 1325383,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1325384,
+            "data_end_offset": 1325385,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1325386,
+            "header_end_offset": 1325389,
+            "length": 6,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1325390,
+            "data_end_offset": 1325395,
+            "spc_end": "$0FE5"
+          },
+          {
+            "header_start_offset": 1325396,
+            "header_end_offset": 1325399,
+            "length": 0,
+            "spc_dest": "$5DF5",
+            "is_terminator": true,
+            "brr_spc_dest": "$5DF5"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 6 BRR entries -> SPC $5DF5..$B108."
+      },
+      {
+        "index": 10,
+        "label": "song_id_06_144290",
+        "audio_type": "standard_song",
+        "snes_address": "$D4:4290",
+        "start_offset": 1327760,
+        "end_offset": 1330104,
+        "total_size": 2345,
+        "master_table_song_ids": [
+          6
+        ],
+        "master_table_song_ids_hex": [
+          "0x06"
+        ],
+        "map_op11_param0_ids": [
+          4,
+          6
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x04",
+          "0x06"
+        ],
+        "map_reference_count": 41,
+        "map_ids_hex": [
+          "0x0C",
+          "0x0D",
+          "0x0E",
+          "0x0F",
+          "0x10",
+          "0x11",
+          "0x12",
+          "0x13",
+          "0x1B",
+          "0x2B",
+          "0x2C",
+          "0x2D",
+          "0x2E",
+          "0x3D",
+          "0x3E",
+          "0x3F",
+          "0x40",
+          "0x41",
+          "0x42",
+          "0x43",
+          "0x44",
+          "0x45",
+          "0x46",
+          "0x6D",
+          "0x6E",
+          "0x6F",
+          "0x70",
+          "0x71",
+          "0x72",
+          "0x7B",
+          "0xA0",
+          "0xA1",
+          "0xA2",
+          "0xA3",
+          "0xA4",
+          "0xA5",
+          "0xA6",
+          "0xA7",
+          "0xA8",
+          "0xA9",
+          "0xE9"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$5DE2",
+        "spc_brr_end": "$AC3F",
+        "spc_brr_total_bytes": 20061,
+        "brr_list_offset": 1330099,
+        "brr_count": 5,
+        "brr_indices": [
+          28,
+          29,
+          32,
+          33,
+          34
+        ],
+        "brr_indices_hex": [
+          "0x1C",
+          "0x1D",
+          "0x20",
+          "0x21",
+          "0x22"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1327760,
+            "header_end_offset": 1327763,
+            "length": 30,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1327764,
+            "data_end_offset": 1327793,
+            "spc_end": "$1271"
+          },
+          {
+            "header_start_offset": 1327794,
+            "header_end_offset": 1327797,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1327798,
+            "data_end_offset": 1327821,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1327822,
+            "header_end_offset": 1327825,
+            "length": 2224,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1327826,
+            "data_end_offset": 1330049,
+            "spc_end": "$5DE1"
+          },
+          {
+            "header_start_offset": 1330050,
+            "header_end_offset": 1330053,
+            "length": 20,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1330054,
+            "data_end_offset": 1330073,
+            "spc_end": "$104B"
+          },
+          {
+            "header_start_offset": 1330074,
+            "header_end_offset": 1330077,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1330078,
+            "data_end_offset": 1330079,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1330080,
+            "header_end_offset": 1330083,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1330084,
+            "data_end_offset": 1330085,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1330086,
+            "header_end_offset": 1330089,
+            "length": 5,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1330090,
+            "data_end_offset": 1330094,
+            "spc_end": "$0FE4"
+          },
+          {
+            "header_start_offset": 1330095,
+            "header_end_offset": 1330098,
+            "length": 0,
+            "spc_dest": "$5DE2",
+            "is_terminator": true,
+            "brr_spc_dest": "$5DE2"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 5 BRR entries -> SPC $5DE2..$AC3F."
+      },
+      {
+        "index": 11,
+        "label": "song_id_07_14670f",
+        "audio_type": "standard_song",
+        "snes_address": "$D4:670F",
+        "start_offset": 1337103,
+        "end_offset": 1339427,
+        "total_size": 2325,
+        "master_table_song_ids": [
+          7
+        ],
+        "master_table_song_ids_hex": [
+          "0x07"
+        ],
+        "map_op11_param0_ids": [
+          7
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x07"
+        ],
+        "map_reference_count": 13,
+        "map_ids_hex": [
+          "0x1D",
+          "0x1E",
+          "0x1F",
+          "0x20",
+          "0x21",
+          "0x22",
+          "0x23",
+          "0x24",
+          "0x25",
+          "0x26",
+          "0x27",
+          "0x28",
+          "0x29"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$5DC2",
+        "spc_brr_end": "$BA92",
+        "spc_brr_total_bytes": 23760,
+        "brr_list_offset": 1339421,
+        "brr_count": 6,
+        "brr_indices": [
+          28,
+          29,
+          15,
+          35,
+          21,
+          36
+        ],
+        "brr_indices_hex": [
+          "0x1C",
+          "0x1D",
+          "0x0F",
+          "0x23",
+          "0x15",
+          "0x24"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1337103,
+            "header_end_offset": 1337106,
+            "length": 36,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1337107,
+            "data_end_offset": 1337142,
+            "spc_end": "$1277"
+          },
+          {
+            "header_start_offset": 1337143,
+            "header_end_offset": 1337146,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1337147,
+            "data_end_offset": 1337170,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1337171,
+            "header_end_offset": 1337174,
+            "length": 2192,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1337175,
+            "data_end_offset": 1339366,
+            "spc_end": "$5DC1"
+          },
+          {
+            "header_start_offset": 1339367,
+            "header_end_offset": 1339370,
+            "length": 24,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1339371,
+            "data_end_offset": 1339394,
+            "spc_end": "$104F"
+          },
+          {
+            "header_start_offset": 1339395,
+            "header_end_offset": 1339398,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1339399,
+            "data_end_offset": 1339400,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1339401,
+            "header_end_offset": 1339404,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1339405,
+            "data_end_offset": 1339406,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1339407,
+            "header_end_offset": 1339410,
+            "length": 6,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1339411,
+            "data_end_offset": 1339416,
+            "spc_end": "$0FE5"
+          },
+          {
+            "header_start_offset": 1339417,
+            "header_end_offset": 1339420,
+            "length": 0,
+            "spc_dest": "$5DC2",
+            "is_terminator": true,
+            "brr_spc_dest": "$5DC2"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 6 BRR entries -> SPC $5DC2..$BA92."
+      },
+      {
+        "index": 12,
+        "label": "song_id_05_15338d",
+        "audio_type": "standard_song",
+        "snes_address": "$D5:338D",
+        "start_offset": 1389453,
+        "end_offset": 1391536,
+        "total_size": 2084,
+        "master_table_song_ids": [
+          5
+        ],
+        "master_table_song_ids_hex": [
+          "0x05"
+        ],
+        "map_op11_param0_ids": [
+          5
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x05"
+        ],
+        "map_reference_count": 3,
+        "map_ids_hex": [
+          "0x0A",
+          "0x95",
+          "0x96"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$5CDD",
+        "spc_brr_end": "$AACE",
+        "spc_brr_total_bytes": 19953,
+        "brr_list_offset": 1391531,
+        "brr_count": 5,
+        "brr_indices": [
+          28,
+          29,
+          15,
+          30,
+          31
+        ],
+        "brr_indices_hex": [
+          "0x1C",
+          "0x1D",
+          "0x0F",
+          "0x1E",
+          "0x1F"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1389453,
+            "header_end_offset": 1389456,
+            "length": 30,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1389457,
+            "data_end_offset": 1389486,
+            "spc_end": "$1271"
+          },
+          {
+            "header_start_offset": 1389487,
+            "header_end_offset": 1389490,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1389491,
+            "data_end_offset": 1389514,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1389515,
+            "header_end_offset": 1389518,
+            "length": 1963,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1389519,
+            "data_end_offset": 1391481,
+            "spc_end": "$5CDC"
+          },
+          {
+            "header_start_offset": 1391482,
+            "header_end_offset": 1391485,
+            "length": 20,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1391486,
+            "data_end_offset": 1391505,
+            "spc_end": "$104B"
+          },
+          {
+            "header_start_offset": 1391506,
+            "header_end_offset": 1391509,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1391510,
+            "data_end_offset": 1391511,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1391512,
+            "header_end_offset": 1391515,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1391516,
+            "data_end_offset": 1391517,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1391518,
+            "header_end_offset": 1391521,
+            "length": 5,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1391522,
+            "data_end_offset": 1391526,
+            "spc_end": "$0FE4"
+          },
+          {
+            "header_start_offset": 1391527,
+            "header_end_offset": 1391530,
+            "length": 0,
+            "spc_dest": "$5CDD",
+            "is_terminator": true,
+            "brr_spc_dest": "$5CDD"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 5 BRR entries -> SPC $5CDD..$AACE."
+      },
+      {
+        "index": 13,
+        "label": "song_id_12_157329",
+        "audio_type": "standard_song",
+        "snes_address": "$D5:7329",
+        "start_offset": 1405737,
+        "end_offset": 1407707,
+        "total_size": 1971,
+        "master_table_song_ids": [
+          18
+        ],
+        "master_table_song_ids_hex": [
+          "0x12"
+        ],
+        "map_op11_param0_ids": [
+          18
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x12"
+        ],
+        "map_reference_count": 2,
+        "map_ids_hex": [
+          "0xFA",
+          "0xFE"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$5C84",
+        "spc_brr_end": "$7412",
+        "spc_brr_total_bytes": 6030,
+        "brr_list_offset": 1407704,
+        "brr_count": 3,
+        "brr_indices": [
+          43,
+          44,
+          34
+        ],
+        "brr_indices_hex": [
+          "0x2B",
+          "0x2C",
+          "0x22"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1405737,
+            "header_end_offset": 1405740,
+            "length": 18,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1405741,
+            "data_end_offset": 1405758,
+            "spc_end": "$1265"
+          },
+          {
+            "header_start_offset": 1405759,
+            "header_end_offset": 1405762,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1405763,
+            "data_end_offset": 1405786,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1405787,
+            "header_end_offset": 1405790,
+            "length": 1874,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1405791,
+            "data_end_offset": 1407664,
+            "spc_end": "$5C83"
+          },
+          {
+            "header_start_offset": 1407665,
+            "header_end_offset": 1407668,
+            "length": 12,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1407669,
+            "data_end_offset": 1407680,
+            "spc_end": "$1043"
+          },
+          {
+            "header_start_offset": 1407681,
+            "header_end_offset": 1407684,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1407685,
+            "data_end_offset": 1407686,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1407687,
+            "header_end_offset": 1407690,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1407691,
+            "data_end_offset": 1407692,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1407693,
+            "header_end_offset": 1407696,
+            "length": 3,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1407697,
+            "data_end_offset": 1407699,
+            "spc_end": "$0FE2"
+          },
+          {
+            "header_start_offset": 1407700,
+            "header_end_offset": 1407703,
+            "length": 0,
+            "spc_dest": "$5C84",
+            "is_terminator": true,
+            "brr_spc_dest": "$5C84"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 3 BRR entries -> SPC $5C84..$7412."
+      },
+      {
+        "index": 14,
+        "label": "song_id_1c_15f39c",
+        "audio_type": "standard_song",
+        "snes_address": "$95:F39C",
+        "start_offset": 1438620,
+        "end_offset": 1441780,
+        "total_size": 3161,
+        "master_table_song_ids": [
+          28
+        ],
+        "master_table_song_ids_hex": [
+          "0x1C"
+        ],
+        "map_op11_param0_ids": [
+          28,
+          29
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x1C",
+          "0x1D"
+        ],
+        "map_reference_count": 8,
+        "map_ids_hex": [
+          "0x01",
+          "0x02",
+          "0x03",
+          "0x04",
+          "0x05",
+          "0x06",
+          "0x07",
+          "0x08"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$60FA",
+        "spc_brr_end": "$B79A",
+        "spc_brr_total_bytes": 22176,
+        "brr_list_offset": 1441773,
+        "brr_count": 7,
+        "brr_indices": [
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          59
+        ],
+        "brr_indices_hex": [
+          "0x0E",
+          "0x0F",
+          "0x10",
+          "0x11",
+          "0x12",
+          "0x13",
+          "0x3B"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1438620,
+            "header_end_offset": 1438623,
+            "length": 42,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1438624,
+            "data_end_offset": 1438665,
+            "spc_end": "$127D"
+          },
+          {
+            "header_start_offset": 1438666,
+            "header_end_offset": 1438669,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1438670,
+            "data_end_offset": 1438693,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1438694,
+            "header_end_offset": 1438697,
+            "length": 3016,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1438698,
+            "data_end_offset": 1441713,
+            "spc_end": "$60F9"
+          },
+          {
+            "header_start_offset": 1441714,
+            "header_end_offset": 1441717,
+            "length": 28,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1441718,
+            "data_end_offset": 1441745,
+            "spc_end": "$1053"
+          },
+          {
+            "header_start_offset": 1441746,
+            "header_end_offset": 1441749,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1441750,
+            "data_end_offset": 1441751,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1441752,
+            "header_end_offset": 1441755,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1441756,
+            "data_end_offset": 1441757,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1441758,
+            "header_end_offset": 1441761,
+            "length": 7,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1441762,
+            "data_end_offset": 1441768,
+            "spc_end": "$0FE6"
+          },
+          {
+            "header_start_offset": 1441769,
+            "header_end_offset": 1441772,
+            "length": 0,
+            "spc_dest": "$60FA",
+            "is_terminator": true,
+            "brr_spc_dest": "$60FA"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 7 BRR entries -> SPC $60FA..$B79A."
+      },
+      {
+        "index": 15,
+        "label": "song_id_16_163553",
+        "audio_type": "standard_song",
+        "snes_address": "$D6:3553",
+        "start_offset": 1455443,
+        "end_offset": 1457362,
+        "total_size": 1920,
+        "master_table_song_ids": [
+          22
+        ],
+        "master_table_song_ids_hex": [
+          "0x16"
+        ],
+        "map_op11_param0_ids": [
+          22
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x16"
+        ],
+        "map_reference_count": 1,
+        "map_ids_hex": [
+          "0xE6"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$5C2D",
+        "spc_brr_end": "$9BE1",
+        "spc_brr_total_bytes": 16308,
+        "brr_list_offset": 1457356,
+        "brr_count": 6,
+        "brr_indices": [
+          56,
+          40,
+          57,
+          34,
+          29,
+          58
+        ],
+        "brr_indices_hex": [
+          "0x38",
+          "0x28",
+          "0x39",
+          "0x22",
+          "0x1D",
+          "0x3A"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1455443,
+            "header_end_offset": 1455446,
+            "length": 36,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1455447,
+            "data_end_offset": 1455482,
+            "spc_end": "$1277"
+          },
+          {
+            "header_start_offset": 1455483,
+            "header_end_offset": 1455486,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1455487,
+            "data_end_offset": 1455510,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1455511,
+            "header_end_offset": 1455514,
+            "length": 1787,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1455515,
+            "data_end_offset": 1457301,
+            "spc_end": "$5C2C"
+          },
+          {
+            "header_start_offset": 1457302,
+            "header_end_offset": 1457305,
+            "length": 24,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1457306,
+            "data_end_offset": 1457329,
+            "spc_end": "$104F"
+          },
+          {
+            "header_start_offset": 1457330,
+            "header_end_offset": 1457333,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1457334,
+            "data_end_offset": 1457335,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1457336,
+            "header_end_offset": 1457339,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1457340,
+            "data_end_offset": 1457341,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1457342,
+            "header_end_offset": 1457345,
+            "length": 6,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1457346,
+            "data_end_offset": 1457351,
+            "spc_end": "$0FE5"
+          },
+          {
+            "header_start_offset": 1457352,
+            "header_end_offset": 1457355,
+            "length": 0,
+            "spc_dest": "$5C2D",
+            "is_terminator": true,
+            "brr_spc_dest": "$5C2D"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 6 BRR entries -> SPC $5C2D..$9BE1."
+      },
+      {
+        "index": 16,
+        "label": "sfx_resident_pack_d7_1cac",
+        "audio_type": "resident_sfx_pack",
+        "snes_address": "$D7:1CAC",
+        "start_offset": 1514668,
+        "end_offset": 1516481,
+        "total_size": 1814,
+        "master_table_song_ids": [],
+        "master_table_song_ids_hex": [],
+        "map_op11_param0_ids": [
+          0
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x00"
+        ],
+        "map_reference_count": 2,
+        "map_ids_hex": [
+          "0xF0",
+          "0xFA"
+        ],
+        "ipl_block_count": 4,
+        "spc_seq_base": "$1400",
+        "spc_brr_start": "$1A4F",
+        "spc_brr_end": "$5532",
+        "spc_brr_total_bytes": 15075,
+        "brr_list_offset": 1516467,
+        "brr_count": 14,
+        "brr_indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13
+        ],
+        "brr_indices_hex": [
+          "0x00",
+          "0x01",
+          "0x02",
+          "0x03",
+          "0x04",
+          "0x05",
+          "0x06",
+          "0x07",
+          "0x08",
+          "0x09",
+          "0x0A",
+          "0x0B",
+          "0x0C",
+          "0x0D"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1514668,
+            "header_end_offset": 1514671,
+            "length": 84,
+            "spc_dest": "$1200",
+            "is_terminator": false,
+            "data_start_offset": 1514672,
+            "data_end_offset": 1514755,
+            "spc_end": "$1253"
+          },
+          {
+            "header_start_offset": 1514756,
+            "header_end_offset": 1514759,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1514760,
+            "data_end_offset": 1514783,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1514784,
+            "header_end_offset": 1514787,
+            "length": 1615,
+            "spc_dest": "$1400",
+            "is_terminator": false,
+            "data_start_offset": 1514788,
+            "data_end_offset": 1516402,
+            "spc_end": "$1A4E"
+          },
+          {
+            "header_start_offset": 1516403,
+            "header_end_offset": 1516406,
+            "length": 56,
+            "spc_dest": "$1000",
+            "is_terminator": false,
+            "data_start_offset": 1516407,
+            "data_end_offset": 1516462,
+            "spc_end": "$1037"
+          },
+          {
+            "header_start_offset": 1516463,
+            "header_end_offset": 1516466,
+            "length": 0,
+            "spc_dest": "$1A4F",
+            "is_terminator": true,
+            "brr_spc_dest": "$1A4F"
+          }
+        ],
+        "description": "Resident SFX pack (14 instruments @ $1200, 14 DIR entries @ $1000, SFX sequences @ $1400..$1A4E, BRR #00..#13 @ $1A4F..$5531); uploaded with play_flag=0x00 by Maps 0xF0 & 0xFA."
+      },
+      {
+        "index": 17,
+        "label": "song_id_01_02_0d_17_17c443",
+        "audio_type": "standard_song",
+        "snes_address": "$97:C443",
+        "start_offset": 1557571,
+        "end_offset": 1560571,
+        "total_size": 3001,
+        "master_table_song_ids": [
+          1,
+          2,
+          13,
+          23
+        ],
+        "master_table_song_ids_hex": [
+          "0x01",
+          "0x02",
+          "0x0D",
+          "0x17"
+        ],
+        "map_op11_param0_ids": [
+          2
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x02"
+        ],
+        "map_reference_count": 33,
+        "map_ids_hex": [
+          "0x32",
+          "0x33",
+          "0x34",
+          "0x35",
+          "0x36",
+          "0x37",
+          "0x38",
+          "0x39",
+          "0x3A",
+          "0x3B",
+          "0x78",
+          "0x79",
+          "0x7A",
+          "0x7C",
+          "0x7D",
+          "0x7E",
+          "0x91",
+          "0x92",
+          "0x93",
+          "0x94",
+          "0x97",
+          "0x98",
+          "0x99",
+          "0x9A",
+          "0x9B",
+          "0x9C",
+          "0xC3",
+          "0xC4",
+          "0xC6",
+          "0xC7",
+          "0xC8",
+          "0xC9",
+          "0xDC"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$6066",
+        "spc_brr_end": "$AD1C",
+        "spc_brr_total_bytes": 19638,
+        "brr_list_offset": 1560565,
+        "brr_count": 6,
+        "brr_indices": [
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "brr_indices_hex": [
+          "0x0E",
+          "0x0F",
+          "0x10",
+          "0x11",
+          "0x12",
+          "0x13"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1557571,
+            "header_end_offset": 1557574,
+            "length": 36,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1557575,
+            "data_end_offset": 1557610,
+            "spc_end": "$1277"
+          },
+          {
+            "header_start_offset": 1557611,
+            "header_end_offset": 1557614,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1557615,
+            "data_end_offset": 1557638,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1557639,
+            "header_end_offset": 1557642,
+            "length": 2868,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1557643,
+            "data_end_offset": 1560510,
+            "spc_end": "$6065"
+          },
+          {
+            "header_start_offset": 1560511,
+            "header_end_offset": 1560514,
+            "length": 24,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1560515,
+            "data_end_offset": 1560538,
+            "spc_end": "$104F"
+          },
+          {
+            "header_start_offset": 1560539,
+            "header_end_offset": 1560542,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1560543,
+            "data_end_offset": 1560544,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1560545,
+            "header_end_offset": 1560548,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1560549,
+            "data_end_offset": 1560550,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1560551,
+            "header_end_offset": 1560554,
+            "length": 6,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1560555,
+            "data_end_offset": 1560560,
+            "spc_end": "$0FE5"
+          },
+          {
+            "header_start_offset": 1560561,
+            "header_end_offset": 1560564,
+            "length": 0,
+            "spc_dest": "$6066",
+            "is_terminator": true,
+            "brr_spc_dest": "$6066"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038) (referenced by 4 Master Song Table slots: ['0x01', '0x02', '0x0D', '0x17']); 6 BRR entries -> SPC $6066..$AD1C."
+      },
+      {
+        "index": 18,
+        "label": "song_id_0e_186037",
+        "audio_type": "standard_song",
+        "snes_address": "$D8:6037",
+        "start_offset": 1597495,
+        "end_offset": 1599094,
+        "total_size": 1600,
+        "master_table_song_ids": [
+          14
+        ],
+        "master_table_song_ids_hex": [
+          "0x0E"
+        ],
+        "map_op11_param0_ids": [
+          14
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x0E"
+        ],
+        "map_reference_count": 2,
+        "map_ids_hex": [
+          "0xE4",
+          "0xE5"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$5B11",
+        "spc_brr_end": "$A6EF",
+        "spc_brr_total_bytes": 19422,
+        "brr_list_offset": 1599091,
+        "brr_count": 3,
+        "brr_indices": [
+          39,
+          40,
+          19
+        ],
+        "brr_indices_hex": [
+          "0x27",
+          "0x28",
+          "0x13"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1597495,
+            "header_end_offset": 1597498,
+            "length": 18,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1597499,
+            "data_end_offset": 1597516,
+            "spc_end": "$1265"
+          },
+          {
+            "header_start_offset": 1597517,
+            "header_end_offset": 1597520,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1597521,
+            "data_end_offset": 1597544,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1597545,
+            "header_end_offset": 1597548,
+            "length": 1503,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1597549,
+            "data_end_offset": 1599051,
+            "spc_end": "$5B10"
+          },
+          {
+            "header_start_offset": 1599052,
+            "header_end_offset": 1599055,
+            "length": 12,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1599056,
+            "data_end_offset": 1599067,
+            "spc_end": "$1043"
+          },
+          {
+            "header_start_offset": 1599068,
+            "header_end_offset": 1599071,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1599072,
+            "data_end_offset": 1599073,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1599074,
+            "header_end_offset": 1599077,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1599078,
+            "data_end_offset": 1599079,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1599080,
+            "header_end_offset": 1599083,
+            "length": 3,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1599084,
+            "data_end_offset": 1599086,
+            "spc_end": "$0FE2"
+          },
+          {
+            "header_start_offset": 1599087,
+            "header_end_offset": 1599090,
+            "length": 0,
+            "spc_dest": "$5B11",
+            "is_terminator": true,
+            "brr_spc_dest": "$5B11"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 3 BRR entries -> SPC $5B11..$A6EF."
+      },
+      {
+        "index": 19,
+        "label": "song_full_spc_id_14_19d266",
+        "audio_type": "full_spc_song",
+        "snes_address": "$99:D266",
+        "start_offset": 1692262,
+        "end_offset": 1700854,
+        "total_size": 8593,
+        "master_table_song_ids": [
+          20
+        ],
+        "master_table_song_ids_hex": [
+          "0x14"
+        ],
+        "map_op11_param0_ids": [
+          20
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x14"
+        ],
+        "map_reference_count": 1,
+        "map_ids_hex": [
+          "0xF9"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$1400",
+        "spc_brr_start": "$34DC",
+        "spc_brr_end": "$BAC5",
+        "spc_brr_total_bytes": 34281,
+        "brr_list_offset": 1700844,
+        "brr_count": 10,
+        "brr_indices": [
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55
+        ],
+        "brr_indices_hex": [
+          "0x2E",
+          "0x2F",
+          "0x30",
+          "0x31",
+          "0x32",
+          "0x33",
+          "0x34",
+          "0x35",
+          "0x36",
+          "0x37"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1692262,
+            "header_end_offset": 1692265,
+            "length": 60,
+            "spc_dest": "$1200",
+            "is_terminator": false,
+            "data_start_offset": 1692266,
+            "data_end_offset": 1692325,
+            "spc_end": "$123B"
+          },
+          {
+            "header_start_offset": 1692326,
+            "header_end_offset": 1692329,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1692330,
+            "data_end_offset": 1692353,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1692354,
+            "header_end_offset": 1692357,
+            "length": 8412,
+            "spc_dest": "$1400",
+            "is_terminator": false,
+            "data_start_offset": 1692358,
+            "data_end_offset": 1700769,
+            "spc_end": "$34DB"
+          },
+          {
+            "header_start_offset": 1700770,
+            "header_end_offset": 1700773,
+            "length": 40,
+            "spc_dest": "$1000",
+            "is_terminator": false,
+            "data_start_offset": 1700774,
+            "data_end_offset": 1700813,
+            "spc_end": "$1027"
+          },
+          {
+            "header_start_offset": 1700814,
+            "header_end_offset": 1700817,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1700818,
+            "data_end_offset": 1700819,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1700820,
+            "header_end_offset": 1700823,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1700824,
+            "data_end_offset": 1700825,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1700826,
+            "header_end_offset": 1700829,
+            "length": 10,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1700830,
+            "data_end_offset": 1700839,
+            "spc_end": "$0FE9"
+          },
+          {
+            "header_start_offset": 1700840,
+            "header_end_offset": 1700843,
+            "length": 0,
+            "spc_dest": "$34DC",
+            "is_terminator": true,
+            "brr_spc_dest": "$34DC"
+          }
+        ],
+        "description": "Full-SPC song overwriting resident SFX RAM ($1200/$1400/$1000) (Ending/Credits theme, largest song 8593B, Song ID 0x14); 10 BRR samples -> SPC $34DC..$BAC5."
+      },
+      {
+        "index": 20,
+        "label": "song_id_11_1a4b72",
+        "audio_type": "standard_song",
+        "snes_address": "$DA:4B72",
+        "start_offset": 1723250,
+        "end_offset": 1724511,
+        "total_size": 1262,
+        "master_table_song_ids": [
+          17
+        ],
+        "master_table_song_ids_hex": [
+          "0x11"
+        ],
+        "map_op11_param0_ids": [
+          17
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x11"
+        ],
+        "map_reference_count": 2,
+        "map_ids_hex": [
+          "0x2A",
+          "0xC0"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$59B3",
+        "spc_brr_end": "$9CF4",
+        "spc_brr_total_bytes": 17217,
+        "brr_list_offset": 1724507,
+        "brr_count": 4,
+        "brr_indices": [
+          26,
+          42,
+          32,
+          17
+        ],
+        "brr_indices_hex": [
+          "0x1A",
+          "0x2A",
+          "0x20",
+          "0x11"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1723250,
+            "header_end_offset": 1723253,
+            "length": 24,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1723254,
+            "data_end_offset": 1723277,
+            "spc_end": "$126B"
+          },
+          {
+            "header_start_offset": 1723278,
+            "header_end_offset": 1723281,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1723282,
+            "data_end_offset": 1723305,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1723306,
+            "header_end_offset": 1723309,
+            "length": 1153,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1723310,
+            "data_end_offset": 1724462,
+            "spc_end": "$59B2"
+          },
+          {
+            "header_start_offset": 1724463,
+            "header_end_offset": 1724466,
+            "length": 16,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1724467,
+            "data_end_offset": 1724482,
+            "spc_end": "$1047"
+          },
+          {
+            "header_start_offset": 1724483,
+            "header_end_offset": 1724486,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1724487,
+            "data_end_offset": 1724488,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1724489,
+            "header_end_offset": 1724492,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1724493,
+            "data_end_offset": 1724494,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1724495,
+            "header_end_offset": 1724498,
+            "length": 4,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1724499,
+            "data_end_offset": 1724502,
+            "spc_end": "$0FE3"
+          },
+          {
+            "header_start_offset": 1724503,
+            "header_end_offset": 1724506,
+            "length": 0,
+            "spc_dest": "$59B3",
+            "is_terminator": true,
+            "brr_spc_dest": "$59B3"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 4 BRR entries -> SPC $59B3..$9CF4."
+      },
+      {
+        "index": 21,
+        "label": "song_id_04_1b49b7",
+        "audio_type": "standard_song",
+        "snes_address": "$DB:49B7",
+        "start_offset": 1788343,
+        "end_offset": 1789338,
+        "total_size": 996,
+        "master_table_song_ids": [
+          4
+        ],
+        "master_table_song_ids_hex": [
+          "0x04"
+        ],
+        "map_op11_param0_ids": [
+          4,
+          6
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x04",
+          "0x06"
+        ],
+        "map_reference_count": 34,
+        "map_ids_hex": [
+          "0x19",
+          "0x1A",
+          "0x1C",
+          "0x2B",
+          "0x2C",
+          "0x2D",
+          "0x2E",
+          "0x3C",
+          "0x47",
+          "0x4B",
+          "0x5A",
+          "0x5B",
+          "0x5C",
+          "0x5D",
+          "0x5E",
+          "0x63",
+          "0x66",
+          "0x67",
+          "0x68",
+          "0x74",
+          "0x75",
+          "0x9D",
+          "0xAC",
+          "0xB0",
+          "0xBF",
+          "0xC5",
+          "0xCC",
+          "0xCD",
+          "0xDE",
+          "0xDF",
+          "0xE0",
+          "0xE1",
+          "0xE2",
+          "0xE3"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$589D",
+        "spc_brr_end": "$A2F8",
+        "spc_brr_total_bytes": 19035,
+        "brr_list_offset": 1789333,
+        "brr_count": 5,
+        "brr_indices": [
+          26,
+          21,
+          27,
+          28,
+          29
+        ],
+        "brr_indices_hex": [
+          "0x1A",
+          "0x15",
+          "0x1B",
+          "0x1C",
+          "0x1D"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1788343,
+            "header_end_offset": 1788346,
+            "length": 30,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1788347,
+            "data_end_offset": 1788376,
+            "spc_end": "$1271"
+          },
+          {
+            "header_start_offset": 1788377,
+            "header_end_offset": 1788380,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1788381,
+            "data_end_offset": 1788404,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1788405,
+            "header_end_offset": 1788408,
+            "length": 875,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1788409,
+            "data_end_offset": 1789283,
+            "spc_end": "$589C"
+          },
+          {
+            "header_start_offset": 1789284,
+            "header_end_offset": 1789287,
+            "length": 20,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1789288,
+            "data_end_offset": 1789307,
+            "spc_end": "$104B"
+          },
+          {
+            "header_start_offset": 1789308,
+            "header_end_offset": 1789311,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1789312,
+            "data_end_offset": 1789313,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1789314,
+            "header_end_offset": 1789317,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1789318,
+            "data_end_offset": 1789319,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1789320,
+            "header_end_offset": 1789323,
+            "length": 5,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1789324,
+            "data_end_offset": 1789328,
+            "spc_end": "$0FE4"
+          },
+          {
+            "header_start_offset": 1789329,
+            "header_end_offset": 1789332,
+            "length": 0,
+            "spc_dest": "$589D",
+            "is_terminator": true,
+            "brr_spc_dest": "$589D"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 5 BRR entries -> SPC $589D..$A2F8."
+      },
+      {
+        "index": 22,
+        "label": "song_id_15_1c5c8d",
+        "audio_type": "standard_song",
+        "snes_address": "$DC:5C8D",
+        "start_offset": 1858701,
+        "end_offset": 1859436,
+        "total_size": 736,
+        "master_table_song_ids": [
+          21
+        ],
+        "master_table_song_ids_hex": [
+          "0x15"
+        ],
+        "map_op11_param0_ids": [
+          21
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x15"
+        ],
+        "map_reference_count": 2,
+        "map_ids_hex": [
+          "0x2F",
+          "0x7F"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$5799",
+        "spc_brr_end": "$95EE",
+        "spc_brr_total_bytes": 15957,
+        "brr_list_offset": 1859431,
+        "brr_count": 5,
+        "brr_indices": [
+          14,
+          32,
+          16,
+          17,
+          27
+        ],
+        "brr_indices_hex": [
+          "0x0E",
+          "0x20",
+          "0x10",
+          "0x11",
+          "0x1B"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1858701,
+            "header_end_offset": 1858704,
+            "length": 30,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1858705,
+            "data_end_offset": 1858734,
+            "spc_end": "$1271"
+          },
+          {
+            "header_start_offset": 1858735,
+            "header_end_offset": 1858738,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1858739,
+            "data_end_offset": 1858762,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1858763,
+            "header_end_offset": 1858766,
+            "length": 615,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1858767,
+            "data_end_offset": 1859381,
+            "spc_end": "$5798"
+          },
+          {
+            "header_start_offset": 1859382,
+            "header_end_offset": 1859385,
+            "length": 20,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1859386,
+            "data_end_offset": 1859405,
+            "spc_end": "$104B"
+          },
+          {
+            "header_start_offset": 1859406,
+            "header_end_offset": 1859409,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1859410,
+            "data_end_offset": 1859411,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1859412,
+            "header_end_offset": 1859415,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1859416,
+            "data_end_offset": 1859417,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1859418,
+            "header_end_offset": 1859421,
+            "length": 5,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1859422,
+            "data_end_offset": 1859426,
+            "spc_end": "$0FE4"
+          },
+          {
+            "header_start_offset": 1859427,
+            "header_end_offset": 1859430,
+            "length": 0,
+            "spc_dest": "$5799",
+            "is_terminator": true,
+            "brr_spc_dest": "$5799"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 5 BRR entries -> SPC $5799..$95EE."
+      },
+      {
+        "index": 23,
+        "label": "song_id_17_1d4f6b",
+        "audio_type": "standard_song",
+        "snes_address": "$DD:4F6B",
+        "start_offset": 1920875,
+        "end_offset": 1921328,
+        "total_size": 454,
+        "master_table_song_ids": [],
+        "master_table_song_ids_hex": [],
+        "map_op11_param0_ids": [
+          23
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x17"
+        ],
+        "map_reference_count": 1,
+        "map_ids_hex": [
+          "0xF9"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$5673",
+        "spc_brr_end": "$AD1C",
+        "spc_brr_total_bytes": 22185,
+        "brr_list_offset": 1921322,
+        "brr_count": 6,
+        "brr_indices": [
+          46,
+          47,
+          53,
+          49,
+          50,
+          51
+        ],
+        "brr_indices_hex": [
+          "0x2E",
+          "0x2F",
+          "0x35",
+          "0x31",
+          "0x32",
+          "0x33"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1920875,
+            "header_end_offset": 1920878,
+            "length": 36,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1920879,
+            "data_end_offset": 1920914,
+            "spc_end": "$1277"
+          },
+          {
+            "header_start_offset": 1920915,
+            "header_end_offset": 1920918,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1920919,
+            "data_end_offset": 1920942,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1920943,
+            "header_end_offset": 1920946,
+            "length": 321,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1920947,
+            "data_end_offset": 1921267,
+            "spc_end": "$5672"
+          },
+          {
+            "header_start_offset": 1921268,
+            "header_end_offset": 1921271,
+            "length": 24,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1921272,
+            "data_end_offset": 1921295,
+            "spc_end": "$104F"
+          },
+          {
+            "header_start_offset": 1921296,
+            "header_end_offset": 1921299,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1921300,
+            "data_end_offset": 1921301,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1921302,
+            "header_end_offset": 1921305,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1921306,
+            "data_end_offset": 1921307,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1921308,
+            "header_end_offset": 1921311,
+            "length": 6,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1921312,
+            "data_end_offset": 1921317,
+            "spc_end": "$0FE5"
+          },
+          {
+            "header_start_offset": 1921318,
+            "header_end_offset": 1921321,
+            "length": 0,
+            "spc_dest": "$5673",
+            "is_terminator": true,
+            "brr_spc_dest": "$5673"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038) (Map 0xF9 only, param0=0x17; not in $81:CBA3 where slot 0x17 aliases $97:C443); 6 BRR entries -> SPC $5673..$AD1C."
+      },
+      {
+        "index": 24,
+        "label": "song_id_18_1d57fc",
+        "audio_type": "standard_song",
+        "snes_address": "$DD:57FC",
+        "start_offset": 1923068,
+        "end_offset": 1923490,
+        "total_size": 423,
+        "master_table_song_ids": [
+          24
+        ],
+        "master_table_song_ids_hex": [
+          "0x18"
+        ],
+        "map_op11_param0_ids": [
+          24
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x18"
+        ],
+        "map_reference_count": 1,
+        "map_ids_hex": [
+          "0xF9"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$566C",
+        "spc_brr_end": "$A1B1",
+        "spc_brr_total_bytes": 19269,
+        "brr_list_offset": 1923486,
+        "brr_count": 4,
+        "brr_indices": [
+          28,
+          29,
+          32,
+          31
+        ],
+        "brr_indices_hex": [
+          "0x1C",
+          "0x1D",
+          "0x20",
+          "0x1F"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1923068,
+            "header_end_offset": 1923071,
+            "length": 24,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1923072,
+            "data_end_offset": 1923095,
+            "spc_end": "$126B"
+          },
+          {
+            "header_start_offset": 1923096,
+            "header_end_offset": 1923099,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1923100,
+            "data_end_offset": 1923123,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1923124,
+            "header_end_offset": 1923127,
+            "length": 314,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1923128,
+            "data_end_offset": 1923441,
+            "spc_end": "$566B"
+          },
+          {
+            "header_start_offset": 1923442,
+            "header_end_offset": 1923445,
+            "length": 16,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1923446,
+            "data_end_offset": 1923461,
+            "spc_end": "$1047"
+          },
+          {
+            "header_start_offset": 1923462,
+            "header_end_offset": 1923465,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1923466,
+            "data_end_offset": 1923467,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1923468,
+            "header_end_offset": 1923471,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1923472,
+            "data_end_offset": 1923473,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1923474,
+            "header_end_offset": 1923477,
+            "length": 4,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1923478,
+            "data_end_offset": 1923481,
+            "spc_end": "$0FE3"
+          },
+          {
+            "header_start_offset": 1923482,
+            "header_end_offset": 1923485,
+            "length": 0,
+            "spc_dest": "$566C",
+            "is_terminator": true,
+            "brr_spc_dest": "$566C"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 4 BRR entries -> SPC $566C..$A1B1."
+      },
+      {
+        "index": 25,
+        "label": "song_id_1e_1e2a6e",
+        "audio_type": "standard_song",
+        "snes_address": "$DE:2A6E",
+        "start_offset": 1976942,
+        "end_offset": 1977168,
+        "total_size": 227,
+        "master_table_song_ids": [
+          30
+        ],
+        "master_table_song_ids_hex": [
+          "0x1E"
+        ],
+        "map_op11_param0_ids": [
+          30
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x1E"
+        ],
+        "map_reference_count": 1,
+        "map_ids_hex": [
+          "0xF9"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$55CC",
+        "spc_brr_end": "$6103",
+        "spc_brr_total_bytes": 2871,
+        "brr_list_offset": 1977167,
+        "brr_count": 1,
+        "brr_indices": [
+          21
+        ],
+        "brr_indices_hex": [
+          "0x15"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1976942,
+            "header_end_offset": 1976945,
+            "length": 6,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1976946,
+            "data_end_offset": 1976951,
+            "spc_end": "$1259"
+          },
+          {
+            "header_start_offset": 1976952,
+            "header_end_offset": 1976955,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1976956,
+            "data_end_offset": 1976979,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1976980,
+            "header_end_offset": 1976983,
+            "length": 154,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1976984,
+            "data_end_offset": 1977137,
+            "spc_end": "$55CB"
+          },
+          {
+            "header_start_offset": 1977138,
+            "header_end_offset": 1977141,
+            "length": 4,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1977142,
+            "data_end_offset": 1977145,
+            "spc_end": "$103B"
+          },
+          {
+            "header_start_offset": 1977146,
+            "header_end_offset": 1977149,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1977150,
+            "data_end_offset": 1977151,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1977152,
+            "header_end_offset": 1977155,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1977156,
+            "data_end_offset": 1977157,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1977158,
+            "header_end_offset": 1977161,
+            "length": 1,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1977162,
+            "data_end_offset": 1977162,
+            "spc_end": "$0FE0"
+          },
+          {
+            "header_start_offset": 1977163,
+            "header_end_offset": 1977166,
+            "length": 0,
+            "spc_dest": "$55CC",
+            "is_terminator": true,
+            "brr_spc_dest": "$55CC"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 1 BRR entries -> SPC $55CC..$6103."
+      },
+      {
+        "index": 26,
+        "label": "song_id_1a_1e6b33",
+        "audio_type": "standard_song",
+        "snes_address": "$DE:6B33",
+        "start_offset": 1993523,
+        "end_offset": 1993745,
+        "total_size": 223,
+        "master_table_song_ids": [
+          26
+        ],
+        "master_table_song_ids_hex": [
+          "0x1A"
+        ],
+        "map_op11_param0_ids": [
+          26
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x1A"
+        ],
+        "map_reference_count": 1,
+        "map_ids_hex": [
+          "0xF9"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$55C8",
+        "spc_brr_end": "$60FF",
+        "spc_brr_total_bytes": 2871,
+        "brr_list_offset": 1993744,
+        "brr_count": 1,
+        "brr_indices": [
+          21
+        ],
+        "brr_indices_hex": [
+          "0x15"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1993523,
+            "header_end_offset": 1993526,
+            "length": 6,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1993527,
+            "data_end_offset": 1993532,
+            "spc_end": "$1259"
+          },
+          {
+            "header_start_offset": 1993533,
+            "header_end_offset": 1993536,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1993537,
+            "data_end_offset": 1993560,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1993561,
+            "header_end_offset": 1993564,
+            "length": 150,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1993565,
+            "data_end_offset": 1993714,
+            "spc_end": "$55C7"
+          },
+          {
+            "header_start_offset": 1993715,
+            "header_end_offset": 1993718,
+            "length": 4,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1993719,
+            "data_end_offset": 1993722,
+            "spc_end": "$103B"
+          },
+          {
+            "header_start_offset": 1993723,
+            "header_end_offset": 1993726,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1993727,
+            "data_end_offset": 1993728,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1993729,
+            "header_end_offset": 1993732,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1993733,
+            "data_end_offset": 1993734,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1993735,
+            "header_end_offset": 1993738,
+            "length": 1,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1993739,
+            "data_end_offset": 1993739,
+            "spc_end": "$0FE0"
+          },
+          {
+            "header_start_offset": 1993740,
+            "header_end_offset": 1993743,
+            "length": 0,
+            "spc_dest": "$55C8",
+            "is_terminator": true,
+            "brr_spc_dest": "$55C8"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 1 BRR entries -> SPC $55C8..$60FF."
+      },
+      {
+        "index": 27,
+        "label": "song_id_19_1e6c12",
+        "audio_type": "standard_song",
+        "snes_address": "$DE:6C12",
+        "start_offset": 1993746,
+        "end_offset": 1993967,
+        "total_size": 222,
+        "master_table_song_ids": [
+          25
+        ],
+        "master_table_song_ids_hex": [
+          "0x19"
+        ],
+        "map_op11_param0_ids": [
+          25
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x19"
+        ],
+        "map_reference_count": 1,
+        "map_ids_hex": [
+          "0xF9"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$55C7",
+        "spc_brr_end": "$60FE",
+        "spc_brr_total_bytes": 2871,
+        "brr_list_offset": 1993966,
+        "brr_count": 1,
+        "brr_indices": [
+          21
+        ],
+        "brr_indices_hex": [
+          "0x15"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 1993746,
+            "header_end_offset": 1993749,
+            "length": 6,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 1993750,
+            "data_end_offset": 1993755,
+            "spc_end": "$1259"
+          },
+          {
+            "header_start_offset": 1993756,
+            "header_end_offset": 1993759,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 1993760,
+            "data_end_offset": 1993783,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 1993784,
+            "header_end_offset": 1993787,
+            "length": 149,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 1993788,
+            "data_end_offset": 1993936,
+            "spc_end": "$55C6"
+          },
+          {
+            "header_start_offset": 1993937,
+            "header_end_offset": 1993940,
+            "length": 4,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 1993941,
+            "data_end_offset": 1993944,
+            "spc_end": "$103B"
+          },
+          {
+            "header_start_offset": 1993945,
+            "header_end_offset": 1993948,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 1993949,
+            "data_end_offset": 1993950,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 1993951,
+            "header_end_offset": 1993954,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 1993955,
+            "data_end_offset": 1993956,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 1993957,
+            "header_end_offset": 1993960,
+            "length": 1,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 1993961,
+            "data_end_offset": 1993961,
+            "spc_end": "$0FE0"
+          },
+          {
+            "header_start_offset": 1993962,
+            "header_end_offset": 1993965,
+            "length": 0,
+            "spc_dest": "$55C7",
+            "is_terminator": true,
+            "brr_spc_dest": "$55C7"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 1 BRR entries -> SPC $55C7..$60FE."
+      },
+      {
+        "index": 28,
+        "label": "song_id_1b_1f2a1d",
+        "audio_type": "standard_song",
+        "snes_address": "$DF:2A1D",
+        "start_offset": 2042397,
+        "end_offset": 2042541,
+        "total_size": 145,
+        "master_table_song_ids": [
+          27
+        ],
+        "master_table_song_ids_hex": [
+          "0x1B"
+        ],
+        "map_op11_param0_ids": [
+          27
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x1B"
+        ],
+        "map_reference_count": 8,
+        "map_ids_hex": [
+          "0x06",
+          "0x0B",
+          "0x30",
+          "0x31",
+          "0xF0",
+          "0xF7",
+          "0xFB",
+          "0xFD"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$557A",
+        "spc_brr_end": "$60B1",
+        "spc_brr_total_bytes": 2871,
+        "brr_list_offset": 2042540,
+        "brr_count": 1,
+        "brr_indices": [
+          21
+        ],
+        "brr_indices_hex": [
+          "0x15"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 2042397,
+            "header_end_offset": 2042400,
+            "length": 6,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 2042401,
+            "data_end_offset": 2042406,
+            "spc_end": "$1259"
+          },
+          {
+            "header_start_offset": 2042407,
+            "header_end_offset": 2042410,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 2042411,
+            "data_end_offset": 2042434,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 2042435,
+            "header_end_offset": 2042438,
+            "length": 72,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 2042439,
+            "data_end_offset": 2042510,
+            "spc_end": "$5579"
+          },
+          {
+            "header_start_offset": 2042511,
+            "header_end_offset": 2042514,
+            "length": 4,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 2042515,
+            "data_end_offset": 2042518,
+            "spc_end": "$103B"
+          },
+          {
+            "header_start_offset": 2042519,
+            "header_end_offset": 2042522,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 2042523,
+            "data_end_offset": 2042524,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 2042525,
+            "header_end_offset": 2042528,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 2042529,
+            "data_end_offset": 2042530,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 2042531,
+            "header_end_offset": 2042534,
+            "length": 1,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 2042535,
+            "data_end_offset": 2042535,
+            "spc_end": "$0FE0"
+          },
+          {
+            "header_start_offset": 2042536,
+            "header_end_offset": 2042539,
+            "length": 0,
+            "spc_dest": "$557A",
+            "is_terminator": true,
+            "brr_spc_dest": "$557A"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038); 1 BRR entries -> SPC $557A..$60B1."
+      },
+      {
+        "index": 29,
+        "label": "song_id_1d_1f2bcb",
+        "audio_type": "standard_song",
+        "snes_address": "$DF:2BCB",
+        "start_offset": 2042827,
+        "end_offset": 2042968,
+        "total_size": 142,
+        "master_table_song_ids": [
+          29
+        ],
+        "master_table_song_ids_hex": [
+          "0x1D"
+        ],
+        "map_op11_param0_ids": [
+          29
+        ],
+        "map_op11_param0_ids_hex": [
+          "0x1D"
+        ],
+        "map_reference_count": 1,
+        "map_ids_hex": [
+          "0x73"
+        ],
+        "ipl_block_count": 7,
+        "spc_seq_base": "$5532",
+        "spc_brr_start": "$5577",
+        "spc_brr_end": "$5577",
+        "spc_brr_total_bytes": 0,
+        "brr_list_offset": 2042967,
+        "brr_count": 1,
+        "brr_indices": [
+          255
+        ],
+        "brr_indices_hex": [
+          "0xFF"
+        ],
+        "ipl_blocks": [
+          {
+            "header_start_offset": 2042827,
+            "header_end_offset": 2042830,
+            "length": 6,
+            "spc_dest": "$1254",
+            "is_terminator": false,
+            "data_start_offset": 2042831,
+            "data_end_offset": 2042836,
+            "spc_end": "$1259"
+          },
+          {
+            "header_start_offset": 2042837,
+            "header_end_offset": 2042840,
+            "length": 24,
+            "spc_dest": "$1300",
+            "is_terminator": false,
+            "data_start_offset": 2042841,
+            "data_end_offset": 2042864,
+            "spc_end": "$1317"
+          },
+          {
+            "header_start_offset": 2042865,
+            "header_end_offset": 2042868,
+            "length": 69,
+            "spc_dest": "$5532",
+            "is_terminator": false,
+            "data_start_offset": 2042869,
+            "data_end_offset": 2042937,
+            "spc_end": "$5576"
+          },
+          {
+            "header_start_offset": 2042938,
+            "header_end_offset": 2042941,
+            "length": 4,
+            "spc_dest": "$1038",
+            "is_terminator": false,
+            "data_start_offset": 2042942,
+            "data_end_offset": 2042945,
+            "spc_end": "$103B"
+          },
+          {
+            "header_start_offset": 2042946,
+            "header_end_offset": 2042949,
+            "length": 2,
+            "spc_dest": "$0FFC",
+            "is_terminator": false,
+            "data_start_offset": 2042950,
+            "data_end_offset": 2042951,
+            "spc_end": "$0FFD"
+          },
+          {
+            "header_start_offset": 2042952,
+            "header_end_offset": 2042955,
+            "length": 2,
+            "spc_dest": "$0FFE",
+            "is_terminator": false,
+            "data_start_offset": 2042956,
+            "data_end_offset": 2042957,
+            "spc_end": "$0FFF"
+          },
+          {
+            "header_start_offset": 2042958,
+            "header_end_offset": 2042961,
+            "length": 1,
+            "spc_dest": "$0FE0",
+            "is_terminator": false,
+            "data_start_offset": 2042962,
+            "data_end_offset": 2042962,
+            "spc_end": "$0FE0"
+          },
+          {
+            "header_start_offset": 2042963,
+            "header_end_offset": 2042966,
+            "length": 0,
+            "spc_dest": "$5577",
+            "is_terminator": true,
+            "brr_spc_dest": "$5577"
+          }
+        ],
+        "description": "Standard BGM/jingle coexisting with resident SFX (inst @ $1254, seq @ $5532, DIR @ $1038) (BRR index 0xFF skipped via BIT #$80; uploads no song BRRs); 1 BRR entries -> SPC $5577..$5577."
+      }
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+# Discovered Character Encoding Tables
+
+[[tables]]
+id = "main_dialogue"
+string_address = "rom:008600"
+decoded_text = "HELLO SYLPH"
+end_bytes = ["FF"]
+
+[tables.entries]
+"1F" = " "
+"20" = "A"
+"21" = "B"
+"22" = "C"
+"23" = "D"
+"24" = "E"
+"25" = "F"
+"26" = "G"
+"27" = "H"
+"28" = "I"
+"29" = "J"
+"2A" = "K"
+"2B" = "L"
+"2C" = "M"
+"2D" = "N"
+"2E" = "O"
+"2F" = "P"
+"30" = "Q"
+"31" = "R"
+"32" = "S"
+"33" = "T"
+"34" = "U"
+"35" = "V"
+"36" = "W"
+"37" = "X"
+"38" = "Y"
+"39" = "Z"
+

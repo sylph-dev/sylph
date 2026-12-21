@@ -1,0 +1,8 @@
+schema_version = 1
+
+[rom]
+slug = "superbossgaiden"
+title = "SUPER BOSS GAIDEN"
+sha256 = "4cdb38a4309690fb60369fc865aade000e7e791b8f979612ae7fedc0c9127486"
+crc32 = "188f152b"
+mapper = "LoROM"

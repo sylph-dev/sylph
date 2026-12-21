@@ -1,0 +1,10 @@
+# Discovered State Enums
+
+[enums.PlayerForm]
+type = "u8"
+values = { 0 = "Will", 1 = "Freedan", 2 = "Shadow" }
+
+[enums.KeyMapIds]
+type = "u8"
+values = { 0 = "Boot_System_Common", 1 = "South_Cape_Rooftop", 8 = "South_Cape_School", 230 = "Dark_Space_Gaia", 240 = "Resident_SFX_Init", 247 = "Credits_Font_Room", 252 = "Title_Intro_Earth" }
+

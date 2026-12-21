@@ -1,0 +1,134 @@
+# Discovered 65816 Routines
+
+[[routines]]
+address = "rom:00d603"
+name = "reset_boot_entry"
+role = "vector_entry"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware interrupt / reset vector entry point (reset_boot_entry)"
+
+[[routines]]
+address = "rom:00d948"
+name = "vblank_nmi_handler"
+role = "vector_entry"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware interrupt / reset vector entry point (vblank_nmi_handler)"
+
+[[routines]]
+address = "rom:00d93b"
+name = "irq_handler"
+role = "vector_entry"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware interrupt / reset vector entry point (irq_handler)"
+
+[[routines]]
+address = "rom:83bb7e"
+name = "decompress_dte_string"
+role = "script_engine"
+status = "confirmed"
+confidence = 1.00
+summary = "Decompresses DTE/dictionary dialogue string from $82:9A3F pool into WRAM 16-bit glyph buffer"
+evidence = ["exp-0006"]
+
+[[routines]]
+address = "rom:83c881"
+name = "expand_dte_dict_word"
+role = "script_engine"
+status = "confirmed"
+confidence = 1.00
+summary = "Expands 12-bit dictionary word index via $8D:EB7A -> $8B:CED3"
+evidence = ["exp-0007"]
+
+[[routines]]
+address = "rom:83d06c"
+name = "resolve_localized_string_ptr"
+role = "script_engine"
+status = "confirmed"
+confidence = 1.00
+summary = "Maps string ID + language ($7E:C3D4) via $8C:8000 and $8D:BADE to $82:9A3F offset"
+evidence = ["exp-0008"]
+
+[[routines]]
+address = "rom:83bd4d"
+name = "render_vwf_glyph"
+role = "text_renderer"
+status = "confirmed"
+confidence = 1.00
+summary = "Renders variable-width font glyph into 4bpp tile buffer"
+evidence = ["exp-0009"]
+
+[[routines]]
+address = "rom:8eb9fc"
+name = "add_inventory_item"
+role = "inventory"
+status = "confirmed"
+confidence = 1.00
+summary = "Adds item count to F:0896+slot clamped to max stack from E:9703 and triggers toast"
+evidence = ["exp-0025"]
+
+[[routines]]
+address = "rom:8ebb77"
+name = "remove_inventory_item"
+role = "inventory"
+status = "confirmed"
+confidence = 1.00
+summary = "Subtracts item count from F:0896+slot clamped at 0"
+evidence = ["exp-0026"]
+
+[[routines]]
+address = "rom:8eba23"
+name = "init_hero_hp_by_difficulty"
+role = "player_init"
+status = "confirmed"
+confidence = 1.00
+summary = "Initializes Carbuncle HP (F:167E/680) to 100/80/50 from E:C50D"
+evidence = ["exp-0027"]
+
+[[routines]]
+address = "rom:8ea735"
+name = "cauldron_brew_execute"
+role = "crafting"
+status = "confirmed"
+confidence = 1.00
+summary = "Packs 4 Cauldron ingredient counts into F:095F and deducts from F:0896..0899"
+evidence = ["exp-0028"]
+
+[[routines]]
+address = "rom:8ec06d"
+name = "clear_inventory_all"
+role = "inventory"
+status = "confirmed"
+confidence = 1.00
+summary = "Zeros F:0896..08A1 inventory slots between floors"
+evidence = ["exp-0029"]
+
+[[routines]]
+address = "rom:8484e8"
+name = "item_pickup_toast_tick"
+role = "ui_hud"
+status = "confirmed"
+confidence = 1.00
+summary = "Renders & ticks 150-frame localized item pickup toast overlay"
+evidence = ["exp-0030"]
+
+[[routines]]
+address = "rom:808a72"
+name = "spc700_ipl_upload"
+role = "audio_driver"
+status = "confirmed"
+confidence = 1.00
+summary = "Uploads SPC700 audio engine/bank blocks over 140..143"
+evidence = ["exp-0031"]
+
+[[routines]]
+address = "rom:81aed8"
+name = "lookup_metatile_collision"
+role = "collision"
+status = "confirmed"
+confidence = 1.00
+summary = "Reads u16 tile ID from $7E:2000,X and returns u8 collision flags from $7E:BFFC+(tile&0xFFF)"
+evidence = ["exp-0037"]
+

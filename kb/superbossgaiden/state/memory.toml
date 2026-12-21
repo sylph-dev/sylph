@@ -1,0 +1,422 @@
+# Discovered WRAM Symbols
+
+[[symbols]]
+address = "wram:001d21"
+name = "nmi_frame_counter"
+type = "u16"
+role = "engine_sync"
+category = "Engine & Sync"
+unit = "frames"
+status = "confirmed"
+confidence = 1.00
+description = "Global VBlank NMI frame counter ($7E:1D21, accessed via DP=$1C6F + $B2 in NMI handler $80:B844). Polled by wait_for_vblank ($80:BB17) to synchronize the 60 Hz main game loop."
+evidence = ["nmi-80b844"]
+
+[[symbols]]
+address = "wram:001d74"
+name = "campaign_stage_id"
+type = "u16"
+role = "progression"
+category = "Progression"
+unit = "stage index (0..6)"
+status = "confirmed"
+confidence = 1.00
+description = "Current campaign stage index ($7E:1D74) managed by coroutine script $82:87EA via stage table $82:8C27 (0=Sony HQ Management, 1=Elevator Shaft & Rooftop, 2=Construction Girders, 3=Reactor & Airship, 4..6=Final Boss & Ending)."
+evidence = ["script-8287ea"]
+
+[[symbols]]
+address = "wram:001d78"
+name = "run_damage_taken"
+type = "u16"
+role = "hud_stat"
+category = "Progression"
+unit = "hits/damage"
+status = "confirmed"
+confidence = 1.00
+description = "Cumulative damage/hits taken counter across the campaign run ($7E:1D78), tracked for end-of-game grading."
+evidence = ["script-8287ea"]
+
+[[symbols]]
+address = "wram:001d80"
+name = "oam_shadow_buffer"
+type = "u8[544]"
+role = "gfx_buffer"
+category = "Graphics & OAM"
+unit = "512B low + 32B high OAM"
+status = "confirmed"
+confidence = 1.00
+description = "544-byte OAM shadow buffer ($7E:1D80..$7E:1F9F). Cleared each frame by $80:ED9D, populated by OOP actor sprite renderers, compacted by $80:ED78, and DMA-transferred to PPU OAM during VBlank."
+evidence = ["oam-80ed78"]
+
+[[symbols]]
+address = "wram:00200a"
+name = "level_chunk_ptr_table"
+type = "u16[4096]"
+role = "room_state"
+category = "Level & Collision"
+unit = "Bank $7F strip offsets"
+status = "confirmed"
+confidence = 1.00
+description = "4,096-entry 16-bit pointer directory ($7E:200A..$7E:4009) indexing 16-tile horizontal collision strips stored in WRAM Bank $7F ($7F:0000,X) for 256x256 tile (2048x2048 px) levels, queried by get_collision_tile ($80:872A)."
+evidence = ["col-80872a"]
+
+[[symbols]]
+address = "wram:00f00a"
+name = "oop_object_pool"
+type = "u8[768]"
+role = "entity_table"
+category = "OOP Engine"
+unit = "48 slots x 16 bytes"
+status = "confirmed"
+confidence = 1.00
+description = "Master 48-slot OOP object directory ($7E:F00A..$7E:F309). Each 16-byte entry holds: +$00 flags (0x80=active, 0x08=delete), +$01 class_id (0x00..0x3F), +$02 generation_id, +$06 private Direct Page (DP) base in WRAM, and +$0E play method pointer. Dispatched by $80:8DDF."
+evidence = ["oop-808ddf"]
+
+[[symbols]]
+address = "wram:00fc0b"
+name = "camera_x"
+type = "u16"
+role = "camera"
+category = "Camera & Scroll"
+unit = "pixels (0..2047)"
+status = "confirmed"
+confidence = 1.00
+description = "Target horizontal camera world X coordinate ($7E:FC0B), clamped to [camera_min_x, camera_max_x] by update_camera_scroll ($80:BCC7)."
+evidence = ["cam-80bcc7"]
+
+[[symbols]]
+address = "wram:00fc0e"
+name = "camera_y"
+type = "u16"
+role = "camera"
+category = "Camera & Scroll"
+unit = "pixels (0..2047)"
+status = "confirmed"
+confidence = 1.00
+description = "Target vertical camera world Y coordinate ($7E:FC0E), clamped to [camera_min_y, camera_max_y] by update_camera_scroll ($80:BCC7)."
+evidence = ["cam-80bcc7"]
+
+[[symbols]]
+address = "wram:00fc14"
+name = "camera_min_x"
+type = "u16"
+role = "camera"
+category = "Camera & Scroll"
+unit = "pixels"
+status = "confirmed"
+confidence = 1.00
+description = "Left camera scroll lock boundary ($7E:FC14) enforced by $80:BCC7 (used for arena lockouts and room bounds)."
+evidence = ["cam-80bcc7"]
+
+[[symbols]]
+address = "wram:00fc16"
+name = "camera_min_y"
+type = "u16"
+role = "camera"
+category = "Camera & Scroll"
+unit = "pixels"
+status = "confirmed"
+confidence = 1.00
+description = "Top camera scroll lock boundary ($7E:FC16) enforced by $80:BCC7."
+evidence = ["cam-80bcc7"]
+
+[[symbols]]
+address = "wram:00fc18"
+name = "camera_max_x"
+type = "u16"
+role = "camera"
+category = "Camera & Scroll"
+unit = "pixels"
+status = "confirmed"
+confidence = 1.00
+description = "Right camera scroll lock boundary ($7E:FC18) enforced by $80:BCC7."
+evidence = ["cam-80bcc7"]
+
+[[symbols]]
+address = "wram:00fc1a"
+name = "camera_max_y"
+type = "u16"
+role = "camera"
+category = "Camera & Scroll"
+unit = "pixels"
+status = "confirmed"
+confidence = 1.00
+description = "Bottom camera scroll lock boundary ($7E:FC1A) enforced by $80:BCC7."
+evidence = ["cam-80bcc7"]
+
+[[symbols]]
+address = "wram:00fc28"
+name = "screen_shake_timer"
+type = "u16"
+role = "camera"
+category = "Camera & Scroll"
+unit = "frames"
+status = "confirmed"
+confidence = 1.00
+description = "Screen-shake countdown timer ($7E:FC28) triggered on heavy impacts, explosions, and Berserk smashes; adds jitter to bg1_scroll_x/y in $80:BCC7."
+evidence = ["cam-80bcc7"]
+
+[[symbols]]
+address = "wram:00fc2e"
+name = "bg1_scroll_x"
+type = "u16"
+role = "camera"
+category = "Camera & Scroll"
+unit = "pixels"
+status = "confirmed"
+confidence = 1.00
+description = "Final computed BG1 horizontal hardware scroll value ($7E:FC2E) written to PPU BG1HOFS during VBlank."
+evidence = ["cam-80bcc7"]
+
+[[symbols]]
+address = "wram:00fc30"
+name = "bg1_scroll_y"
+type = "u16"
+role = "camera"
+category = "Camera & Scroll"
+unit = "pixels"
+status = "confirmed"
+confidence = 1.00
+description = "Final computed BG1 vertical hardware scroll value ($7E:FC30) written to PPU BG1VOFS during VBlank."
+evidence = ["cam-80bcc7"]
+
+[[symbols]]
+address = "wram:00071a"
+name = "player_class_id"
+type = "u8"
+role = "player_state"
+category = "Player Struct (DP=$071A)"
+unit = "OOP class ID (0x26)"
+status = "confirmed"
+confidence = 1.00
+description = "Base of The Boss's Direct-Page OOP struct in Stage 1 (DP = $071A, +$00 = 0x26 Class ID). Note: OOP actors dynamically allocate DP in $0100..$0FFF per stage load; $071A is deterministic across all Stage 1 checkpoints."
+evidence = ["player-80b557"]
+
+[[symbols]]
+address = "wram:00072b"
+name = "player_world_x"
+type = "u16"
+role = "player_pos"
+category = "Player Physics"
+unit = "pixels (0..2047)"
+status = "confirmed"
+confidence = 1.00
+description = "Integer upper 16 bits of The Boss's 24-bit 16.8 fixed-point horizontal position (DP+$11 = $7E:072B; subpixel fraction at $7E:072A)."
+evidence = ["phys-818031"]
+
+[[symbols]]
+address = "wram:00072e"
+name = "player_world_y"
+type = "u16"
+role = "player_pos"
+category = "Player Physics"
+unit = "pixels (0..2047)"
+status = "confirmed"
+confidence = 1.00
+description = "Integer upper 16 bits of The Boss's 24-bit 16.8 fixed-point vertical position (DP+$14 = $7E:072E; subpixel fraction at $7E:072D)."
+evidence = ["phys-818031"]
+
+[[symbols]]
+address = "wram:000738"
+name = "player_accel_x"
+type = "i16"
+role = "physics"
+category = "Player Physics"
+unit = "8.8 subpx/frame²"
+status = "confirmed"
+confidence = 1.00
+description = "Horizontal 8.8 fixed-point acceleration (DP+$1E = $7E:0738) added to player_vx each frame."
+evidence = ["phys-818031"]
+
+[[symbols]]
+address = "wram:00073a"
+name = "player_gravity"
+type = "i16"
+role = "physics"
+category = "Player Physics"
+unit = "8.8 subpx/frame²"
+status = "confirmed"
+confidence = 1.00
+description = "Vertical 8.8 fixed-point gravity acceleration (DP+$20 = $7E:073A) added to player_vy while airborne."
+evidence = ["phys-818031"]
+
+[[symbols]]
+address = "wram:00073c"
+name = "player_vx"
+type = "i16"
+role = "physics"
+category = "Player Physics"
+unit = "8.8 fixed-point px/frame"
+status = "confirmed"
+confidence = 1.00
+description = "Signed 8.8 fixed-point horizontal velocity (DP+$22 = $7E:073C), clamped to [-0x03FF, +0x03FF] (±4.0 px/frame)."
+evidence = ["phys-818031"]
+
+[[symbols]]
+address = "wram:00073e"
+name = "player_vy"
+type = "i16"
+role = "physics"
+category = "Player Physics"
+unit = "8.8 fixed-point px/frame"
+status = "confirmed"
+confidence = 1.00
+description = "Signed 8.8 fixed-point vertical velocity (DP+$24 = $7E:073E), clamped to [-0x03FF, +0x03FF] (negative = rising, positive = falling)."
+evidence = ["phys-818031"]
+
+[[symbols]]
+address = "wram:000740"
+name = "player_facing_left"
+type = "u8"
+role = "player_state"
+category = "Player Struct (DP=$071A)"
+unit = "enum:facing_direction"
+status = "confirmed"
+confidence = 1.00
+description = "Facing direction flag (DP+$26 = $7E:0740): 0 = Facing Right, 1 = Facing Left."
+evidence = ["phys-818031"]
+
+[[symbols]]
+address = "wram:00074e"
+name = "player_screen_x"
+type = "i16"
+role = "player_pos"
+category = "Player Struct (DP=$071A)"
+unit = "screen pixels"
+status = "confirmed"
+confidence = 1.00
+description = "Player screen-space X coordinate relative to bg1_scroll_x (DP+$34 = $7E:074E) used for OAM metasprite rendering."
+evidence = ["player-80b5d4"]
+
+[[symbols]]
+address = "wram:000750"
+name = "player_screen_y"
+type = "i16"
+role = "player_pos"
+category = "Player Struct (DP=$071A)"
+unit = "screen pixels"
+status = "confirmed"
+confidence = 1.00
+description = "Player screen-space Y coordinate relative to bg1_scroll_y (DP+$36 = $7E:0750) used for OAM metasprite rendering."
+evidence = ["player-80b5d4"]
+
+[[symbols]]
+address = "wram:00078e"
+name = "player_action_state"
+type = "u8"
+role = "player_state"
+category = "Player Combat & Moveset"
+unit = "enum:player_action_state"
+status = "confirmed"
+confidence = 1.00
+description = "Active combat/movement state index (DP+$74 = $7E:078E) into 20-state jump table $81:8A97 (0x00=Idle/Walk, 0x01=Jump, 0x03=Fall, 0x04=Wall-Jump, 0x06=Slide Tackle, 0x0A=Heart Failure, 0x0B=Jab Combo, 0x0C=Jump Kick, 0x0D=Uppercut, 0x0F=Pickup, 0x11=Throw)."
+evidence = ["fsm-818a97"]
+
+[[symbols]]
+address = "wram:00078f"
+name = "player_vertical_state"
+type = "u8"
+role = "player_state"
+category = "Player Physics"
+unit = "enum:player_vertical_state"
+status = "confirmed"
+confidence = 1.00
+description = "Vertical support state index (DP+$75 = $7E:078F) into 6-entry jump table $81:86B4 (0=Grounded, 1=Airborne, 2=Wall-Sliding)."
+evidence = ["fsm-8186b4"]
+
+[[symbols]]
+address = "wram:000792"
+name = "player_buttons_held"
+type = "u16"
+role = "input_state"
+category = "Player Combat & Moveset"
+unit = "SNES joypad bitmask"
+status = "confirmed"
+confidence = 1.00
+description = "Currently held controller buttons for this player actor (DP+$78 = $7E:0792), masked by player_input_mask ($7E:0790)."
+evidence = ["input-80e119"]
+
+[[symbols]]
+address = "wram:000794"
+name = "player_buttons_pressed"
+type = "u16"
+role = "input_state"
+category = "Player Combat & Moveset"
+unit = "SNES joypad edge mask"
+status = "confirmed"
+confidence = 1.00
+description = "Newly pressed controller buttons on this frame (DP+$7A = $7E:0794), read by input parser $80:E119."
+evidence = ["input-80e119"]
+
+[[symbols]]
+address = "wram:0007a9"
+name = "player_attack_damage"
+type = "u16"
+role = "combat_stat"
+category = "Player Combat & Moveset"
+unit = "HP damage per hit"
+status = "confirmed"
+confidence = 1.00
+description = "Current melee attack damage (DP+$8F = $7E:07A9): 2 in normal state, doubled to 4 while Berserk Mode ($7E:07B7) is active."
+evidence = ["berserk-80b5d4"]
+
+[[symbols]]
+address = "wram:0007ab"
+name = "player_walk_speed"
+type = "u16"
+role = "physics_const"
+category = "Player Physics"
+unit = "8.8 fixed-point px/frame"
+status = "confirmed"
+confidence = 1.00
+description = "Target horizontal walk speed (DP+$91 = $7E:07AB): 0x0200 (2.0 px/frame) normally, boosted by +40% to 0x02CC (2.8 px/frame) in Berserk Mode."
+evidence = ["berserk-80b5d4"]
+
+[[symbols]]
+address = "wram:0007ad"
+name = "player_combo_hits"
+type = "u8"
+role = "combat_stat"
+category = "Player Combat & Moveset"
+unit = "consecutive hits (0..3)"
+status = "confirmed"
+confidence = 1.00
+description = "Consecutive punch combo counter (DP+$93 = $7E:07AD); reaching 3 hits within combo_timer ($7E:07AE) triggers heavy launcher finisher ($81:8D75)."
+evidence = ["combo-818d75"]
+
+[[symbols]]
+address = "wram:0007af"
+name = "player_invuln_timer"
+type = "u8"
+role = "player_state"
+category = "Player Combat & Moveset"
+unit = "frames (90 = 1.5s)"
+status = "confirmed"
+confidence = 1.00
+description = "Post-damage invulnerability countdown timer (DP+$95 = $7E:07AF). Set to 0x5A (90 frames) on hit; blinks sprite on odd frames at $80:E26B."
+evidence = ["hit-80e26b"]
+
+[[symbols]]
+address = "wram:0007b1"
+name = "player_heart_rate"
+type = "u16"
+role = "hud_stat"
+category = "Heart Rate & Berserk"
+unit = "BPM meter (0..511)"
+status = "confirmed"
+confidence = 1.00
+description = "The Boss's signature Heart Rate / Rage vitality gauge (DP+$97 = $7E:07B1, range 0x0000..0x01FF). Passively decays over time and drops by -50 (0x0032) on enemy/spike hit; smashing office props and enemies refills it via virtual method 0x003E. Hitting 0 triggers fatal Heart Attack (state 0x0A); hitting 511 (0x01FF) ignites Berserk Mode!"
+evidence = ["heart-80b5d4"]
+
+[[symbols]]
+address = "wram:0007b7"
+name = "player_berserk_mode"
+type = "u16"
+role = "player_state"
+category = "Heart Rate & Berserk"
+unit = "0=normal, nonzero=berserk"
+status = "confirmed"
+confidence = 1.00
+description = "Berserk Rage Mode flag (DP+$9D = $7E:07B7). Activates when player_heart_rate reaches 0x01FF (511), emitting head-steam particles, boosting walk_speed to 0x02CC (2.8 px/frame) and doubling attack_damage to 4 until player_heart_rate decays below 0x0132 (306)."
+evidence = ["berserk-80b5d4"]
+

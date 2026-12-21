@@ -1,0 +1,109 @@
+# Save State Tree & Metadata
+
+[[states]]
+slot = "room_1_1"
+parent_slot = ""
+title = "Level 1-1 Start — Pyramid Entry (3 Lives, 0 Coins)"
+description = "Root gameplay checkpoint at the start of Room 1-1 (Row 1, Col 1). UWOL spawns at (32, 144) with 3 lives, 10 coins remaining, and 2 patrolling enemies."
+tags = "root,level_1,verified"
+summary_stats = "Row:1 | Pos:(32,144) | Lives:3 | CoinsLeft:10 | TotCoins:0 | Score:0 | Time:24s"
+frame = 1166
+
+[[states]]
+slot = "lvl1_start"
+parent_slot = "room_1_1"
+title = "Branch A: Level 1-1 Alternate Run Seed"
+description = "Branching checkpoint from Room 1-1 start for testing alternate jump timings and enemy avoidance paths."
+tags = "branch,level_1"
+summary_stats = "Row:1 | Pos:(32,144) | Lives:3 | CoinsLeft:10 | TotCoins:0 | Score:0 | Time:24s"
+frame = 1166
+
+[[states]]
+slot = "lvl1_doors_open"
+parent_slot = "room_1_1"
+title = "Level 1-1 All 10 Coins Collected — Exit Doors Unlocked"
+description = "Recorded after collecting all 10 coins in Room 1-1 (room_flags = 0x08). Both Left and Right Exit Arrows are active at the bottom corners."
+tags = "milestone,doors_open,level_1"
+summary_stats = "Row:1 | Pos:(34,144) | Lives:3 | CoinsLeft:0 | TotCoins:10 | Score:10 | Time:9s"
+frame = 771
+
+[[states]]
+slot = "room_2_1"
+parent_slot = "lvl1_doors_open"
+title = "Level 1 Cleared with 3 Lives -> Room 2-1 Start"
+description = "Took Left Exit Arrow from Room 1-1 with 3 lives intact (+15 shirt bonus, score 25). Enters Room 2-1 (Row 2, Col 1) with staggered platforms."
+tags = "level_2,verified"
+summary_stats = "Row:2 | Pos:(32,144) | Lives:3 | CoinsLeft:10 | TotCoins:10 | Score:165 | Time:24s"
+frame = 2091
+
+[[states]]
+slot = "lvl2_start"
+parent_slot = "room_2_1"
+title = "Branch B1: Room 2-1 Speedrun Practice Checkpoint"
+description = "Branch off Room 2-1 entry for testing fast upper-platform coin collection."
+tags = "branch,level_2"
+summary_stats = "Row:2 | Pos:(32,144) | Lives:3 | CoinsLeft:10 | TotCoins:10 | Score:165 | Time:24s"
+frame = 2091
+
+[[states]]
+slot = "lvl2_tier2_done"
+parent_slot = "room_2_1"
+title = "Branch B2: Room 2-1 Upper Tiers Cleared (3 Lives)"
+description = "Mid-room checkpoint in Level 2-1 after clearing the top two platform tiers without losing a life."
+tags = "branch,mid_room,level_2"
+summary_stats = "Row:2 | Pos:(180,96) | Lives:3 | CoinsLeft:3 | TotCoins:17 | Score:172 | Time:12s"
+frame = 1319
+
+[[states]]
+slot = "room_3_1"
+parent_slot = "room_2_1"
+title = "Level 2 Cleared with 3 Lives -> Room 3-1 Start (3 Enemies)"
+description = "Took Left Exit Arrow from Room 2-1 with 20 total coins and 3 lives. Enters Room 3-1 (Row 3, Col 1) featuring 3 active enemies and Fantasma timeout test."
+tags = "level_3,verified,fantasma"
+summary_stats = "Row:3 | Pos:(32,144) | Lives:3 | CoinsLeft:10 | TotCoins:20 | Score:340 | Time:24s"
+frame = 2959
+
+[[states]]
+slot = "lvl3_start"
+parent_slot = "room_3_1"
+title = "Branch C1: Room 3-1 Fantasma Homing Ghost Experiment"
+description = "Branch checkpoint from Room 3-1 used to test room timer expiration (time_remaining 0 -> 255) transforming Slot 2 into Fantasma."
+tags = "branch,level_3,fantasma"
+summary_stats = "Row:3 | Pos:(32,144) | Lives:3 | CoinsLeft:10 | TotCoins:20 | Score:340 | Time:24s"
+frame = 2959
+
+[[states]]
+slot = "lvl3_mid1"
+parent_slot = "room_3_1"
+title = "Branch C2: Room 3-1 Mid-Level Platform Climb"
+description = "Mid-room branch in Level 3-1 with 5 coins collected and all 3 enemies patrolling."
+tags = "branch,mid_room,level_3"
+summary_stats = "Row:3 | Pos:(128,80) | Lives:3 | CoinsLeft:5 | TotCoins:25 | Score:345 | Time:14s"
+frame = 2424
+
+[[states]]
+slot = "room_4_2"
+parent_slot = "room_3_1"
+title = "Level 3 Cleared with 3 Lives -> Room 4-2 Start (Screen-Wrap Tunnels)"
+description = "Took Right Exit Arrow from Room 3-1 with 30 total coins and score 365. Enters Room 4-2 (Row 4, Col 2) with horizontal screen-wrap tunnels."
+tags = "level_4,verified,wrap_tunnel"
+summary_stats = "Row:4 | Pos:(32,144) | Lives:3 | CoinsLeft:7 | TotCoins:30 | Score:460 | Time:24s"
+frame = 4315
+
+[[states]]
+slot = "lvl4_start"
+parent_slot = "room_4_2"
+title = "Branch D: Room 4-2 Tunnel Wrap & Vertical Chute Test"
+description = "Branch off Room 4-2 start for testing subpixel wrap-around (0x0440 <-> 0x37BE) and vertical drop chutes."
+tags = "branch,level_4"
+summary_stats = "Row:4 | Pos:(32,144) | Lives:3 | CoinsLeft:7 | TotCoins:30 | Score:460 | Time:24s"
+frame = 4315
+
+[[states]]
+slot = "room_5_3"
+parent_slot = "room_4_2"
+title = "Level 4 Cleared -> Room 5-3 Final Pyramid Tier (47 Coins Victory Run)"
+description = "Took Right Exit Arrow from Room 4-2 with 37 total coins. Enters Room 5-3 (Row 5, Col 3) with center bottomless pit; collecting all 10 coins reaches 47 coins for Victory!"
+tags = "level_5,verified,victory_run"
+summary_stats = "Row:5 | Pos:(32,144) | Lives:3 | CoinsLeft:10 | TotCoins:37 | Score:562 | Time:24s"
+frame = 5726

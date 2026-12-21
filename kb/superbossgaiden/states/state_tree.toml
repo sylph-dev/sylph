@@ -1,0 +1,200 @@
+# Save State Tree & Metadata
+
+[[states]]
+slot = "title_screen"
+parent_slot = ""
+title = "Title Screen — Sony HQ Minato Skyline"
+description = "Root boot checkpoint on the animated Super Boss Gaiden title screen (script $82:AAF1) showing The Boss scowling in front of the Minato skyscraper."
+tags = "root,title,verified"
+summary_stats = "Mode:Title | Script:$82:AAF1 | Frame:659"
+frame = 659
+
+[[states]]
+slot = "intro_cutscene"
+parent_slot = "title_screen"
+title = "Intro Cutscene — '10.07.20XX Sony HQ Minato'"
+description = "Story intro script ($82:AD9B): Sony executives reveal the leaked Nintendo PlayStation SNES-CD prototype, sending The Boss into an apocalyptic rage."
+tags = "cutscene,intro"
+summary_stats = "Stage:0 | Map:Level #00 ($8D:EE97) | Frame:1679"
+frame = 1679
+
+[[states]]
+slot = "level1_start"
+parent_slot = "intro_cutscene"
+title = "Stage 1 Start — Executive Suite (DP=$071A)"
+description = "First playable frame in Stage 1 (Level #00, 2048x2048 px). Player Class 0x26 is active at Slot #19 (DP=$071A) next to potted plants and SNES-CD prototype."
+tags = "stage_1,playable,verified"
+summary_stats = "Stage:0 | Pos:(136,579) | HeartRate:380/511 | Berserk:0"
+frame = 2559
+
+[[states]]
+slot = "at_computer"
+parent_slot = "level1_start"
+title = "Stage 1 — SNES-CD Prototype Prop Interaction"
+description = "Positioned directly beside the blinking Nintendo PlayStation SNES-CD prototype (Class 0x28, cfg=0x00C1) to test Y-button pickup/throw and Up+A Shoryuken."
+tags = "stage_1,moveset_test,props"
+summary_stats = "Stage:0 | Prop:SNES-CD (0x00C1) | Moveset Lab"
+frame = 3067
+
+[[states]]
+slot = "level1_engineer_fight"
+parent_slot = "level1_start"
+title = "Stage 1 — Hallway Brawl vs. Sony Engineers"
+description = "Descending the executive stairs into the office hallway against Sony Engineers (Class 0x2A/0x2B, 3 HP) while building Heart Rate toward 511."
+tags = "stage_1,combat"
+summary_stats = "Stage:0 | Enemies:Engineers (Class 0x2A) | Frame:3345"
+frame = 3345
+
+[[states]]
+slot = "level1_berserk_mode"
+parent_slot = "level1_engineer_fight"
+title = "Stage 1 — BERSERK MODE Activated! (Heart Rate 511/511)"
+description = "Heart Rate maxed at 0x01FF (511)! Berserk Mode ($7E:07B7=1) active with head-steam particles, +40% walk speed (0x02CC), and 2x attack damage (4)."
+tags = "stage_1,berserk,milestone,verified"
+summary_stats = "Stage:0 | HeartRate:511/511 | Speed:2.8px/f | Dmg:4 (BERSERK!)"
+frame = 3386
+
+[[states]]
+slot = "level1_lounge_combat"
+parent_slot = "level1_berserk_mode"
+title = "Stage 1 — VIP Lounge Melee & Breakable Blast Door"
+description = "Mid-stage lounge encounter featuring destructible furniture, engineers, and a 32-HP Security Blast Door (Class 0x29) that clears Bank $7F collision tiles."
+tags = "stage_1,combat,blast_door"
+summary_stats = "Stage:0 | BlastDoor:32 HP (Class 0x29) | Frame:4061"
+frame = 4061
+
+[[states]]
+slot = "level1_roof_top"
+parent_slot = "level1_lounge_combat"
+title = "Stage 1 — Upper Rooftop Girders & Traffic Cone Monster"
+description = "Scaled the upper girders using Up+A Shoryuken air-boosts to reach the rooftop corner with Traffic Cone Monster (Class 0x3F) and Teleporter Door (Class 0x22)."
+tags = "stage_1,rooftop,platforming"
+summary_stats = "Stage:0 | Enemy:Traffic Cone (Class 0x3F) | Frame:4245"
+frame = 4245
+
+[[states]]
+slot = "level1_grand_piano"
+parent_slot = "level1_roof_top"
+title = "Stage 1 — Grand Piano Lounge (Sackboy & Toro Inoue Cameos)"
+description = "Iconic Sony parody room featuring a destructible Grand Piano, Jukebox, LittleBigPlanet's Sackboy (Class 0x2F), and Toro Inoue (Class 0x2C) cheering 'ファイト'!"
+tags = "stage_1,cameos,sackboy,toro,verified"
+summary_stats = "Stage:0 | Cameos:Sackboy (0x2F) + Toro Inoue (0x2C) | Frame:4648"
+frame = 4648
+
+[[states]]
+slot = "stage2_start"
+parent_slot = "level1_grand_piano"
+title = "Elevator Shaft Entry — Vertical Descent"
+description = "Entered the interior Sony HQ elevator shaft featuring Tile Type 7/8 wall-cling walls and falling hazards."
+tags = "stage_2,elevator"
+summary_stats = "Elevator Shaft Top | Wall-Jump Tiles:7/8 | Frame:5714"
+frame = 5714
+
+[[states]]
+slot = "elevator_wall_cling"
+parent_slot = "stage2_start"
+title = "Elevator Shaft — Ninja Gaiden Wall-Cling & Falling Bombs"
+description = "Mid-shaft Ninja Gaiden wall-jump showcase (State 0x04, $81:8BF9) dodging Giant Falling Bombs (Class 0x36)."
+tags = "stage_2,wall_jump,bombs"
+summary_stats = "ActionState:0x04 (Wall-Jump) | Hazard:Bomb (0x36) | Frame:6050"
+frame = 6050
+
+[[states]]
+slot = "elevator_bottom"
+parent_slot = "elevator_wall_cling"
+title = "Elevator Shaft Bottom — Polygon Man Statue Cameo"
+description = "Bottom of the elevator shaft next to the giant stone bust of Polygon Man (Class 0x37, Sony's rejected 1995 PlayStation mascot) and a falling bomb."
+tags = "stage_2,cameos,polygon_man,verified"
+summary_stats = "Cameo:Polygon Man (Class 0x37) | Frame:6414"
+frame = 6414
+
+[[states]]
+slot = "pre_campaign_spawn"
+parent_slot = "title_screen"
+title = "Campaign Stage Dispatcher Seed ($82:87EA)"
+description = "Clean pre-spawn branch at campaign manager $82:87EA used to test deterministic stage loading across campaign_stage_id = 0..6 ($7E:1D74)."
+tags = "branch,stage_select"
+summary_stats = "Script:$82:87EA | Stage Table:$82:8C27 | Frame:1223"
+frame = 1223
+
+[[states]]
+slot = "stage2_gameplay"
+parent_slot = "pre_campaign_spawn"
+title = "Stage 2 (`stage_id=1`) — Rooftop Complex ($8D:C972)"
+description = "Exterior Sony HQ rooftop complex ('LV' Level #01 at $8D:C972) with high-altitude girders and multi-tier jumps."
+tags = "stage_2,rooftop"
+summary_stats = "StageID:1 | Map:Level #01 ($8D:C972) | Frame:1481"
+frame = 1481
+
+[[states]]
+slot = "stage3_gameplay"
+parent_slot = "pre_campaign_spawn"
+title = "Stage 3 (`stage_id=2`) — Construction Girders & Flying Trinitron TV"
+description = "High-rise steel girder & spike stage ('LV' Level #02 at $8E:B433) featuring ceiling spikes (Tile Type 5) and Winged Sony Trinitron CRT TVs (Class 0x30)."
+tags = "stage_3,trinitron,spikes,verified"
+summary_stats = "StageID:2 | Map:Level #02 ($8E:B433) | Enemy:Winged TV (0x30)"
+frame = 1481
+
+[[states]]
+slot = "stage4_final_boss"
+parent_slot = "pre_campaign_spawn"
+title = "Stage 4 (`stage_id=3`) — Reactor Escape & Fireball Airship"
+description = "Industrial reactor escape stage ('LV' Level #03 at $8F:ABA2) chased by the Fireball-bombing Airship (Class 0x3D, script $82:B155)."
+tags = "stage_4,airship"
+summary_stats = "StageID:3 | Map:Level #03 ($8F:ABA2) | Boss:Airship (0x3D)"
+frame = 1481
+
+[[states]]
+slot = "stage6_check"
+parent_slot = "pre_campaign_spawn"
+title = "Final Stage (`stage_id=5`) — Underground Reactor Arena Entry"
+description = "Deep underground copper-pipe reactor chamber leading to the final confrontation with Nintendo's Famicom Disk System mascot Disk-kun."
+tags = "final_stage,disk_kun"
+summary_stats = "StageID:5 | Underground Reactor | Frame:1501"
+frame = 1501
+
+[[states]]
+slot = "final_boss_arena"
+parent_slot = "stage6_check"
+title = "Final Boss Cutscene — 'Oh look, that's Disk-kun, how cute!'"
+description = "Pre-fight cutscene dialog in the reactor chamber as yellow Famicom Disk System mascot Disk-kun awaits on the striped hazard platform."
+tags = "final_boss,cutscene,disk_kun,verified"
+summary_stats = "StageID:5 | Boss:Disk-kun Intro | Frame:1721"
+frame = 1721
+
+[[states]]
+slot = "final_boss_fight"
+parent_slot = "stage6_check"
+title = "Final Boss Confrontation — The Boss vs. Disk-kun"
+description = "Face-to-face showdown on the reactor platform with Famicom Disk System mascot Disk-kun / Final Boss Mecha (Class 0x3B, $80:A7F2)."
+tags = "final_boss,disk_kun,verified"
+summary_stats = "StageID:5 | Boss:Disk-kun / Class 0x3B | Frame:2922"
+frame = 2922
+
+[[states]]
+slot = "tmp_s2_mid"
+parent_slot = "stage2_gameplay"
+title = "tmp_s2_mid"
+description = ""
+tags = ""
+summary_stats = "Pos:(0,9728) | campaign_stage_id:2 | run_damage_taken:0 | player_attack_damage:0 | player_combo_hits:24 | player_heart_rate:0"
+frame = 1547
+
+[[states]]
+slot = "tmp_s2_east"
+parent_slot = "tmp_s2_mid"
+title = "tmp_s2_east"
+description = ""
+tags = ""
+summary_stats = "Pos:(0,9728) | campaign_stage_id:2 | run_damage_taken:0 | player_attack_damage:0 | player_combo_hits:24 | player_heart_rate:0"
+frame = 1585
+
+[[states]]
+slot = "tmp_s2_mine"
+parent_slot = "tmp_s2_mid"
+title = "tmp_s2_mine"
+description = ""
+tags = ""
+summary_stats = "Pos:(0,9728) | campaign_stage_id:2 | run_damage_taken:0 | player_attack_damage:0 | player_combo_hits:24 | player_heart_rate:0"
+frame = 1548
+

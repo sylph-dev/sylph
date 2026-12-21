@@ -1,0 +1,280 @@
+# Discovered 65816 Routines
+
+[[routines]]
+address = "rom:80800d"
+name = "reset_vector_fastrom_boot"
+role = "boot_init"
+category = "Engine & Sync"
+signature = "public void resetVectorFastRomBoot()"
+status = "confirmed"
+confidence = 1.00
+summary = "Hardware RESET entry ($80:800D): switches 65C816 to native 16-bit mode, enables 3.58 MHz FastROM ($420D=1), and jumps to $80:E519."
+human_description = "Executed on power-on/reset ($00:800D -> $80:800D). Disables interrupts (`SEI`), clears carry and exchanges carry/emulation bits (`CLC / XCE`) to enter 65C816 native mode, writes `0x01` to `MEMSEL` (`$420D`) to activate 3.58 MHz FastROM access across banks `$80..$FF`, and performs a long jump (`JML $80E519`) into `engine_cold_boot_init` so `PBR = $80`."
+java_code = "public void resetVectorFastRomBoot() {\n  cpu.sei = true;\n  cpu.emulationMode = false;\n  mmio.write8(0x420D, 0x01); // Enable 3.58 MHz FastROM\n  engineColdBootInit();      // JML $80E519\n}"
+evidence = ["boot-80800d"]
+
+[[routines]]
+address = "rom:80e589"
+name = "run_engine_main_loop"
+role = "main_loop"
+category = "Engine & Sync"
+signature = "public void runEngineMainLoop()"
+status = "confirmed"
+confidence = 1.00
+summary = "Master 60 Hz frame loop ($80:E589..$80:E5C1): waits for VBlank, clears OAM, updates camera, dispatches OOP actors, compacts OAM, and streams SPC700 audio."
+human_description = "Top-level per-frame engine loop ($80:E589). Calls `wait_for_vblank` ($80:BB17) to synchronize with NMI (`nmi_frame_counter` at `$7E:1D21`), clears `oam_shadow_buffer` via `clear_oam_shadow_buffer` ($80:ED9D), clamps and shakes the camera via `update_camera_scroll` ($80:BCC7), dispatches every active OOP actor in `oop_object_pool` via `dispatch_oop_object_pool` ($80:8DDF), packs high-OAM bits via `compact_and_queue_oam` ($80:ED78), and services SPC700 audio commands via `spc_audio_stream_tick` ($80:CE4F)."
+java_code = "public void runEngineMainLoop() {\n  while (true) {\n    waitForVblank();           // $80:BB17\n    clearOamShadowBuffer();    // $80:ED9D\n    updateCameraScroll();      // $80:BCC7\n    dispatchOopObjectPool();   // $80:8DDF\n    compactAndQueueOam();      // $80:ED78\n    spcAudioStreamTick();      // $80:CE4F\n  }\n}"
+reads = ["nmi_frame_counter", "oop_object_pool", "camera_x", "camera_y"]
+writes = ["oam_shadow_buffer", "bg1_scroll_x", "bg1_scroll_y"]
+evidence = ["loop-80e589"]
+
+[[routines]]
+address = "rom:80b844"
+name = "vblank_nmi_handler"
+role = "nmi_isr"
+category = "Engine & Sync"
+signature = "public void vblankNmiHandler()"
+status = "confirmed"
+confidence = 1.00
+summary = "Native VBlank NMI interrupt service routine ($80:B844): flushes DMA/OAM/CGRAM queues, writes PPU scroll registers, polls joypads, and increments nmi_frame_counter."
+human_description = "Invoked via native NMI vector `$00:8000 -> JML $80B844`. Saves 65C816 registers, binds `DP = $1C6F`, flushes queued VRAM/OAM/CGRAM DMA transfers, writes `bg1_scroll_x` (`$7E:FC2E`) and `bg1_scroll_y` (`$7E:FC30`) to PPU scroll registers, reads hardware joypad / Multitap ports, and increments `nmi_frame_counter` (`$7E:1D21` = `DP+$B2`)."
+java_code = "public void vblankNmiHandler() {\n  flushQueuedVramAndOamDma();\n  ppu.setBg1Scroll(bg1_scroll_x, bg1_scroll_y);\n  pollJoypadAndMultitapPorts();\n  nmi_frame_counter = (nmi_frame_counter + 1) & 0xFFFF;\n}"
+reads = ["oam_shadow_buffer", "bg1_scroll_x", "bg1_scroll_y", "nmi_frame_counter"]
+writes = ["nmi_frame_counter"]
+evidence = ["nmi-80b844"]
+
+[[routines]]
+address = "rom:80bb17"
+name = "wait_for_vblank"
+role = "engine_sync"
+category = "Engine & Sync"
+signature = "public void waitForVblank()"
+status = "confirmed"
+confidence = 1.00
+summary = "Spins until nmi_frame_counter ($7E:1D21) changes, locking gameplay simulation to 60 FPS."
+human_description = "Reads the current value of `nmi_frame_counter` (`$7E:1D21`) and loops (`WAI` / `CMP`) until `vblank_nmi_handler` increments `$7E:1D21`."
+java_code = "public void waitForVblank() {\n  int startFrame = nmi_frame_counter;\n  while (nmi_frame_counter == startFrame) {\n    cpu.wai();\n  }\n}"
+reads = ["nmi_frame_counter"]
+evidence = ["nmi-80b844"]
+
+[[routines]]
+address = "rom:80bcc7"
+name = "update_camera_scroll"
+role = "camera"
+category = "Camera & Scroll"
+signature = "public void updateCameraScroll()"
+status = "confirmed"
+confidence = 1.00
+summary = "Clamps camera_x/camera_y to [camera_min, camera_max], applies screen_shake_timer jitter, and computes bg1_scroll_x/bg1_scroll_y."
+human_description = "Updates horizontal and vertical camera tracking ($80:BCC7). Clamps `camera_x` (`$7E:FC0B`) to `[camera_min_x, camera_max_x]` (`$7E:FC14..$7E:FC18`) and `camera_y` (`$7E:FC0E`) to `[camera_min_y, camera_max_y]` (`$7E:FC16..$7E:FC1A`). When `screen_shake_timer` (`$7E:FC28`) > 0, decrements the timer and adds alternating pixel jitter before writing `bg1_scroll_x` (`$7E:FC2E`) and `bg1_scroll_y` (`$7E:FC30`)."
+java_code = "public void updateCameraScroll() {\n  camera_x = Math.max(camera_min_x, Math.min(camera_max_x, camera_x));\n  camera_y = Math.max(camera_min_y, Math.min(camera_max_y, camera_y));\n  int jitterX = 0, jitterY = 0;\n  if (screen_shake_timer > 0) {\n    screen_shake_timer--;\n    jitterX = (screen_shake_timer & 2) != 0 ? 2 : -2;\n    jitterY = (screen_shake_timer & 1) != 0 ? 2 : -2;\n  }\n  bg1_scroll_x = camera_x + jitterX;\n  bg1_scroll_y = camera_y + jitterY;\n}"
+reads = ["camera_x", "camera_y", "camera_min_x", "camera_min_y", "camera_max_x", "camera_max_y", "screen_shake_timer"]
+writes = ["camera_x", "camera_y", "screen_shake_timer", "bg1_scroll_x", "bg1_scroll_y"]
+evidence = ["cam-80bcc7"]
+
+[[routines]]
+address = "rom:808ddf"
+name = "dispatch_oop_object_pool"
+role = "oop_dispatcher"
+category = "OOP Engine"
+signature = "public void dispatchOopObjectPool()"
+status = "confirmed"
+confidence = 1.00
+summary = "Iterates all 48 slots in oop_object_pool ($7E:F00A), binds each object's private Direct Page (TCD), and invokes its virtual play() method."
+human_description = "Core dispatcher of D4S's 65C816 OOP runtime ($80:8DDF). Scans the 48×16-byte descriptors at `$7E:F00A`. If `flags & 0x08` (pending deletion) is set, invokes the class `kill` destructor and frees the object's WRAM Direct-Page block. If `flags & 0x80` (active) is set, loads the instance's private `DP` pointer from `$F010,X` (`TCD`) and RTS-dispatches its `play` method at `$F018,X`."
+java_code = "public void dispatchOopObjectPool() {\n  for (int slot = 0; slot < 48; slot++) {\n    OopSlot s = oop_object_pool[slot];\n    if ((s.flags & 0x08) != 0) {\n      invokeKillAndFreeDp(s);\n      continue;\n    }\n    if ((s.flags & 0x80) != 0) {\n      cpu.D = s.dpBase; // TCD: bind instance fields to Direct Page!\n      s.playMethod.invoke();\n    }\n  }\n}"
+reads = ["oop_object_pool"]
+writes = ["oop_object_pool"]
+evidence = ["oop-808ddf"]
+
+[[routines]]
+address = "rom:80e5c6"
+name = "spawn_oop_class_instance"
+role = "oop_allocator"
+category = "OOP Engine"
+signature = "public OopHandle spawnOopClassInstance(int classId, int arg0, int arg1)"
+status = "confirmed"
+confidence = 1.00
+summary = "Allocates a slot in $7E:F00A and a private WRAM Direct-Page struct, verifies the 0xFACE class header in $80:F49F, and runs init()."
+human_description = "Instantiates an OOP class (`0x00..0x3F`) via class pointer table `$80:F49F` ($80:E5C6). Verifies the descriptor starts with magic word `0xFACE` (crashing to exception screen `$80:DCC0` on corruption), allocates the class's zero-page struct size on the WRAM heap (`$0100..$0FFF`), assigns a fresh `generation_id` in `$7E:F00A`, binds `TCD`, and calls the class `init` constructor."
+java_code = "public OopHandle spawnOopClassInstance(int classId, int arg0, int arg1) {\n  ClassDesc desc = classTable[classId];\n  if (desc.magic != 0xFACE) crashExceptionHandler(0xDCC0);\n  int slot = allocatePoolSlot();\n  int dpBase = allocateWramHeap(desc.structSize);\n  OopSlot s = oop_object_pool[slot];\n  s.flags = 0x80;\n  s.classId = classId;\n  s.generationId = nextGenerationId();\n  s.dpBase = dpBase;\n  s.playMethod = desc.playPtr;\n  cpu.D = dpBase;\n  desc.initPtr.invoke(arg0, arg1);\n  return new OopHandle(slot, classId, s.generationId);\n}"
+reads = ["oop_object_pool"]
+writes = ["oop_object_pool"]
+evidence = ["oop-80e5c6"]
+
+[[routines]]
+address = "rom:808b40"
+name = "call_oop_virtual_method"
+role = "oop_vcall"
+category = "OOP Engine"
+signature = "public int callOopVirtualMethod(OopHandle target, int methodIndex, int arg)"
+status = "confirmed"
+confidence = 1.00
+summary = "Validates (class_id, generation_id) object handle against dangling references, switches DP to target instance, and invokes virtual method."
+human_description = "Safe cross-object message send ($80:8B40 / $80:EA61). Checks that the target slot in `oop_object_pool` is still active and matches both `class_id` and `generation_id` (preventing use-after-free bugs when an enemy or prop is destroyed). Saves caller `D`, switches `D` (`TCD`) to the target object's `DP`, dispatches `methodIndex` from the `0xFACE` vtable, and restores caller `D`."
+java_code = "public int callOopVirtualMethod(OopHandle h, int methodIndex, int arg) {\n  OopSlot s = oop_object_pool[h.slot];\n  if ((s.flags & 0x80) == 0 || s.classId != h.classId || s.generationId != h.generationId) {\n    return 0; // Stale handle safely ignored\n  }\n  int savedD = cpu.D;\n  cpu.D = s.dpBase;\n  int res = classTable[s.classId].vtable[methodIndex].invoke(arg);\n  cpu.D = savedD;\n  return res;\n}"
+reads = ["oop_object_pool"]
+evidence = ["oop-808b40"]
+
+[[routines]]
+address = "rom:80ea53"
+name = "run_coroutine_script_tick"
+role = "script_vm"
+category = "Coroutine Scripts"
+signature = "public void runCoroutineScriptTick()"
+status = "confirmed"
+confidence = 1.00
+summary = "Class 0x0C play() method ($80:EA53): resumes 0xBADE-headered coroutine scripts in Bank $82 until the next yield/sleep."
+human_description = "Executes stateful stage, cutscene, and UI coroutine scripts (`Class 0x0C`, initialized at `$80:E9DE` after verifying `0xBADE` magic word). Decrements the script's sleep timer; when `0`, restores the script's saved PC in Bank `$82` (`JSL`) and runs until the script yields for `N` frames."
+java_code = "public void runCoroutineScriptTick() {\n  if (script.sleepFrames > 0) {\n    script.sleepFrames--;\n    return;\n  }\n  script.resumeAtSavedPc();\n}"
+reads = ["campaign_stage_id"]
+writes = ["campaign_stage_id"]
+evidence = ["script-80ea53"]
+
+[[routines]]
+address = "rom:8287ea"
+name = "script_campaign_and_coop_manager"
+role = "stage_manager"
+category = "Coroutine Scripts"
+signature = "public void scriptCampaignAndCoopManager()"
+status = "confirmed"
+confidence = 1.00
+summary = "Bank $82 campaign coordinator ($82:87EA): loads levels from $82:8C27 via campaign_stage_id ($7E:1D74) and polls P2/P3 Start for drop-in Multitap Co-Op!"
+human_description = "Master gameplay coroutine in Bank `$82` ($82:87EA). Indexes stage table `$82:8C27` by `campaign_stage_id` (`$7E:1D74`) to instantiate `Class 0x13` (Level Map), `Class 0x26` (The Boss), HUD Heart Rate meter, and stage-specific encounter scripts. Every frame at `$82:8A09..$82:8AE6`, checks Controller 2 and Multitap Controller 3 for `Start` (`0x1000`); when pressed, spawns `Class 0x3E` for instant 2–3 player drop-in Co-Op!"
+java_code = "public void scriptCampaignAndCoopManager() {\n  loadStageFromTable(campaign_stage_id);\n  while (stageActive) {\n    if (isPadStartPressed(1) && !coopP2Active) {\n      spawnOopClassInstance(0x3E, player_world_x, player_world_y);\n      coopP2Active = true;\n    }\n    if (isPadStartPressed(2) && !coopP3Active) {\n      spawnOopClassInstance(0x3E, player_world_x, player_world_y);\n      coopP3Active = true;\n    }\n    yieldFrame();\n  }\n}"
+reads = ["campaign_stage_id", "player_world_x", "player_world_y"]
+writes = ["campaign_stage_id", "run_damage_taken"]
+evidence = ["script-8287ea"]
+
+[[routines]]
+address = "rom:80872a"
+name = "get_collision_tile"
+role = "collision"
+category = "Level & Collision"
+signature = "public int getCollisionTile(int worldX, int worldY)"
+status = "confirmed"
+confidence = 1.00
+summary = "Queries 256x256 tile (2048x2048 px) chunked collision map via $7E:200A strip pointers into Bank $7F ($7F:0000,X)."
+human_description = "Fast O(1) chunked tile collision lookup ($80:872A) for `Class 0x13` (`'LV'` headers at `$8F:E730`). Converts `(worldX, worldY)` in `0..2047` pixels into tile coordinates `(tx = worldX >> 3, ty = worldY >> 3)`, computes the 16-tile strip index `((ty << 4) | (tx >> 4)) << 1` into `level_chunk_ptr_table` (`$7E:200A`), adds `(tx & 0x0F)` to the deduplicated strip base, and reads the tile type (`0..8`) from WRAM Bank `$7F` (`$7F:0000,X`)."
+java_code = "public int getCollisionTile(int worldX, int worldY) {\n  if (worldX < 0 || worldX >= 2048 || worldY < 0 || worldY >= 2048) return 1; // Solid out-of-bounds\n  int tx = worldX >> 3;\n  int ty = worldY >> 3;\n  int stripIdx = (ty << 4) | (tx >> 4); // 4,096 strips of 16 horizontal tiles\n  int bank7fOffset = level_chunk_ptr_table[stripIdx] + (tx & 0x0F);\n  return wramBank7F[bank7fOffset] & 0xFF;\n}"
+reads = ["level_chunk_ptr_table"]
+evidence = ["col-80872a"]
+
+[[routines]]
+address = "rom:8188ad"
+name = "clear_collision_rect_in_ram"
+role = "collision"
+category = "Level & Collision"
+signature = "public void clearCollisionRectInRam(int tileX, int tileY, int widthTiles, int heightTiles)"
+status = "confirmed"
+confidence = 1.00
+summary = "Dynamically mutates Bank $7F collision strips when Breakable Security Blast Doors (Class 0x29) are smashed open."
+human_description = "Called when a 32-HP Security Blast Door (`Class 0x29`, `cfg=0x00A6`) is destroyed ($81:88AD). Clones/updates the affected horizontal strip in Bank `$7F` and zeroes the solid collision tiles (`Tile Type 1 -> 0`) so The Boss can walk through the breached doorway."
+java_code = "public void clearCollisionRectInRam(int tileX, int tileY, int w, int h) {\n  for (int dy = 0; dy < h; dy++) {\n    for (int dx = 0; dx < w; dx++) {\n      setCollisionTileMutable(tileX + dx, tileY + dy, 0);\n    }\n  }\n}"
+reads = ["level_chunk_ptr_table"]
+writes = ["level_chunk_ptr_table"]
+evidence = ["col-8188ad"]
+
+[[routines]]
+address = "rom:80b5d4"
+name = "player_the_boss_play"
+role = "player_update"
+category = "Player Combat & Moveset"
+signature = "public void playerTheBossPlay()"
+status = "confirmed"
+confidence = 1.00
+summary = "Class 0x26 play() update ($80:B5D4): ticks Heart Rate decay, manages Berserk Mode (0x01FF -> 0x0132 hysteresis), parses input, and runs physics/combat FSM."
+human_description = "Per-frame `play()` method for The Boss (`Class 0x26`, `$80:B5D4`, initialized at `$80:B557`). Polls joypad input via `parse_player_combat_inputs` ($80:E119), decays `player_heart_rate` (`DP+$97`), triggers Heart Attack death (`state 0x0A`) if `player_heart_rate == 0`, activates `player_berserk_mode` (`DP+$9D`) at `heart_rate >= 0x01FF` (`walk_speed = 0x02CC`, `attack_damage = 4`, spawning head-steam particles until `heart_rate < 0x0132`), executes the 20-state action & physics machine (`JSL $818031`), ticks `player_invuln_timer` (`DP+$95`), and queues OAM sprites."
+java_code = "public void playerTheBossPlay() {\n  parsePlayerCombatInputs(); // $80:E119\n\n  // Heart Rate decay & Berserk hysteresis\n  if ((nmi_frame_counter & 7) == 0 && player_heart_rate > 0) {\n    player_heart_rate--;\n  }\n  if (player_heart_rate == 0 && player_action_state != 0x0A) {\n    player_action_state = 0x0A; // Fatal Heart Attack!\n  } else if (player_heart_rate >= 0x01FF) {\n    player_berserk_mode = 1;\n  } else if (player_berserk_mode != 0 && player_heart_rate < 0x0132) {\n    player_berserk_mode = 0;\n  }\n\n  player_walk_speed = (player_berserk_mode != 0) ? 0x02CC : 0x0200;\n  player_attack_damage = (player_berserk_mode != 0) ? 4 : 2;\n\n  stepActorPhysicsAndStateFsm(); // JSL $818031\n  if (player_invuln_timer > 0) player_invuln_timer--;\n  renderActorMetasprite();\n}"
+reads = ["player_heart_rate", "player_berserk_mode", "player_action_state", "player_invuln_timer", "nmi_frame_counter"]
+writes = ["player_heart_rate", "player_berserk_mode", "player_walk_speed", "player_attack_damage", "player_action_state", "player_invuln_timer"]
+evidence = ["player-80b5d4"]
+
+[[routines]]
+address = "rom:80e119"
+name = "parse_player_combat_inputs"
+role = "input_parser"
+category = "Player Combat & Moveset"
+signature = "public void parsePlayerCombatInputs()"
+status = "confirmed"
+confidence = 1.00
+summary = "Decodes D-Pad double-tap Slide Tackle, Up+A Shoryuken Uppercut, A 3-hit Jab Combo, B Jump / Down+B Platform Drop, Y Grab/Throw, and Up Door entry."
+human_description = "Reads controller state into `player_buttons_held` (`DP+$78`) and `player_buttons_pressed` (`DP+$7A`) ($80:E119). Detects double-tap `Left, Left` or `Right, Right` within a short tap window to trigger `State 0x06` (Slide Tackle), `Up + A` (ground or mid-air) for `State 0x0D` (Rising Shoryuken Uppercut), `A` for `State 0x0B` (Jab Combo) or `State 0x0C` (Jump Kick), `Y` for `State 0x0F` / `0x11` (Grab Prop / Throw), `Down + B` to drop through `Tile Type 2` one-way platforms, and `Up` to enter overlapping `Class 0x22` doors ($80:E15C)."
+java_code = "public void parsePlayerCombatInputs() {\n  updateJoypadEdges();\n  if (pressed(BTN_A)) {\n    if (held(BTN_UP)) enterState(0x0D); // Rising Shoryuken Uppercut (ground or air!)\n    else if (player_vertical_state != 0) enterState(0x0C); // Jump Kick\n    else enterState(0x0B); // Standing Jab / 3-Hit Finisher\n  } else if (pressed(BTN_Y)) {\n    enterState(carryingProp ? 0x11 : 0x0F); // Throw or Pickup Prop\n  } else if (doubleTappedLeftOrRight()) {\n    enterState(0x06); // Lunging Slide Tackle\n  } else if (pressed(BTN_B)) {\n    if (held(BTN_DOWN)) tryDropThroughOneWayPlatform();\n    else tryJumpOrWallKick();\n  } else if (pressed(BTN_UP) && player_vertical_state == 0) {\n    tryEnterTeleporterDoor();\n  }\n}"
+reads = ["player_buttons_held", "player_buttons_pressed", "player_vertical_state", "player_action_state"]
+writes = ["player_action_state"]
+evidence = ["input-80e119"]
+
+[[routines]]
+address = "rom:818031"
+name = "step_actor_physics_and_state_fsm"
+role = "physics_fsm"
+category = "Player Physics"
+signature = "public void stepActorPhysicsAndStateFsm()"
+status = "confirmed"
+confidence = 1.00
+summary = "Bank $81 core physics & 20-state action dispatcher ($81:8031): integrates 16.8 fixed-point pos/vel, resolves tile & spike collisions, and runs $81:8A97 state handlers."
+human_description = "Shared heavy-lifting actor physics and combat state machine in Bank `$81` ($81:8031). Dispatches `player_vertical_state` via 6-entry table `$81:86B4` and `player_action_state` via 20-entry table `$81:8A97`. Integrates `player_accel_x` and `player_gravity` into `player_vx` / `player_vy` (clamped to `[-0x03FF, +0x03FF]`), advances 24-bit 16.8 fixed-point `pos_x` / `pos_y`, resolves floor/ceiling/wall/one-way platform collisions via `get_collision_tile` ($80:872A), and checks `Tile Type 5` spikes (`-50` Heart Rate penalty at `$81:8724`)."
+java_code = "public void stepActorPhysicsAndStateFsm() {\n  dispatchVerticalStateTable(player_vertical_state); // $81:86B4\n  dispatchActionStateTable(player_action_state);     // $81:8A97\n\n  player_vx = clamp(player_vx + player_accel_x, -0x03FF, 0x03FF);\n  player_vy = clamp(player_vy + player_gravity, -0x03FF, 0x03FF);\n\n  integrateFixedPoint16_8();\n  resolveWorldTileCollisions();\n}"
+reads = ["player_action_state", "player_vertical_state", "player_accel_x", "player_gravity", "player_vx", "player_vy", "player_world_x", "player_world_y"]
+writes = ["player_vx", "player_vy", "player_world_x", "player_world_y", "player_vertical_state", "player_action_state"]
+evidence = ["phys-818031"]
+
+[[routines]]
+address = "rom:818bf9"
+name = "handle_wall_jump_kick_state"
+role = "player_movement"
+category = "Player Combat & Moveset"
+signature = "public void handleWallJumpKickState()"
+status = "confirmed"
+confidence = 1.00
+summary = "Ninja Gaiden wall-cling & wall-kick handler ($81:8BF9, State 0x04) on Tile Types 7 (left wall) and 8 (right wall)."
+human_description = "Implements the *Ninja Gaiden*-homage wall-jump mechanic (`State 0x04`, `$81:8BF9`). When airborne against a `Tile Type 7` or `Tile Type 8` elevator/shaft wall and pressing `B`, flips `player_facing_left`, applies an upward `player_vy` impulse and outward horizontal kick velocity away from the wall, allowing The Boss to scale vertical elevator shafts."
+java_code = "public void handleWallJumpKickState() {\n  player_facing_left ^= 1;\n  player_vy = -0x0360;\n  player_vx = (player_facing_left != 0) ? -0x0240 : 0x0240;\n  player_action_state = 0x01; // Transition to rising jump arc\n}"
+reads = ["player_facing_left", "player_world_x", "player_world_y"]
+writes = ["player_facing_left", "player_vx", "player_vy", "player_action_state"]
+evidence = ["move-818bf9"]
+
+[[routines]]
+address = "rom:818c55"
+name = "handle_shoryuken_uppercut_state"
+role = "player_combat"
+category = "Player Combat & Moveset"
+signature = "public void handleShoryukenUppercutState()"
+status = "confirmed"
+confidence = 1.00
+summary = "Rising Shoryuken Uppercut handler ($81:8C55, State 0x0D): grants upward air-boost impulse and spawns high-priority uppercut hitbox."
+human_description = "Executes `Up + A` Rising Uppercut (`State 0x0D`, `$81:8C55`). Applies an immediate upward velocity boost (`player_vy < 0`) whether triggered on the ground or mid-air (doubling as a vertical recovery boost to reach high girders!) and activates an overhead melee hitbox dealing `player_attack_damage`."
+java_code = "public void handleShoryukenUppercutState() {\n  if (stateFrame == 0) {\n    player_vy = -0x0340;\n    player_vertical_state = 1; // Airborne\n    spawnMeleeHitbox(0, -24, player_attack_damage + 1);\n  }\n}"
+reads = ["player_attack_damage"]
+writes = ["player_vy", "player_vertical_state"]
+evidence = ["move-818c55"]
+
+[[routines]]
+address = "rom:80a7f2"
+name = "final_boss_mecha_play"
+role = "boss_ai"
+category = "Enemy & Boss AI"
+signature = "public void finalBossMechaPlay()"
+status = "confirmed"
+confidence = 1.00
+summary = "Class 0x3B Final Boss AI ($80:A7F2): multi-phase Disk-kun / Mecha boss encounter at the climax of Super Boss Gaiden."
+human_description = "Per-frame update (`play`) for `Class 0x3B` (`$80:A7F2`), spawned after the comical Disk-kun encounter (`\"Oh look, that's Disk-kun, how cute!\"`) in the underground reactor arena."
+java_code = "public void finalBossMechaPlay() {\n  stepBossPhasePattern();\n  checkBossHitboxAgainstPlayers();\n  renderBossSprites();\n}"
+reads = ["player_world_x", "player_world_y"]
+writes = ["screen_shake_timer"]
+evidence = ["boss-80a7f2"]
+
+[[routines]]
+address = "rom:80ce4f"
+name = "spc_audio_stream_tick"
+role = "audio_driver"
+category = "Audio & SPC700"
+signature = "public void spcAudioStreamTick()"
+status = "confirmed"
+confidence = 1.00
+summary = "Per-frame SPC700 audio command & SFX queue dispatcher ($80:CE4F) using magic handshake byte 0xFA on $2140..$2143."
+human_description = "Services queued BGM track switches and combat sound effects ($80:CE4F). Handshakes with the custom SPC700 sound driver across APU ports `$2140..$2143` using command framing byte `0xFA` ($80:CE91)."
+java_code = "public void spcAudioStreamTick() {\n  if (!audioQueue.isEmpty() && apuReady()) {\n    sendSpcCommand0xFA(audioQueue.poll());\n  }\n}"
+evidence = ["spc-80ce4f"]
+

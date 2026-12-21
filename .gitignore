@@ -1,0 +1,32 @@
+# Build outputs & compiled artifacts
+/build/
+**/build/
+**/classes/
+*.class
+*.jar
+.gradle/
+
+# SNES ROM images, SRAM saves & SPC audio dumps
+*.sfc
+*.smc
+*.srm
+*.spc
+*.fig
+*.swc
+
+# Binary save states, Code/Data logs & generated dumps/logs
+*.state
+**/cdl.bin
+**/asset_catalog.json
+changes.jsonl
+experiments.jsonl
+
+# Active untracked per-game workspace & plugin runtime state
+kb/tokimeki/
+**/plugins/*/data/
+
+# OS, editor swap/backup & JVM crash noise
+.DS_Store
+.*.sw?
+*~
+hs_err_pid*.log

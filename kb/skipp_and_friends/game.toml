@@ -1,0 +1,8 @@
+schema_version = 1
+
+[rom]
+slug = "skipp_and_friends"
+title = "SKIPP AND FRIENDS"
+sha256 = "f38d59703ab2a4ac32534a1579443ec75c18a4be23ac1331e8c3f30504b3153f"
+crc32 = "c879fbc0"
+mapper = "HiROM"

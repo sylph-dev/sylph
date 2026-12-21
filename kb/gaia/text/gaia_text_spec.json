@@ -1,0 +1,1169 @@
+{
+  "text_engine": {
+    "summary": "Illusion of Gaia (USA) uses TWO primary fixed-width 2bpp BG3 tilemap text engines (plus a lightweight dedicated credits renderer), NOT a proportional VWF font. Both fonts live inside a single Quintet LZSS-compressed 8192B (512-tile) 2bpp BG3 tileset decompressed to VRAM $6000 (BG34NBA=$06, tilemap at VRAM $7800 / WRAM staging buffer $7F:0200). There is NO VWF width table because every dialogue glyph is fixed 8x16 pixels (2 tiles vertically, bottom tile = top tile + $10, VRAM base tile $100) and every menu/HUD glyph is fixed 8x8 pixels (VRAM base tile $000).",
+    "routines": {
+      "dialogue_renderer_main": "rom:C3:E255",
+      "dialogue_ctrl_jump_table": "rom:C3:E2C3",
+      "dialogue_bcd_digit_table": "rom:C3:E42F",
+      "dialogue_window_draw": "rom:C3:E43F",
+      "dialogue_window_close": "rom:C3:E579",
+      "dialogue_window_scroll": "rom:C3:E7D6",
+      "dialogue_typewriter_delay": "rom:C3:E7B2",
+      "dialogue_choice_cursor": "rom:C3:E849",
+      "menu_renderer_main": "rom:C3:EA62",
+      "menu_ctrl_jump_table": "rom:C3:EA8C",
+      "credits_renderer_main": "rom:C9:EC20",
+      "credits_ctrl_jump_table": "rom:C9:EC74",
+      "location_banner_renderer": "rom:C2:A11B",
+      "location_banner_length_calc": "rom:C2:A172",
+      "bank_c1_dialogue_wrapper": "rom:C2:F048",
+      "room_entity_and_banner_loader": "rom:C3:CEA1",
+      "quintet_lzss_decompressor": "rom:C2:8270",
+      "room_asset_loader": "rom:C2:83BB",
+      "cop_dispatcher": "rom:C0:846D",
+      "cop_jump_table": "rom:C0:8485",
+      "cop_6b_dialogue_no_wait": "rom:C0:A958",
+      "cop_bd_menu_text_24bit": "rom:C0:A867",
+      "cop_be_dialogue_choice": "rom:C0:A894",
+      "cop_bf_dialogue_standard": "rom:C0:A8FB",
+      "unused_qa_dialogue_tester": "rom:CB:E1D1"
+    },
+    "fonts": {
+      "vwf_width_table": null,
+      "vwf_note": "Fixed-width 8x16 (dialogue, 1 tile wide x 2 tiles tall, bottom=top+$10) and 8x8 (menu/HUD). No proportional width table exists.",
+      "main_bg3_tileset": {
+        "rom_start_offset": "0x1146A8",
+        "rom_end_offset": "0x1156FD",
+        "snes_address": "rom:$D1:46A8",
+        "compression": "Quintet LZSS (2-byte LE uncompressed size $2000, 256-byte ring buffer init 0x20 at write idx 0xEF, MSB-first 1-bit flag: 1=8-bit literal, 0=8-bit pos + 4-bit len-2)",
+        "compressed_bytes": 4182,
+        "uncompressed_bytes": 8192,
+        "vram_word_address": "$6000",
+        "tile_count": 512,
+        "layout": "Tiles $000..$0FF = 8x8 Menu/HUD ASCII-like font + UI borders/icons/HP orbs; Tiles $100..$1BF = 8x16 Dialogue font (rows $00/$20/$40/$60/$80/$A0 top halves, rows $10/$30/$50/$70/$90/$B0 bottom halves); Tiles $1C0..$1FF = extra big glyphs"
+      },
+      "ending_credits_bg3_tileset": {
+        "rom_start_offset": "0x1522BF",
+        "rom_end_offset": "0x152B2B",
+        "snes_address": "rom:$D5:22BF",
+        "compression": "Quintet LZSS (uncompressed size $2000)",
+        "compressed_bytes": 2157,
+        "uncompressed_bytes": 8192,
+        "vram_word_address": "$6000",
+        "loaded_in_room": "0xF7 (ending/credits)",
+        "layout": "Transparent-background version of 8x16 dialogue font at tiles $100..$1BF (tiles $000..$0FF and $1C0..$1FF blank)"
+      }
+    },
+    "dictionaries": {
+      "dialogue_dict0_presets": {
+        "control_code": "0xC2",
+        "ptr_table_offset": "0x01CA95",
+        "ptr_table_end_offset": "0x01CAC0",
+        "pool_start_offset": "0x01CAC1",
+        "pool_end_offset": "0x01CBA5",
+        "entry_count": 22,
+        "terminator": "0xCA",
+        "description": "Speaker palette/voice SFX presets (0x00..0x07, 0x12..0x15), window position/size presets (0x08..0x10), and World Map header 'Where do you go?' (0x11)"
+      },
+      "dialogue_dict1_words": {
+        "control_code": "0xD6",
+        "ptr_table_offset": "0x01EBA8",
+        "ptr_table_end_offset": "0x01EDA7",
+        "pool_start_offset": "0x01EDA8",
+        "pool_end_offset": "0x01F54C",
+        "entry_count": 256,
+        "terminator": "0xCA",
+        "description": "256 common English dialogue words and speaker prefixes (e.g. 0x00='Attack ', 0x07='Crystal ', 0x25='Kara: ', 0xFF=\"you're \")"
+      },
+      "dialogue_dict2_words": {
+        "control_code": "0xD7",
+        "ptr_table_offset": "0x01F54D",
+        "ptr_table_end_offset": "0x01F6DC",
+        "pool_start_offset": "0x01F6DD",
+        "pool_end_offset": "0x01FD23",
+        "entry_count": 200,
+        "terminator": "0xCA",
+        "description": "200 additional common English dialogue words (e.g. 0x00='1994 ', 0x12='Gaia, ', 0x25='Power ', 0xC7='you. ')"
+      },
+      "menu_dict_words": {
+        "control_code": "0x10",
+        "ptr_table_offset": "0x01EB0F",
+        "ptr_table_end_offset": "0x01EB2C",
+        "pool_start_offset": "0x01EB2D",
+        "pool_end_offset": "0x01EBA7",
+        "entry_count": 15,
+        "terminator": "0x00",
+        "description": "15 common menu words for 8x8 menu engine ('Crystal ', 'Diamond ', 'Dark ', 'Hieroglyph ', 'Inca ', 'Mystery ', 'Prison ', 'Plate ', 'Psycho ', 'Restores ', 'Rearrange ', 'Select ', 'Statue ', 'Uses ', 'from ')"
+      }
+    },
+    "dialogue_char_map": {
+      "0x00": "[Quintet:0]",
+      "0x01": "[Quintet:1]",
+      "0x02": "[Quintet:2]",
+      "0x03": "[Quintet:3]",
+      "0x04": "[Quintet:4]",
+      "0x05": "[Quintet:5]",
+      "0x06": "[ENIX:0]",
+      "0x07": "[ENIX:1]",
+      "0x08": "[ENIX:2]",
+      "0x09": "[ENIX:3]",
+      "0x0A": "[ENIX:4]",
+      "0x0B": "[©:L]",
+      "0x0C": "[©:R]",
+      "0x0D": "?",
+      "0x0E": "'",
+      "0x0F": "▼",
+      "0x20": "0",
+      "0x21": "1",
+      "0x22": "2",
+      "0x23": "3",
+      "0x24": "4",
+      "0x25": "5",
+      "0x26": "6",
+      "0x27": "7",
+      "0x28": "8",
+      "0x29": "9",
+      "0x2A": ".",
+      "0x2B": ",",
+      "0x2C": "▶",
+      "0x2D": "\"",
+      "0x2E": "\"",
+      "0x2F": ":",
+      "0x40": "A",
+      "0x41": "B",
+      "0x42": "C",
+      "0x43": "D",
+      "0x44": "E",
+      "0x45": "F",
+      "0x46": "G",
+      "0x47": "H",
+      "0x48": "I",
+      "0x49": "J",
+      "0x4A": "K",
+      "0x4B": "L",
+      "0x4C": "M",
+      "0x4D": "N",
+      "0x4E": "O",
+      "0x4F": "!",
+      "0x60": "P",
+      "0x61": "Q",
+      "0x62": "R",
+      "0x63": "S",
+      "0x64": "T",
+      "0x65": "U",
+      "0x66": "V",
+      "0x67": "W",
+      "0x68": "X",
+      "0x69": "Y",
+      "0x6A": "Z",
+      "0x6B": "/",
+      "0x6C": "★",
+      "0x6D": "-",
+      "0x6E": "(",
+      "0x6F": ")",
+      "0x80": "a",
+      "0x81": "b",
+      "0x82": "c",
+      "0x83": "d",
+      "0x84": "e",
+      "0x85": "f",
+      "0x86": "g",
+      "0x87": "h",
+      "0x88": "i",
+      "0x89": "j",
+      "0x8A": "k",
+      "0x8B": "l",
+      "0x8C": "m",
+      "0x8D": "n",
+      "0x8E": "o",
+      "0xA0": "p",
+      "0xA1": "q",
+      "0xA2": "r",
+      "0xA3": "s",
+      "0xA4": "t",
+      "0xA5": "u",
+      "0xA6": "v",
+      "0xA7": "w",
+      "0xA8": "x",
+      "0xA9": "y",
+      "0xAA": "z",
+      "0xAB": ",",
+      "0xAC": " "
+    },
+    "menu_char_map": {
+      "0x1D": "/",
+      "0x20": ".",
+      "0x21": "!",
+      "0x22": ",",
+      "0x24": "$",
+      "0x25": "%",
+      "0x26": "\"",
+      "0x27": "\"",
+      "0x28": "(",
+      "0x29": ")",
+      "0x2A": "*",
+      "0x2B": "▶",
+      "0x2C": "!",
+      "0x2D": "+",
+      "0x2E": "-",
+      "0x2F": "/",
+      "0x30": "0",
+      "0x31": "1",
+      "0x32": "2",
+      "0x33": "3",
+      "0x34": "4",
+      "0x35": "5",
+      "0x36": "6",
+      "0x37": "7",
+      "0x38": "8",
+      "0x39": "9",
+      "0x3A": ":",
+      "0x3B": ";",
+      "0x3C": "(",
+      "0x3D": "▼",
+      "0x3E": ")",
+      "0x3F": "?",
+      "0x40": " ",
+      "0x41": "A",
+      "0x42": "B",
+      "0x43": "C",
+      "0x44": "D",
+      "0x45": "E",
+      "0x46": "F",
+      "0x47": "G",
+      "0x48": "H",
+      "0x49": "I",
+      "0x4A": "J",
+      "0x4B": "K",
+      "0x4C": "L",
+      "0x4D": "M",
+      "0x4E": "N",
+      "0x4F": "O",
+      "0x50": "P",
+      "0x51": "Q",
+      "0x52": "R",
+      "0x53": "S",
+      "0x54": "T",
+      "0x55": "U",
+      "0x56": "V",
+      "0x57": "W",
+      "0x58": "X",
+      "0x59": "Y",
+      "0x5A": "Z",
+      "0x5B": "_",
+      "0x5C": "'",
+      "0x5D": "(",
+      "0x5E": ")",
+      "0x5F": "#",
+      "0x61": "a",
+      "0x62": "b",
+      "0x63": "c",
+      "0x64": "d",
+      "0x65": "e",
+      "0x66": "f",
+      "0x67": "g",
+      "0x68": "h",
+      "0x69": "i",
+      "0x6A": "j",
+      "0x6B": "k",
+      "0x6C": "l",
+      "0x6D": "m",
+      "0x6E": "n",
+      "0x6F": "o",
+      "0x70": "p",
+      "0x71": "q",
+      "0x72": "r",
+      "0x73": "s",
+      "0x74": "t",
+      "0x75": "u",
+      "0x76": "v",
+      "0x77": "w",
+      "0x78": "x",
+      "0x79": "y",
+      "0x7A": "z",
+      "0x90": " ",
+      "0x91": "▼",
+      "0x92": "B",
+      "0x93": "u",
+      "0x94": "t",
+      "0x95": "o",
+      "0x96": "n",
+      "0x97": "E",
+      "0x98": "e",
+      "0x99": "r",
+      "0x9A": "-",
+      "0x9B": "C",
+      "0x9C": "a",
+      "0x9D": "c",
+      "0x9E": "l",
+      "0xE6": "B",
+      "0xE7": "A"
+    },
+    "dialogue_control_codes": {
+      "0xC0": {
+        "name": "WAIT_KEY_CLOSE_END",
+        "arg_bytes": 0,
+        "handler": "rom:C3:E2F5",
+        "description": "Wait for button press, close dialogue window, restore text speed, end string"
+      },
+      "0xC1": {
+        "name": "SET_POS",
+        "arg_bytes": 2,
+        "handler": "rom:C3:E30F",
+        "description": "Set text cursor/window origin (x, y) in BG3 tile coordinates"
+      },
+      "0xC2": {
+        "name": "DICT_0",
+        "arg_bytes": 1,
+        "handler": "rom:C3:E335",
+        "description": "Recursively invoke DICT_0 preset macro ($C1:CA95[idx]) for speaker voice/color or window layout"
+      },
+      "0xC3": {
+        "name": "SET_COLOR",
+        "arg_bytes": 1,
+        "handler": "rom:C3:E35B",
+        "description": "Set BG3 tile palette attribute ($0986 = arg << 10)"
+      },
+      "0xC4": {
+        "name": "UNUSED_HANG",
+        "arg_bytes": 0,
+        "handler": "rom:C3:E36B",
+        "description": "Unused infinite loop (NOP; NOP; BRA $E36B)"
+      },
+      "0xC5": {
+        "name": "PRINT_TABLE_STR",
+        "arg_bytes": 4,
+        "handler": "rom:C3:E36F",
+        "description": "Print substring from same-bank pointer table: ptr16[WRAM[var16]]"
+      },
+      "0xC6": {
+        "name": "PRINT_BCD_NUM",
+        "arg_bytes": 4,
+        "handler": "rom:C3:E393",
+        "description": "Print BCD/hex number (digits16, wram_addr16) using digit tile table $C3:E42F"
+      },
+      "0xC7": {
+        "name": "OPEN_WINDOW",
+        "arg_bytes": 2,
+        "handler": "rom:C3:E43F",
+        "description": "Open dialogue box of width w (x2 tiles) and height h (x2 tile rows)"
+      },
+      "0xC8": {
+        "name": "CLOSE_WINDOW",
+        "arg_bytes": 0,
+        "handler": "rom:C3:E579",
+        "description": "Close dialogue box and restore default text box palette"
+      },
+      "0xC9": {
+        "name": "DELAY",
+        "arg_bytes": 1,
+        "handler": "rom:C3:E5EB",
+        "description": "Wait N frames"
+      },
+      "0xCA": {
+        "name": "END_RETURN",
+        "arg_bytes": 0,
+        "handler": "rom:C3:E307",
+        "description": "End string / return from recursive call without closing window"
+      },
+      "0xCB": {
+        "name": "NEWLINE",
+        "arg_bytes": 0,
+        "handler": "rom:C3:E5F8",
+        "description": "Advance to next 16px text line; scrolls window upward if on bottom line"
+      },
+      "0xCC": {
+        "name": "ADVANCE_X",
+        "arg_bytes": 1,
+        "handler": "rom:C3:E61E",
+        "description": "Advance cursor X horizontally by (arg >> 1) tiles"
+      },
+      "0xCD": {
+        "name": "CALL_SUBSTRING",
+        "arg_bytes": 3,
+        "handler": "rom:C3:E636",
+        "description": "Recursively render 24-bit far pointer dialogue string"
+      },
+      "0xCE": {
+        "name": "CLEAR_WINDOW",
+        "arg_bytes": 0,
+        "handler": "rom:C3:E656",
+        "description": "Clear dialogue window interior and reset cursor to top-left"
+      },
+      "0xCF": {
+        "name": "PAGE_BREAK",
+        "arg_bytes": 0,
+        "handler": "rom:C3:E6A4",
+        "description": "Blink continuation arrow ($2091), wait for A/B button, clear window"
+      },
+      "0xD0": {
+        "name": "WAIT_KEY",
+        "arg_bytes": 0,
+        "handler": "rom:C3:E6D2",
+        "description": "Wait for any face/d-pad button press"
+      },
+      "0xD1": {
+        "name": "JUMP_16",
+        "arg_bytes": 2,
+        "handler": "rom:C3:E6E7",
+        "description": "Unconditional jump to 16-bit string offset in current bank"
+      },
+      "0xD2": {
+        "name": "SET_VOICE_SFX",
+        "arg_bytes": 1,
+        "handler": "rom:C3:E6EC",
+        "description": "Set typewriter voice blip sound effect ID ($0996)"
+      },
+      "0xD3": {
+        "name": "OPEN_STD_WINDOW",
+        "arg_bytes": 0,
+        "handler": "rom:C3:E6F7",
+        "description": "Open standard bottom dialogue box at (3, 17), size 13x4"
+      },
+      "0xD4": {
+        "name": "SET_PALETTE_RGB",
+        "arg_bytes": 3,
+        "handler": "rom:C3:E721",
+        "description": "Write 15-bit BGR color rgb15 to CGRAM staging entry idx ($7F:0A00 + idx*2)"
+      },
+      "0xD5": {
+        "name": "SET_TEXT_SPEED",
+        "arg_bytes": 1,
+        "handler": "rom:C3:E736",
+        "description": "Set typewriter delay ($007E = arg + 2 frames per char)"
+      },
+      "0xD6": {
+        "name": "DICT_1",
+        "arg_bytes": 1,
+        "handler": "rom:C3:E743",
+        "description": "Expand word from DICT_1 ($C1:EBA8[idx], 256 entries)"
+      },
+      "0xD7": {
+        "name": "DICT_2",
+        "arg_bytes": 1,
+        "handler": "rom:C3:E769",
+        "description": "Expand word from DICT_2 ($C1:F54D[idx], 200 entries)"
+      },
+      "0xD8": {
+        "name": "RAW_TILES",
+        "arg_bytes": -1,
+        "handler": "rom:C3:E78F",
+        "description": "Null(0x00)-terminated raw 8x16 tile sequence drawn instantaneously without typewriter delay"
+      }
+    },
+    "menu_control_codes": {
+      "0x00": {
+        "name": "END",
+        "arg_bytes": 0,
+        "handler": "rom:C3:EC52",
+        "description": "Terminate menu string and return"
+      },
+      "0x01": {
+        "name": "SET_TILEMAP_OFFSET",
+        "arg_bytes": 2,
+        "handler": "rom:C3:ED00",
+        "description": "Set BG3 tilemap cursor offset ($09A0) directly (16-bit byte offset into $7F:0200)"
+      },
+      "0x02": {
+        "name": "CALL_SUBSTRING_24",
+        "arg_bytes": 3,
+        "handler": "rom:C3:ED0B",
+        "description": "Recursively render 24-bit pointer menu string"
+      },
+      "0x03": {
+        "name": "SET_ATTR_PAL",
+        "arg_bytes": 1,
+        "handler": "rom:C3:ED2B",
+        "description": "Set BG3 tile high-byte palette bits ($099F = ($099F & $E3) | arg)"
+      },
+      "0x04": {
+        "name": "PRINT_TABLE_STR_24",
+        "arg_bytes": 5,
+        "handler": "rom:C3:ED3C",
+        "description": "Render menu string from far table: addr24[WRAM[var16]]"
+      },
+      "0x05": {
+        "name": "PRINT_BCD",
+        "arg_bytes": 3,
+        "handler": "rom:C3:ED6F",
+        "description": "Render N-digit BCD integer from WRAM addr16"
+      },
+      "0x06": {
+        "name": "DRAW_BOX",
+        "arg_bytes": 4,
+        "handler": "rom:C3:EDE3",
+        "description": "Draw bordered menu box (w, h, tilemap_pos16) using border tiles $10-$12"
+      },
+      "0x07": {
+        "name": "CLEAR_BOX",
+        "arg_bytes": 2,
+        "handler": "rom:C3:EEA5",
+        "description": "Erase menu box starting at tilemap_pos16"
+      },
+      "0x08": {
+        "name": "REPEAT_TILE",
+        "arg_bytes": 3,
+        "handler": "rom:C3:EEF5",
+        "description": "Repeat single tile N times (tile, count_wram_addr16)"
+      },
+      "0x09": {
+        "name": "DRAW_BIG_GLYPHS",
+        "arg_bytes": -1,
+        "handler": "rom:C3:EF3E",
+        "description": "High-bit-terminated sequence drawing 8x16 glyphs from VRAM $1E0..$1FF"
+      },
+      "0x0A": {
+        "name": "DRAW_PLAYER_HP",
+        "arg_bytes": 0,
+        "handler": "rom:C3:EB1B",
+        "description": "Render player HP jewel bar ($0ACA/$0ACE) using orb tiles $06/$07/$FF"
+      },
+      "0x0B": {
+        "name": "DRAW_ENEMY_HP",
+        "arg_bytes": 0,
+        "handler": "rom:C3:EBFC",
+        "description": "Render boss/enemy HP bar ($09E4/$09E6)"
+      },
+      "0x0C": {
+        "name": "RAW_TILES_FF",
+        "arg_bytes": -1,
+        "handler": "rom:C3:EF1F",
+        "description": "$FF-terminated raw 8x8 tile sequence (used for 'PLAYER' $01..$05 and 'ENEMY' $08..$0C)"
+      },
+      "0x0D": {
+        "name": "NEWLINE_2ROW",
+        "arg_bytes": 0,
+        "handler": "rom:C3:EC57",
+        "description": "Advance cursor by +$80 bytes (2 tile rows = 16px)"
+      },
+      "0x0E": {
+        "name": "PRINT_DEC_16",
+        "arg_bytes": 2,
+        "handler": "rom:C3:EC64",
+        "description": "Render 16-bit binary value at WRAM addr16 in decimal"
+      },
+      "0x0F": {
+        "name": "CLEAR_RECT",
+        "arg_bytes": 2,
+        "handler": "rom:C3:EAE2",
+        "description": "Clear (w+1) x (h+1) tile rectangle at current cursor"
+      },
+      "0x10": {
+        "name": "MENU_DICT",
+        "arg_bytes": 1,
+        "handler": "rom:C3:EABD",
+        "description": "Expand word from MENU_DICT ($C1:EB0F[idx], 15 entries)"
+      },
+      "0x11": {
+        "name": "NEWLINE_1ROW",
+        "arg_bytes": 0,
+        "handler": "rom:C3:EAB0",
+        "description": "Advance cursor by +$40 bytes (1 tile row = 8px)"
+      }
+    },
+    "credits_control_codes": {
+      "0xC0": {
+        "name": "END",
+        "arg_bytes": 0,
+        "handler": "rom:C9:EC70"
+      },
+      "0xC1": {
+        "name": "SET_TILEMAP_OFFSET_16",
+        "arg_bytes": 2,
+        "handler": "rom:C9:EC94"
+      },
+      "0xC3": {
+        "name": "SET_ATTR_PAL",
+        "arg_bytes": 1,
+        "handler": "rom:C9:ECA0"
+      },
+      "0xCB": {
+        "name": "NEWLINE_16PX",
+        "arg_bytes": 0,
+        "handler": "rom:C9:ECB1"
+      }
+    }
+  },
+  "script_schema": {
+    "sylph_text_schema_compatible": {
+      "string_pool_offset": "0x01FDA4",
+      "string_offset_table": "0x01FD24",
+      "offset_entry_bytes": 2,
+      "string_count": 64,
+      "dict_pool_offset": "0x01EDA8",
+      "dict_offset_table": "0x01EBA8",
+      "dict_offset_bytes": 2,
+      "dict_entry_count": 256,
+      "dte_prefix_min": 214,
+      "dte_prefix_max": 215,
+      "char_map": {
+        "0x0D": "?",
+        "0x0E": "'",
+        "0x0F": "▼",
+        "0x20": "0",
+        "0x21": "1",
+        "0x22": "2",
+        "0x23": "3",
+        "0x24": "4",
+        "0x25": "5",
+        "0x26": "6",
+        "0x27": "7",
+        "0x28": "8",
+        "0x29": "9",
+        "0x2A": ".",
+        "0x2B": ",",
+        "0x2C": "▶",
+        "0x2D": "\"",
+        "0x2E": "\"",
+        "0x2F": ":",
+        "0x40": "A",
+        "0x41": "B",
+        "0x42": "C",
+        "0x43": "D",
+        "0x44": "E",
+        "0x45": "F",
+        "0x46": "G",
+        "0x47": "H",
+        "0x48": "I",
+        "0x49": "J",
+        "0x4A": "K",
+        "0x4B": "L",
+        "0x4C": "M",
+        "0x4D": "N",
+        "0x4E": "O",
+        "0x4F": "!",
+        "0x60": "P",
+        "0x61": "Q",
+        "0x62": "R",
+        "0x63": "S",
+        "0x64": "T",
+        "0x65": "U",
+        "0x66": "V",
+        "0x67": "W",
+        "0x68": "X",
+        "0x69": "Y",
+        "0x6A": "Z",
+        "0x6B": "/",
+        "0x6C": "★",
+        "0x6D": "-",
+        "0x6E": "(",
+        "0x6F": ")",
+        "0x80": "a",
+        "0x81": "b",
+        "0x82": "c",
+        "0x83": "d",
+        "0x84": "e",
+        "0x85": "f",
+        "0x86": "g",
+        "0x87": "h",
+        "0x88": "i",
+        "0x89": "j",
+        "0x8A": "k",
+        "0x8B": "l",
+        "0x8C": "m",
+        "0x8D": "n",
+        "0x8E": "o",
+        "0xA0": "p",
+        "0xA1": "q",
+        "0xA2": "r",
+        "0xA3": "s",
+        "0xA4": "t",
+        "0xA5": "u",
+        "0xA6": "v",
+        "0xA7": "w",
+        "0xA8": "x",
+        "0xA9": "y",
+        "0xAA": "z",
+        "0xAB": ",",
+        "0xAC": " "
+      },
+      "end_byte": 202
+    },
+    "quintet_architecture_notes": [
+      "Illusion of Gaia does NOT store all dialogue in a single pointer-indexed global string pool. Instead, ~1,300+ dialogue strings are embedded directly inside COP scene banks ($C0, $C3..$CB) and invoked inline via COP #$BF <ptr16> (standard dialogue) or COP #$6B <ptr16> (no-wait dialogue), where <ptr16> is an address in the same bank ($8000..$FFFF).",
+      "Dialogue strings terminate with EITHER 0xC0 (wait key + close box + end) OR 0xCA (return without closing box; also used by dictionary entries, location banners, and chest pickup entries).",
+      "Dictionary expansion uses 2-byte escape sequences rather than 12-bit DTE: 0xC2 <idx> -> DICT_0 at $C1:CA95 (22 presets), 0xD6 <idx> -> DICT_1 at $C1:EBA8 (256 words), 0xD7 <idx> -> DICT_2 at $C1:F54D (200 words). Because Sylph's ScriptTextEngine assumes a single contiguous dict_offset_table, DICT_1 ($D6, 256 entries at 0x01EBA8) is registered in the standard fields above and DICT_2 ($D7, 200 entries at 0x01F54D) + DICT_0 ($C2, 22 entries at 0x01CA95) are documented as additional dictionaries.",
+      "Secondary pointer-indexed dialogue pools: Chest Item Pickups (0x01FD24 / 64 entries), Trip Diary Location Names (0x0BF706 / 256 entries -> 23 unique strings at 0x0BF906..0x0BFA52), Room Entity/Location Banners (0x0C8000 / 256 entries -> 68 banners at 0x0C8200..0x0CE5E4), and Staff Credits (0x09ECBF..0x09F32F / 30 entries rendered by $C9:EC20).",
+      "A completely separate 8x8 Menu/HUD text engine ($C3:EA62) uses ASCII-like encoding (space=0x40/0x90, apostrophe=0x5C, period=0x20, end=0x00, newline=0x0D/0x11, 15-word menu dict 0x10 at $C1:EB0F) for items, descriptions, Dark Powers, hero names, HUD, pause menu, title copyright, and region warning in $C1:D9D8..$C1:EB0E."
+    ],
+    "additional_dictionaries": [
+      {
+        "escape_byte": "0xC2",
+        "ptr_table": "0x01CA95",
+        "pool": "0x01CAC1",
+        "count": 22,
+        "end_byte": 202
+      },
+      {
+        "escape_byte": "0xD7",
+        "ptr_table": "0x01F54D",
+        "pool": "0x01F6DD",
+        "count": 200,
+        "end_byte": 202
+      }
+    ],
+    "menu_text_schema": {
+      "renderer": "rom:C3:EA62",
+      "end_byte": 0,
+      "dict_escape_byte": "0x10",
+      "dict_ptr_table": "0x01EB0F",
+      "dict_pool": "0x01EB2D",
+      "dict_count": 15,
+      "char_map": {
+        "0x1D": "/",
+        "0x20": ".",
+        "0x21": "!",
+        "0x22": ",",
+        "0x24": "$",
+        "0x25": "%",
+        "0x26": "\"",
+        "0x27": "\"",
+        "0x28": "(",
+        "0x29": ")",
+        "0x2A": "*",
+        "0x2B": "▶",
+        "0x2C": "!",
+        "0x2D": "+",
+        "0x2E": "-",
+        "0x2F": "/",
+        "0x30": "0",
+        "0x31": "1",
+        "0x32": "2",
+        "0x33": "3",
+        "0x34": "4",
+        "0x35": "5",
+        "0x36": "6",
+        "0x37": "7",
+        "0x38": "8",
+        "0x39": "9",
+        "0x3A": ":",
+        "0x3B": ";",
+        "0x3C": "(",
+        "0x3D": "▼",
+        "0x3E": ")",
+        "0x3F": "?",
+        "0x40": " ",
+        "0x41": "A",
+        "0x42": "B",
+        "0x43": "C",
+        "0x44": "D",
+        "0x45": "E",
+        "0x46": "F",
+        "0x47": "G",
+        "0x48": "H",
+        "0x49": "I",
+        "0x4A": "J",
+        "0x4B": "K",
+        "0x4C": "L",
+        "0x4D": "M",
+        "0x4E": "N",
+        "0x4F": "O",
+        "0x50": "P",
+        "0x51": "Q",
+        "0x52": "R",
+        "0x53": "S",
+        "0x54": "T",
+        "0x55": "U",
+        "0x56": "V",
+        "0x57": "W",
+        "0x58": "X",
+        "0x59": "Y",
+        "0x5A": "Z",
+        "0x5B": "_",
+        "0x5C": "'",
+        "0x5D": "(",
+        "0x5E": ")",
+        "0x5F": "#",
+        "0x61": "a",
+        "0x62": "b",
+        "0x63": "c",
+        "0x64": "d",
+        "0x65": "e",
+        "0x66": "f",
+        "0x67": "g",
+        "0x68": "h",
+        "0x69": "i",
+        "0x6A": "j",
+        "0x6B": "k",
+        "0x6C": "l",
+        "0x6D": "m",
+        "0x6E": "n",
+        "0x6F": "o",
+        "0x70": "p",
+        "0x71": "q",
+        "0x72": "r",
+        "0x73": "s",
+        "0x74": "t",
+        "0x75": "u",
+        "0x76": "v",
+        "0x77": "w",
+        "0x78": "x",
+        "0x79": "y",
+        "0x7A": "z",
+        "0x90": " ",
+        "0x91": "▼",
+        "0x92": "B",
+        "0x93": "u",
+        "0x94": "t",
+        "0x95": "o",
+        "0x96": "n",
+        "0x97": "E",
+        "0x98": "e",
+        "0x99": "r",
+        "0x9A": "-",
+        "0x9B": "C",
+        "0x9C": "a",
+        "0x9D": "c",
+        "0x9E": "l",
+        "0xE6": "B",
+        "0xE7": "A"
+      }
+    }
+  },
+  "summary_stats": {
+    "total_regions": 61,
+    "total_dialogue_strings_mapped": 1738,
+    "total_font_tiles": 1024,
+    "total_dictionary_entries": 493,
+    "decoded_sample_count": 42
+  },
+  "decoded_samples": [
+    {
+      "id": "menu_warning",
+      "rom_offset": "0x01D9D8",
+      "end_offset": "0x01DA46",
+      "snes_address": "rom:$C1:D9D8",
+      "engine": "menu",
+      "context": "Region lock warning screen"
+    },
+    {
+      "id": "title_push_start",
+      "rom_offset": "0x01DA47",
+      "end_offset": "0x01DA5D",
+      "snes_address": "rom:$C1:DA47",
+      "engine": "menu",
+      "context": "Title screen prompt"
+    },
+    {
+      "id": "title_copyright",
+      "rom_offset": "0x01DA5E",
+      "end_offset": "0x01DABE",
+      "snes_address": "rom:$C1:DA5E",
+      "engine": "menu",
+      "context": "Title screen copyright"
+    },
+    {
+      "id": "item_red_jewel",
+      "rom_offset": "0x01DE9F",
+      "end_offset": "0x01DEA9",
+      "snes_address": "rom:$C1:DE9F",
+      "engine": "menu",
+      "context": "Item name #1: Red Jewel"
+    },
+    {
+      "id": "item_herb",
+      "rom_offset": "0x01DEC5",
+      "end_offset": "0x01DECD",
+      "snes_address": "rom:$C1:DEC5",
+      "engine": "menu",
+      "context": "Item name #6: Herb"
+    },
+    {
+      "id": "item_crystal_ring",
+      "rom_offset": "0x01E053",
+      "end_offset": "0x01E05F",
+      "snes_address": "rom:$C1:E053",
+      "engine": "menu",
+      "context": "Item name #37: Crystal Ring"
+    },
+    {
+      "id": "item_desc_red_jewel",
+      "rom_offset": "0x01E18C",
+      "end_offset": "0x01E1A5",
+      "snes_address": "rom:$C1:E18C",
+      "engine": "menu",
+      "context": "Item description: Red Jewel"
+    },
+    {
+      "id": "item_desc_herb",
+      "rom_offset": "0x01E21A",
+      "end_offset": "0x01E226",
+      "snes_address": "rom:$C1:E21A",
+      "engine": "menu",
+      "context": "Item description: Herb"
+    },
+    {
+      "id": "item_desc_fathers_journal",
+      "rom_offset": "0x01E590",
+      "end_offset": "0x01E5BB",
+      "snes_address": "rom:$C1:E590",
+      "engine": "menu",
+      "context": "Item description: Father's Journal"
+    },
+    {
+      "id": "dark_power_psycho_dash",
+      "rom_offset": "0x01E604",
+      "end_offset": "0x01E60A",
+      "snes_address": "rom:$C1:E604",
+      "engine": "menu",
+      "context": "Dark Power #1: Psycho Dash"
+    },
+    {
+      "id": "dark_power_dark_friar",
+      "rom_offset": "0x01E61F",
+      "end_offset": "0x01E626",
+      "snes_address": "rom:$C1:E61F",
+      "engine": "menu",
+      "context": "Dark Power #5: Dark Friar"
+    },
+    {
+      "id": "hero_will",
+      "rom_offset": "0x01E7D6",
+      "end_offset": "0x01E7DC",
+      "snes_address": "rom:$C1:E7D6",
+      "engine": "menu",
+      "context": "Hero form name #0: Will"
+    },
+    {
+      "id": "hero_freedan",
+      "rom_offset": "0x01E7DD",
+      "end_offset": "0x01E7E5",
+      "snes_address": "rom:$C1:E7DD",
+      "engine": "menu",
+      "context": "Hero form name #1: Freedan"
+    },
+    {
+      "id": "hero_shadow",
+      "rom_offset": "0x01E7E6",
+      "end_offset": "0x01E7ED",
+      "snes_address": "rom:$C1:E7E6",
+      "engine": "menu",
+      "context": "Hero form name #2: Shadow"
+    },
+    {
+      "id": "menu_options",
+      "rom_offset": "0x01E8E9",
+      "end_offset": "0x01E90A",
+      "snes_address": "rom:$C1:E8E9",
+      "engine": "menu",
+      "context": "Inventory pause menu options"
+    },
+    {
+      "id": "save_button_legend",
+      "rom_offset": "0x01EADC",
+      "end_offset": "0x01EB0E",
+      "snes_address": "rom:$C1:EADC",
+      "engine": "menu",
+      "context": "Save/Trip Diary button legend"
+    },
+    {
+      "id": "chest_red_jewel",
+      "rom_offset": "0x01FDA7",
+      "end_offset": "0x01FDBA",
+      "snes_address": "rom:$C1:FDA7",
+      "engine": "dlg",
+      "context": "Chest pickup: Red Jewel"
+    },
+    {
+      "id": "chest_inventory_full",
+      "rom_offset": "0x01FF02",
+      "end_offset": "0x01FF1E",
+      "snes_address": "rom:$C1:FF02",
+      "engine": "dlg",
+      "context": "Chest pickup: inventory full template"
+    },
+    {
+      "id": "stat_up_hp",
+      "rom_offset": "0x00E058",
+      "end_offset": "0x00E07A",
+      "snes_address": "rom:$C0:E058",
+      "engine": "dlg",
+      "context": "Stat increase: HP (Power)"
+    },
+    {
+      "id": "will_nightmare",
+      "rom_offset": "0x00D7C2",
+      "end_offset": "0x00D817",
+      "snes_address": "rom:$C0:D7C2",
+      "engine": "dlg",
+      "context": "Will's nightmare / Dark Space recovery"
+    },
+    {
+      "id": "use_red_jewel",
+      "rom_offset": "0x038517",
+      "end_offset": "0x038565",
+      "snes_address": "rom:$C3:8517",
+      "engine": "dlg",
+      "context": "Using Red Jewel (Jeweler Gem)"
+    },
+    {
+      "id": "world_map_edward",
+      "rom_offset": "0x03B463",
+      "end_offset": "0x03B47C",
+      "snes_address": "rom:$C3:B463",
+      "engine": "dlg",
+      "context": "World Map prompt: Edward's Castle"
+    },
+    {
+      "id": "opening_narration",
+      "rom_offset": "0x048AE9",
+      "end_offset": "0x048C00",
+      "snes_address": "rom:$C4:8AE9",
+      "engine": "dlg",
+      "context": "Opening narration: My name is Will..."
+    },
+    {
+      "id": "south_cape_teacher",
+      "rom_offset": "0x048C01",
+      "end_offset": "0x048C97",
+      "snes_address": "rom:$C4:8C01",
+      "engine": "dlg",
+      "context": "South Cape school: Teacher's lesson"
+    },
+    {
+      "id": "south_cape_lance",
+      "rom_offset": "0x048D3A",
+      "end_offset": "0x048D6D",
+      "snes_address": "rom:$C4:8D3A",
+      "engine": "dlg",
+      "context": "South Cape school: Lance"
+    },
+    {
+      "id": "edward_castle_will_edwina",
+      "rom_offset": "0x04C76A",
+      "end_offset": "0x04C7AD",
+      "snes_address": "rom:$C4:C76A",
+      "engine": "dlg",
+      "context": "Edward Castle: Will & Queen Edwina"
+    },
+    {
+      "id": "incan_gold_ship",
+      "rom_offset": "0x0581FF",
+      "end_offset": "0x05824E",
+      "snes_address": "rom:$C5:81FF",
+      "engine": "dlg",
+      "context": "Incan Gold Ship arrival"
+    },
+    {
+      "id": "neil_kara_mu",
+      "rom_offset": "0x06805C",
+      "end_offset": "0x068110",
+      "snes_address": "rom:$C6:805C",
+      "engine": "dlg",
+      "context": "Airplane cutscene: Neil & Kara"
+    },
+    {
+      "id": "watermia_arrival",
+      "rom_offset": "0x0780B6",
+      "end_offset": "0x078138",
+      "snes_address": "rom:$C7:80B6",
+      "engine": "dlg",
+      "context": "Watermia arrival narration"
+    },
+    {
+      "id": "jeweler_gem_solid_arm",
+      "rom_offset": "0x08FA31",
+      "end_offset": "0x08FBC7",
+      "snes_address": "rom:$C8:FA31",
+      "engine": "dlg",
+      "context": "Secret boss: Jeweler Gem / Solid Arm reveal"
+    },
+    {
+      "id": "babel_tower_arrival",
+      "rom_offset": "0x0984B1",
+      "end_offset": "0x098504",
+      "snes_address": "rom:$C9:84B1",
+      "engine": "dlg",
+      "context": "Tower of Babel arrival narration"
+    },
+    {
+      "id": "ending_epilogue_school",
+      "rom_offset": "0x09DD10",
+      "end_offset": "0x09DDA6",
+      "snes_address": "rom:$C9:DD10",
+      "engine": "dlg",
+      "context": "Ending epilogue: Class is over"
+    },
+    {
+      "id": "credits_title",
+      "rom_offset": "0x09ECBF",
+      "end_offset": "0x09ECE6",
+      "snes_address": "rom:$C9:ECBF",
+      "engine": "credits",
+      "context": "Staff credits header: The Illusion of GAIA"
+    },
+    {
+      "id": "credits_english_text",
+      "rom_offset": "0x09EEAA",
+      "end_offset": "0x09EEF6",
+      "snes_address": "rom:$C9:EEAA",
+      "engine": "credits",
+      "context": "Staff credits: English localization team"
+    },
+    {
+      "id": "credits_thank_you",
+      "rom_offset": "0x09F315",
+      "end_offset": "0x09F32F",
+      "snes_address": "rom:$C9:F315",
+      "engine": "credits",
+      "context": "Staff credits finale: Thank you for playing"
+    },
+    {
+      "id": "vampire_boss",
+      "rom_offset": "0x0AFB45",
+      "end_offset": "0x0AFC9F",
+      "snes_address": "rom:$CA:FB45",
+      "engine": "dlg",
+      "context": "Seaside Palace Vampire boss dialogue"
+    },
+    {
+      "id": "ending_comet_kara",
+      "rom_offset": "0x0BD558",
+      "end_offset": "0x0BD59F",
+      "snes_address": "rom:$CB:D558",
+      "engine": "dlg",
+      "context": "Ending cutscene: Kara & the comet"
+    },
+    {
+      "id": "debug_man_warp",
+      "rom_offset": "0x0BF010",
+      "end_offset": "0x0BF05B",
+      "snes_address": "rom:$CB:F010",
+      "engine": "dlg",
+      "context": "Unused developer Debug-man warp menu"
+    },
+    {
+      "id": "trip_diary_menu",
+      "rom_offset": "0x0BF3F4",
+      "end_offset": "0x0BF436",
+      "snes_address": "rom:$CB:F3F4",
+      "engine": "dlg",
+      "context": "Trip Diary / Save file select main menu"
+    },
+    {
+      "id": "banner_south_cape",
+      "rom_offset": "0x0C831E",
+      "end_offset": "0x0C8324",
+      "snes_address": "rom:$CC:831E",
+      "engine": "dlg",
+      "context": "Location banner: South Cape (Room 0x01)"
+    },
+    {
+      "id": "banner_angel_village",
+      "rom_offset": "0x0CAEA8",
+      "end_offset": "0x0CAEB5",
+      "snes_address": "rom:$CC:AEA8",
+      "engine": "dlg",
+      "context": "Location banner: Angel Village (Room 0x6B)"
+    },
+    {
+      "id": "banner_great_wall",
+      "rom_offset": "0x0CB836",
+      "end_offset": "0x0CB844",
+      "snes_address": "rom:$CC:B836",
+      "engine": "dlg",
+      "context": "Location banner: China's Great Wall (Room 0x82)"
+    }
+  ],
+  "decoded_samples_note": "Sample ROM offsets and contexts only (verbatim game dialogue omitted; decode locally from a user-supplied ROM)."
+}

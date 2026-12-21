@@ -1,0 +1,22 @@
+# Discovered State Enums
+
+[enums.player_action_state]
+type = "u8"
+values = { 0 = "ground_idle_walk", 1 = "rising_jump", 2 = "jump_apex", 3 = "falling_air", 4 = "wall_jump_kick", 5 = "climb_ladder", 6 = "dash_slide_tackle", 7 = "hitstun_knockback", 8 = "knockdown", 9 = "getup_recovery", 10 = "heart_attack_death", 11 = "jab_punch_combo", 12 = "jump_kick", 13 = "shoryuken_uppercut", 14 = "special_finisher", 15 = "grab_pickup_prop", 16 = "carry_idle_walk", 17 = "throw_object", 18 = "enter_door_teleporter", 19 = "cutscene_pose" }
+
+[enums.player_vertical_state]
+type = "u8"
+values = { 0 = "grounded", 1 = "airborne", 2 = "wall_sliding", 3 = "climbing", 4 = "platform_drop", 5 = "scripted_lock" }
+
+[enums.collision_tile_type]
+type = "u8"
+values = { 0 = "air", 1 = "solid_block", 2 = "one_way_platform", 3 = "climbable_ladder", 4 = "slope", 5 = "spikes_hazard", 7 = "wall_jump_left", 8 = "wall_jump_right" }
+
+[enums.oop_class_id]
+type = "u8"
+values = { 12 = "coroutine_script_runner", 19 = "level_map_collision_mgr", 34 = "door_teleporter_trigger", 38 = "player_the_boss", 39 = "cutscene_npc_actor", 40 = "throwable_prop_object", 41 = "breakable_blast_door", 42 = "sony_engineer_melee", 43 = "sony_engineer_ranged", 44 = "toro_inoue_mascot", 47 = "sackboy_mascot", 48 = "flying_trinitron_tv", 54 = "falling_elevator_bomb", 55 = "polygon_man_statue", 58 = "mid_boss", 59 = "final_boss_mecha", 61 = "fireball_airship", 62 = "coop_player_partner", 63 = "traffic_cone_monster" }
+
+[enums.facing_direction]
+type = "u8"
+values = { 0 = "facing_right", 1 = "facing_left" }
+

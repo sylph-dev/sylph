@@ -1,0 +1,4682 @@
+# Save State Tree & Metadata
+
+[[states]]
+slot = "00_title"
+parent_slot = ""
+title = "The 7th Saga Title Screen"
+description = ""
+tags = ""
+summary_stats = "Frame 995"
+frame = 995
+
+[[states]]
+slot = "_title_ready"
+parent_slot = "00_title"
+title = "_title_ready"
+description = ""
+tags = ""
+summary_stats = "Frame 1703"
+frame = 1703
+
+[[states]]
+slot = "01_file_select"
+parent_slot = "_title_ready"
+title = "File Select Menu (1/2/3 Free)"
+description = ""
+tags = ""
+summary_stats = "Frame 1832"
+frame = 1832
+
+[[states]]
+slot = "02_crystal_ball_select"
+parent_slot = "01_file_select"
+title = "Crystal Ball Apprentice Select"
+description = ""
+tags = ""
+summary_stats = "Frame 2018"
+frame = 2018
+
+[[states]]
+slot = "02_char_select"
+parent_slot = "01_file_select"
+title = "Choose Character Screen (7 Apprentices)"
+description = ""
+tags = ""
+summary_stats = "Frame 2125"
+frame = 2125
+
+[[states]]
+slot = "_m0"
+parent_slot = "02_char_select"
+title = "_m0"
+description = ""
+tags = ""
+summary_stats = "Frame 5727"
+frame = 5727
+
+[[states]]
+slot = "_m1"
+parent_slot = "_m0"
+title = "_m1"
+description = ""
+tags = ""
+summary_stats = "Frame 5759"
+frame = 5759
+
+[[states]]
+slot = "_m2"
+parent_slot = "_m1"
+title = "_m2"
+description = ""
+tags = ""
+summary_stats = "Frame 5791"
+frame = 5791
+
+[[states]]
+slot = "03_castle_lemele_throne"
+parent_slot = "_m0"
+title = "Castle Lemele Throne Room (Free Movement)"
+description = ""
+tags = ""
+summary_stats = "Frame 5811"
+frame = 5811
+
+[[states]]
+slot = "_m_down"
+parent_slot = "03_castle_lemele_throne"
+title = "_m_down"
+description = ""
+tags = ""
+summary_stats = "Frame 5787"
+frame = 5787
+
+[[states]]
+slot = "_m_right"
+parent_slot = "_m_down"
+title = "_m_right"
+description = ""
+tags = ""
+summary_stats = "Frame 5821"
+frame = 5821
+
+[[states]]
+slot = "_clean0"
+parent_slot = "03_castle_lemele_throne"
+title = "_clean0"
+description = ""
+tags = ""
+summary_stats = "Frame 5787"
+frame = 5787
+
+[[states]]
+slot = "04_town_of_lemele"
+parent_slot = "03_castle_lemele_throne"
+title = "Town of Lemele (Outside Castle Gate)"
+description = ""
+tags = ""
+summary_stats = "Frame 6388"
+frame = 6388
+
+[[states]]
+slot = "05_overworld_lemele"
+parent_slot = "04_town_of_lemele"
+title = "Ticondera Overworld Outside Lemele"
+description = ""
+tags = ""
+summary_stats = "Frame 8425"
+frame = 8425
+
+[[states]]
+slot = "_b0"
+parent_slot = "05_overworld_lemele"
+title = "_b0"
+description = ""
+tags = ""
+summary_stats = "Frame 9293"
+frame = 9293
+
+[[states]]
+slot = "_b1"
+parent_slot = "_b0"
+title = "_b1"
+description = ""
+tags = ""
+summary_stats = "Frame 9555"
+frame = 9555
+
+[[states]]
+slot = "06_town_of_rablesk"
+parent_slot = "05_overworld_lemele"
+title = "Town of Rablesk Arrival (236G, 3 Hermits Slain, Zero Deaths)"
+description = "Standing inside Town of Rablesk at full brightness with 236G"
+tags = "playthrough"
+summary_stats = "Frame 34870"
+frame = 34870
+
+[[states]]
+slot = "_bt"
+parent_slot = "05_overworld_lemele"
+title = "_bt"
+description = ""
+tags = ""
+summary_stats = "Frame 9085"
+frame = 9085
+
+[[states]]
+slot = "_bench"
+parent_slot = "_bt"
+title = "_bench"
+description = ""
+tags = ""
+summary_stats = "Frame 1677060"
+frame = 1677060
+
+[[states]]
+slot = "06b_rablesk_geared"
+parent_slot = "06_town_of_rablesk"
+title = "Rablesk Geared (Psyte Sword + Xtri Shield + Gain Quest)"
+description = "Geared up in Rablesk and talked to Gain"
+tags = "playthrough"
+summary_stats = "Frame 44653"
+frame = 44653
+
+[[states]]
+slot = "07_castle_of_aran"
+parent_slot = "06b_rablesk_geared"
+title = "Castle of Aran 1F Entrance"
+description = "Inside Castle of Aran 1F at (512, 960)"
+tags = "playthrough"
+summary_stats = "Frame 45751"
+frame = 45751
+
+[[states]]
+slot = "_sprint_chk"
+parent_slot = "07_castle_of_aran"
+title = "_sprint_chk"
+description = ""
+tags = ""
+summary_stats = "Frame 173548"
+frame = 173548
+
+[[states]]
+slot = "07b_romus_door"
+parent_slot = "_sprint_chk"
+title = "Castle of Aran 4F Before Romus"
+description = "Zero-battle climb to Romus at (3840, 320)"
+tags = "playthrough"
+summary_stats = "Frame 48650"
+frame = 48650
+
+[[states]]
+slot = "_juke_chk"
+parent_slot = "_sprint_chk"
+title = "_juke_chk"
+description = ""
+tags = ""
+summary_stats = "Frame 173548"
+frame = 173548
+
+[[states]]
+slot = "07e_whistle_obtained"
+parent_slot = "_sprint_chk"
+title = "Whistle Obtained in Rablesk"
+description = "Kamil Lv2 received Whistle (0x51) from SW couple"
+tags = "playthrough"
+summary_stats = "Frame 67575"
+frame = 67575
+
+[[states]]
+slot = "_pre_seed"
+parent_slot = "07e_whistle_obtained"
+title = "_pre_seed"
+description = ""
+tags = ""
+summary_stats = "Frame 69560"
+frame = 69560
+
+[[states]]
+slot = "07f_before_romus_cure"
+parent_slot = "_sprint_chk"
+title = "Before Curing Romus with Whistle"
+description = "Standing at Romus (20/20 HP, Lv 2) with Whistle (0x51)"
+tags = "playthrough"
+summary_stats = "Frame 74738"
+frame = 74738
+
+[[states]]
+slot = "_romus_item_menu"
+parent_slot = "07f_before_romus_cure"
+title = "_romus_item_menu"
+description = ""
+tags = ""
+summary_stats = "Frame 75430"
+frame = 75430
+
+[[states]]
+slot = "08_key_of_earth"
+parent_slot = "_romus_item_menu"
+title = "Key of Earth Acquired (Kamil Lv 4, 302G!)"
+description = "Cured Romus with Whistle, jumped to Lv 4 (30 HP / 12 MP), obtained Key of Earth (0x5A)"
+tags = "playthrough"
+summary_stats = "Frame 78892"
+frame = 78892
+
+[[states]]
+slot = "_rablesk_sell_menu"
+parent_slot = "_sprint_chk"
+title = "Rablesk Weapon Shop Sell Menu"
+description = "Ready to trade Psyte Sword for Anim Sword"
+tags = "playthrough"
+summary_stats = "Frame 83368"
+frame = 83368
+
+[[states]]
+slot = "_shop_chk"
+parent_slot = "_rablesk_sell_menu"
+title = "_shop_chk"
+description = ""
+tags = ""
+summary_stats = "Frame 83368"
+frame = 83368
+
+[[states]]
+slot = "_sell_list_chk"
+parent_slot = "_shop_chk"
+title = "_sell_list_chk"
+description = ""
+tags = ""
+summary_stats = "Frame 83591"
+frame = 83591
+
+[[states]]
+slot = "_802g_chk"
+parent_slot = "_sell_list_chk"
+title = "_802g_chk"
+description = ""
+tags = ""
+summary_stats = "Frame 83943"
+frame = 83943
+
+[[states]]
+slot = "_527g_chk"
+parent_slot = "_802g_chk"
+title = "_527g_chk"
+description = ""
+tags = ""
+summary_stats = "Frame 84816"
+frame = 84816
+
+[[states]]
+slot = "08b_rablesk_anim_sword"
+parent_slot = "_527g_chk"
+title = "Act II Start — Anim Sword Equipped & Full HP"
+description = "Sold Pr Seed (500G), equipped Anim Sword (+100 ATK), rested to 30/30 HP & 12/12 MP with 521G"
+tags = "playthrough"
+summary_stats = "Frame 87197"
+frame = 87197
+
+[[states]]
+slot = "_gate_chk"
+parent_slot = "_juke_chk"
+title = "_gate_chk"
+description = ""
+tags = ""
+summary_stats = "Frame 92718"
+frame = 92718
+
+[[states]]
+slot = "08c_earth_gate_entrance"
+parent_slot = "_sprint_chk"
+title = "Act II — Inside Earth Gate Entrance"
+description = "Kamil with Anim Sword inside Earth Gate ($D5:D484) at (1248, 512)"
+tags = "playthrough"
+summary_stats = "Frame 92134"
+frame = 92134
+
+[[states]]
+slot = "_at_earth_gate"
+parent_slot = "08c_earth_gate_entrance"
+title = "_at_earth_gate"
+description = ""
+tags = ""
+summary_stats = "Frame 92697"
+frame = 92697
+
+[[states]]
+slot = "08d_earth_gate_unlocked"
+parent_slot = "_at_earth_gate"
+title = "Act II — Earth Gate Unlocked"
+description = "Unlocked Earth Gate at (1024, 576) with Key of Earth; Potion 1 & 12 MP ready for Pison"
+tags = "playthrough"
+summary_stats = "Frame 93276"
+frame = 93276
+
+[[states]]
+slot = "_chest_1e_chk"
+parent_slot = "08d_earth_gate_unlocked"
+title = "_chest_1e_chk"
+description = ""
+tags = ""
+summary_stats = "Frame 93777"
+frame = 93777
+
+[[states]]
+slot = "_armor_272g"
+parent_slot = "_chest_1e_chk"
+title = "_armor_272g"
+description = ""
+tags = ""
+summary_stats = "Frame 97551"
+frame = 97551
+
+[[states]]
+slot = "_item_shop_112g"
+parent_slot = "_armor_272g"
+title = "_item_shop_112g"
+description = ""
+tags = ""
+summary_stats = "Frame 100068"
+frame = 100068
+
+[[states]]
+slot = "08e_rablesk_pyst_armor"
+parent_slot = "_item_shop_112g"
+title = "Act II — Anim Sword + Pyst Armor + B Prtct + 3 Potions"
+description = "Anim Sword + Pyst Armor + 3x Potn 1 + B Prtct; Earth Gate already unlocked!"
+tags = "playthrough"
+summary_stats = "Frame 103553"
+frame = 103553
+
+[[states]]
+slot = "_cur_a"
+parent_slot = "_sprint_chk"
+title = "_cur_a"
+description = ""
+tags = ""
+summary_stats = "Frame 110197"
+frame = 110197
+
+[[states]]
+slot = "_cur_b"
+parent_slot = "_cur_a"
+title = "_cur_b"
+description = ""
+tags = ""
+summary_stats = "Frame 110208"
+frame = 110208
+
+[[states]]
+slot = "_menu_open"
+parent_slot = "_cur_a"
+title = "_menu_open"
+description = ""
+tags = ""
+summary_stats = "Frame 110197"
+frame = 110197
+
+[[states]]
+slot = "_menu_closed"
+parent_slot = "_menu_open"
+title = "_menu_closed"
+description = ""
+tags = ""
+summary_stats = "Frame 110243"
+frame = 110243
+
+[[states]]
+slot = "_still_closed"
+parent_slot = "_menu_closed"
+title = "_still_closed"
+description = ""
+tags = ""
+summary_stats = "Frame 110290"
+frame = 110290
+
+[[states]]
+slot = "08f_before_pison"
+parent_slot = "_sprint_chk"
+title = "Act II — Facing Boss Pison"
+description = "At (608, 416) with Anim Sword, Pyst Armor, B Prtct & 3x Potn 1"
+tags = "playthrough"
+summary_stats = "Frame 112694"
+frame = 112694
+
+[[states]]
+slot = "_pison_turn1"
+parent_slot = "08f_before_pison"
+title = "_pison_turn1"
+description = ""
+tags = ""
+summary_stats = "Frame 113556"
+frame = 113556
+
+[[states]]
+slot = "08f_lemele_bpower_ready"
+parent_slot = "_sprint_chk"
+title = "Act II — 2x B Power + B Prtct Ready"
+description = "Lv.5 (33/35 HP) with 2x B Power, B Prtct & 4 Potions"
+tags = "playthrough"
+summary_stats = "Frame 132778"
+frame = 132778
+
+[[states]]
+slot = "08g_lv6_ready"
+parent_slot = "_juke_chk"
+title = "Act II — Lv.6 Ready in Rablesk (2x Potn 2 + 2x B Power + B Prtct)"
+description = "Lv.6 (40/40 HP) ready to sprint 0-battles to Pison"
+tags = "playthrough"
+summary_stats = "Frame 169680"
+frame = 169680
+
+[[states]]
+slot = "_esc_rng"
+parent_slot = "_juke_chk"
+title = "_esc_rng"
+description = ""
+tags = ""
+summary_stats = "Frame 175597"
+frame = 175597
+
+[[states]]
+slot = "_eg_start_40hp"
+parent_slot = "08g_lv6_ready"
+title = "_eg_start_40hp"
+description = ""
+tags = ""
+summary_stats = "Frame 173187"
+frame = 173187
+
+[[states]]
+slot = "_room_chk"
+parent_slot = "_eg_start_40hp"
+title = "_room_chk"
+description = ""
+tags = ""
+summary_stats = "Frame 173187"
+frame = 173187
+
+[[states]]
+slot = "_dodge_chk"
+parent_slot = "_room_chk"
+title = "_dodge_chk"
+description = ""
+tags = ""
+summary_stats = "Frame 173301"
+frame = 173301
+
+[[states]]
+slot = "08h_before_pison_lv6"
+parent_slot = "_eg_start_40hp"
+title = "Act II — Lv.6 At Boss Pison"
+description = "Lv.6 at (608, 416) ready to engage Boss Pison"
+tags = "playthrough"
+summary_stats = "Frame 174884"
+frame = 174884
+
+[[states]]
+slot = "_at_512_512"
+parent_slot = "_eg_start_40hp"
+title = "_at_512_512"
+description = ""
+tags = ""
+summary_stats = "Frame 179062"
+frame = 179062
+
+[[states]]
+slot = "09_pison_defeated"
+parent_slot = "08h_before_pison_lv6"
+title = "Act I Complete — Bounty Hunter Pison Defeated!"
+description = "Defeated Boss Pison at Lv.6 (18/40 HP)! Untainted Human Kamil"
+tags = "playthrough"
+summary_stats = "Frame 187382"
+frame = 187382
+
+[[states]]
+slot = "09b_continent2_bonro_approach"
+parent_slot = "09_pison_defeated"
+title = "Act II — Emerged on Continent 2"
+description = "Exited Cave of Earth at (11648, 8064) heading to Bonro! Lv.6"
+tags = "playthrough"
+summary_stats = "Frame 188342"
+frame = 188342
+
+[[states]]
+slot = "10_bonro_world_map"
+parent_slot = "09b_continent2_bonro_approach"
+title = "Act II — Port Town of Bonro & World Map"
+description = "Obtained World Map from Gain + free Shield Destroyer in Bonro! Lv.6"
+tags = "playthrough"
+summary_stats = "Frame 196367"
+frame = 196367
+
+[[states]]
+slot = "11_zellis_brantu"
+parent_slot = "10_bonro_world_map"
+title = "Act II — Town of Zellis & Brantu Recruited"
+description = "Recruited Historian Brantu + free Wind Ball & Topaz in Zellis!"
+tags = "playthrough"
+summary_stats = "Frame 205768"
+frame = 205768
+
+[[states]]
+slot = "_sprint_safe"
+parent_slot = "11_zellis_brantu"
+title = "tmp sprint safe"
+description = ""
+tags = ""
+summary_stats = "Frame 3757965"
+frame = 3757965
+
+[[states]]
+slot = "12_wind_rune"
+parent_slot = "_sprint_safe"
+title = "Act II — WIND RUNE Acquired in Cave of Melenam!"
+description = "Clean sys.battle_mode == 0 checkpoint with Wind Rune (0x5E) at Lv. 7!"
+tags = "playthrough"
+summary_stats = "Frame 265593"
+frame = 265593
+
+[[states]]
+slot = "11b_before_wind_rune"
+parent_slot = "_sprint_safe"
+title = "Act II — Cave of Melenam B1 Before Wind Rune"
+description = "2 tiles west of Chest #0D at (3712, 640), 40/40 HP, 0 battles!"
+tags = "playthrough"
+summary_stats = "Frame 209500"
+frame = 209500
+
+[[states]]
+slot = "11b_melenam_b1_start"
+parent_slot = "_sprint_safe"
+title = "Act II — Cave of Melenam B1 Entrance"
+description = "Clean zero-battle arrival inside Cave of Melenam B1 (3168, 576)"
+tags = "playthrough"
+summary_stats = "Frame 208385"
+frame = 208385
+
+[[states]]
+slot = "11c_melenam_ruins1"
+parent_slot = "_sprint_safe"
+title = "Act II — Ruins of Melenam 1F Unlocked"
+description = "Brantu unsealed the Ancient Door!"
+tags = "playthrough"
+summary_stats = "Frame 210929"
+frame = 210929
+
+[[states]]
+slot = "11b_zellis_kryn_shield"
+parent_slot = "11_zellis_brantu"
+title = "Act II — Zellis with Kryn Shield Equipped"
+description = "Kryn Shield (0xB6) equipped, 184G, ready to grind outside Zellis"
+tags = "playthrough"
+summary_stats = "Frame 232218"
+frame = 232218
+
+[[states]]
+slot = "_grind_chk"
+parent_slot = "_sprint_safe"
+title = "tmp grind chk"
+description = ""
+tags = "playthrough"
+summary_stats = "Frame 255444"
+frame = 255444
+
+[[states]]
+slot = "11c_zellis_lv7"
+parent_slot = "_grind_chk"
+title = "Act II — Lv. 7 Outside Zellis (234G)"
+description = "Kryn Shield equipped, Lv. 7 (46 HP, 234G)"
+tags = "playthrough"
+summary_stats = "Frame 248865"
+frame = 248865
+
+[[states]]
+slot = "12a_melenam_b2"
+parent_slot = "_sprint_safe"
+title = "Act II — Cave of Melenam B2 (46/46 HP, Wind Rune)"
+description = "Zero-battle arrival & heal on Melenam B2 (2272, 640)!"
+tags = "playthrough"
+summary_stats = "Frame 267679"
+frame = 267679
+
+[[states]]
+slot = "12a0_melenam_b1_west"
+parent_slot = "_sprint_safe"
+title = "Act II — Melenam B1 West (Past Bridge, Wind Rune)"
+description = "19 steps from B2 stair with Wind Rune!"
+tags = "playthrough"
+summary_stats = "Frame 266575"
+frame = 266575
+
+[[states]]
+slot = "_chk_b2_t1"
+parent_slot = "_sprint_safe"
+title = "tmp b2 t1"
+description = ""
+tags = ""
+summary_stats = "Frame 267236"
+frame = 267236
+
+[[states]]
+slot = "12a1_at_b2_stair"
+parent_slot = "_sprint_safe"
+title = "Act II — At Melenam B2 Staircase"
+description = "Standing at (2752, 704) facing B2 staircase"
+tags = "playthrough"
+summary_stats = "Frame 266993"
+frame = 266993
+
+[[states]]
+slot = "12a1_at_b2_mouth"
+parent_slot = "_sprint_safe"
+title = "Act II — At Melenam B2 Tunnel Mouth"
+description = "Standing at (2752, 768)"
+tags = "playthrough"
+summary_stats = "Frame 267125"
+frame = 267125
+
+[[states]]
+slot = "12a2_ruins1_with_wind_rune"
+parent_slot = "_sprint_safe"
+title = "Act II — Ruins of Melenam 1F (With Wind Rune)"
+description = "Inside Ruins 1 with Wind Rune!"
+tags = "playthrough"
+summary_stats = "Frame 269953"
+frame = 269953
+
+[[states]]
+slot = "_ow_after_exigate"
+parent_slot = "12a2_ruins1_with_wind_rune"
+title = "tmp ow after exigate"
+description = ""
+tags = "playthrough"
+summary_stats = "Frame 270670"
+frame = 270670
+
+[[states]]
+slot = "12a_brantu_recruited"
+parent_slot = "_ow_after_exigate"
+title = "Act II — Gain's World Map & Brantu Joined Party!"
+description = "Completed Bonro 5-NPC Gain chain (Map 0x03) & recruited Brantu (Flag 0x4A)! HP:46/46 INV:[(0, 94, 1), (1, 3, 1), (2, 1, 2), (3, 11, 2)]"
+tags = "playthrough"
+summary_stats = "Frame 308369"
+frame = 308369
+
+[[states]]
+slot = "_ramp_safe"
+parent_slot = "_sprint_safe"
+title = "tmp ramp safe"
+description = ""
+tags = ""
+summary_stats = "Frame 312533"
+frame = 312533
+
+[[states]]
+slot = "12b0_inside_ruins1"
+parent_slot = "_sprint_safe"
+title = "Act II — Inside Ruins of Melenam 1F!"
+description = "Brantu unsealed Melenam boulder! Standing at (2176, 640) inside Ruins 1"
+tags = "playthrough"
+summary_stats = "Frame 316253"
+frame = 316253
+
+[[states]]
+slot = "12b_melenam_looted"
+parent_slot = "12b0_inside_ruins1"
+title = "Act II — Ruins of Melenam Unsealed & Looted"
+description = "Brantu unsealed Melenam! Collected Ruins 1 treasury! INV:[(0, 94, 1), (1, 3, 1), (2, 1, 2), (3, 11, 2), (4, 179, 1), (5, 73, 1), (6, 20, 1), (7, 19, 1), (8, 72, 1)]"
+tags = "playthrough"
+summary_stats = "Frame 319678"
+frame = 319678
+
+[[states]]
+slot = "12b1_exited_melenam"
+parent_slot = "_sprint_safe"
+title = "Act II — Exited Melenam with Full Ruins 1 Treasury!"
+description = "46/46 HP in Lemele ready to Wind Rune to Zellis!"
+tags = "playthrough"
+summary_stats = "Frame 323616"
+frame = 323616
+
+[[states]]
+slot = "12b2_zellis_with_loot"
+parent_slot = "12b1_exited_melenam"
+title = "Act II — In Zellis with 2,873G of Melenam Loot!"
+description = "Ready to buy & equip Natr Sword (+300 ATK)!"
+tags = "playthrough"
+summary_stats = "Frame 324421"
+frame = 324421
+
+[[states]]
+slot = "12b3_zellis_3063g"
+parent_slot = "12b2_zellis_with_loot"
+title = "Act II — 3,063G Outside Zellis Weapon Shop!"
+description = "Loot sold cleanly! Ready to buy Sword!"
+tags = "playthrough"
+summary_stats = "Frame 328814"
+frame = 328814
+
+[[states]]
+slot = "_natr_chk"
+parent_slot = "12b3_zellis_3063g"
+title = "tmp natr chk"
+description = ""
+tags = "playthrough"
+summary_stats = "Frame 335666"
+frame = 335666
+
+[[states]]
+slot = "12c_zellis_natr_sword_geared"
+parent_slot = "_sprint_safe"
+title = "Act II — Geared with Natr Sword (+300 ATK) + Kryn Shield + 2x Mirror!"
+description = "HP:46/46 INV:[(0, 94, 1), (1, 3, 1), (2, 1, 2), (3, 11, 3), (4, 12, 2), (5, 67, 1)]"
+tags = "playthrough"
+summary_stats = "Frame 339508"
+frame = 339508
+
+[[states]]
+slot = "12c2_inside_melenam_b1"
+parent_slot = "_sprint_safe"
+title = "Act II — Inside Cave of Melenam B1 (Lv.7)"
+description = "Natr Sword (+300 ATK) + Kryn Shield + Mirror, 0 battles across Continent 2"
+tags = "playthrough"
+summary_stats = "Frame 342412"
+frame = 342412
+
+[[states]]
+slot = "_b1_stair"
+parent_slot = "_sprint_safe"
+title = "tmp b1 stair"
+description = ""
+tags = ""
+summary_stats = "Frame 393598"
+frame = 393598
+
+[[states]]
+slot = "_stair_safe"
+parent_slot = "_b1_stair"
+title = "tmp stair safe"
+description = ""
+tags = ""
+summary_stats = "Frame 7645090"
+frame = 7645090
+
+[[states]]
+slot = "12d_before_red_pison"
+parent_slot = "_sprint_safe"
+title = "Act II — Lv.15 (79/86 HP) Facing Red Pison"
+description = "Lv.14 + Anim Armor + 9x Potn 2 + 5x B Power!"
+tags = "playthrough"
+summary_stats = "Frame 1106613"
+frame = 1106613
+
+[[states]]
+slot = "_rp_grind"
+parent_slot = "12d_before_red_pison"
+title = "Lv.8 RP grind"
+description = "safe"
+tags = "playthrough"
+summary_stats = "Frame 434530"
+frame = 434530
+
+[[states]]
+slot = "_b1_grind"
+parent_slot = "12c2_inside_melenam_b1"
+title = "tmp b1 grind"
+description = "Melenam B1 1-shot grind"
+tags = "playthrough"
+summary_stats = "Frame 342454"
+frame = 342454
+
+[[states]]
+slot = "_ow_grind"
+parent_slot = "12c2_inside_melenam_b1"
+title = "tmp ow grind"
+description = "Outside Melenam 1-shot grind"
+tags = "playthrough"
+summary_stats = "Frame 342595"
+frame = 342595
+
+[[states]]
+slot = "_bonro_grind"
+parent_slot = "12c_zellis_natr_sword_geared"
+title = "Lv.7 Bonro"
+description = "safe"
+tags = "playthrough"
+summary_stats = "Frame 354895"
+frame = 354895
+
+[[states]]
+slot = "12c3_lv8_ready"
+parent_slot = "_sprint_safe"
+title = "Act II — Lv.8 (50/50 HP) + 2x B Prtct"
+description = "Ready to gear Mirror & Potions in Zellis"
+tags = "playthrough"
+summary_stats = "Frame 383502"
+frame = 383502
+
+[[states]]
+slot = "12c4_zellis_lv8_full_kit"
+parent_slot = "12c3_lv8_ready"
+title = "Act II — Zellis Lv.8 Full Boss Kit"
+description = "Natr Sword + 2x B Prtct + Mirror + Potions"
+tags = "playthrough"
+summary_stats = "Frame 389098"
+frame = 389098
+
+[[states]]
+slot = "12c5_melenam_b1_lv8"
+parent_slot = "_sprint_safe"
+title = "Act II — Melenam B1 Lv.8 Full Kit"
+description = "50/50 HP + 2x B Prtct + Mirror + Potions"
+tags = "playthrough"
+summary_stats = "Frame 392047"
+frame = 392047
+
+[[states]]
+slot = "_ow_outside_mel"
+parent_slot = "12c5_melenam_b1_lv8"
+title = "tmp ow mel"
+description = ""
+tags = ""
+summary_stats = "Frame 392250"
+frame = 392250
+
+[[states]]
+slot = "12c6_inside_ruins2_live"
+parent_slot = "_stair_safe"
+title = "Act II — Inside Ruins of Melenam 2F (Lv.8)"
+description = "Past Melenam B1/B2, Ruby #17 looted!"
+tags = "playthrough"
+summary_stats = "Frame 420201"
+frame = 420201
+
+[[states]]
+slot = "_z_grind"
+parent_slot = "12c4_zellis_lv8_full_kit"
+title = "after inn"
+description = "safe"
+tags = "playthrough"
+summary_stats = "Frame 462646"
+frame = 462646
+
+[[states]]
+slot = "_z_healed_lv9"
+parent_slot = "_sprint_safe"
+title = "Lv.9 Healed in Zellis Wpn Shop"
+description = "650G ready"
+tags = "playthrough"
+summary_stats = "Frame 449359"
+frame = 449359
+
+[[states]]
+slot = "_shop_probe"
+parent_slot = "_sprint_safe"
+title = "tmp"
+description = ""
+tags = ""
+summary_stats = "Frame 463534"
+frame = 463534
+
+[[states]]
+slot = "12c4_zellis_lv9_stocked"
+parent_slot = "_shop_probe"
+title = "Act II — Lv.9 Stocked Outside Zellis (5x Potn 2 + 2x B Prtct)"
+description = "Ready to sprint Melenam!"
+tags = "playthrough"
+summary_stats = "Frame 468149"
+frame = 468149
+
+[[states]]
+slot = "12c5_melenam_b1_lv9"
+parent_slot = "_sprint_safe"
+title = "Act II — Melenam B1 Entrance Lv.9 (5x Potn 2)"
+description = "At (3168, 576)"
+tags = "playthrough"
+summary_stats = "Frame 471280"
+frame = 471280
+
+[[states]]
+slot = "_dw_safe"
+parent_slot = "12c5_melenam_b1_lv9"
+title = "tmp dw safe"
+description = ""
+tags = ""
+summary_stats = "Frame 486888"
+frame = 486888
+
+[[states]]
+slot = "_wd_safe"
+parent_slot = "12c5_melenam_b1_lv9"
+title = "tmp wd"
+description = ""
+tags = ""
+summary_stats = "Frame 472887"
+frame = 472887
+
+[[states]]
+slot = "_ratchet"
+parent_slot = "12c5_melenam_b1_lv9"
+title = "tmp ratchet"
+description = ""
+tags = ""
+summary_stats = "Frame 4269653"
+frame = 4269653
+
+[[states]]
+slot = "12c6_inside_ruins2_lv9"
+parent_slot = "_stair_safe"
+title = "Act II — Ruins 2F Lv.9 (5x Potn 2 + Ruby)"
+description = "Past Melenam B1/B2!"
+tags = "playthrough"
+summary_stats = "Frame 481907"
+frame = 481907
+
+[[states]]
+slot = "_lem_base"
+parent_slot = "12c6_inside_ruins2_lv9"
+title = "tmp"
+description = ""
+tags = ""
+summary_stats = "Frame 482465"
+frame = 482465
+
+[[states]]
+slot = "12c4_zellis_super_kit"
+parent_slot = "12c6_inside_ruins2_lv9"
+title = "Act II — Lv.9 Super-Kit (4x B Prtct + 4x B Power + 5x Potn 2)"
+description = "Ready!"
+tags = "playthrough"
+summary_stats = "Frame 492380"
+frame = 492380
+
+[[states]]
+slot = "12c5_melenam_super_kit"
+parent_slot = "_sprint_safe"
+title = "Act II — Melenam B1 Super-Kit"
+description = "At (3168, 576)"
+tags = "playthrough"
+summary_stats = "Frame 495333"
+frame = 495333
+
+[[states]]
+slot = "_boss_turn"
+parent_slot = "12d_before_red_pison"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 2910419"
+frame = 2910419
+
+[[states]]
+slot = "_z11_grind"
+parent_slot = "12c4_zellis_super_kit"
+title = "Lv.11 Zellis OW"
+description = "safe"
+tags = "playthrough"
+summary_stats = "Frame 580958"
+frame = 580958
+
+[[states]]
+slot = "12c4_zellis_lv11_ready"
+parent_slot = "_sprint_safe"
+title = "Act II — Lv.11 (65/65 HP) + 6x Potn 2 + 4x B Prtct + 4x B Power"
+description = "Ready!"
+tags = "playthrough"
+summary_stats = "Frame 591349"
+frame = 591349
+
+[[states]]
+slot = "12c5_melenam_b1_lv11"
+parent_slot = "_ratchet"
+title = "Act II — Melenam B1 Lv.11 Clean"
+description = "Clean field at (3008, 288) 65/65 HP"
+tags = "playthrough"
+summary_stats = "Frame 603141"
+frame = 603141
+
+[[states]]
+slot = "_boss_prev"
+parent_slot = "_boss_turn"
+title = "tmp boss prev"
+description = ""
+tags = ""
+summary_stats = "Frame 2910419"
+frame = 2910419
+
+[[states]]
+slot = "12c4_zellis_anim_armor_ready"
+parent_slot = "12c4_zellis_lv11_ready"
+title = "Act II — Lv.11 + Anim Armor (+200 GRD) + 6x Potn 2"
+description = "Ready for Red Pison!"
+tags = "playthrough"
+summary_stats = "Frame 606398"
+frame = 606398
+
+[[states]]
+slot = "12c5_melenam_b2_anim_armor"
+parent_slot = "_ratchet"
+title = "Act II — Melenam B2 Lv.11 + Anim Armor"
+description = "At (2272, 640) on Melenam B2"
+tags = "playthrough"
+summary_stats = "Frame 615674"
+frame = 615674
+
+[[states]]
+slot = "_z14_grind"
+parent_slot = "_z11_grind"
+title = "Lv.15 Zellis OW"
+description = "safe"
+tags = "playthrough"
+summary_stats = "Frame 1077674"
+frame = 1077674
+
+[[states]]
+slot = "12c4_zellis_lv14_ready"
+parent_slot = "_sprint_safe"
+title = "Act II — Lv.14 (81/81 HP) + Anim Armor + 9x Potn 2"
+description = "Ready to crush Red Pison!"
+tags = "playthrough"
+summary_stats = "Frame 891502"
+frame = 891502
+
+[[states]]
+slot = "_z16_grind"
+parent_slot = "12c4_zellis_lv14_ready"
+title = "Lv.15 Zellis OW"
+description = "safe"
+tags = "playthrough"
+summary_stats = "Frame 1077674"
+frame = 1077674
+
+[[states]]
+slot = "12c4_zellis_lv16_ready"
+parent_slot = "_sprint_safe"
+title = "Act II — Lv.15 (86/86 HP) + Anim Armor + 9x Potn 2 + 9x Potn 1"
+description = "Ready to crush Red Pison!"
+tags = "playthrough"
+summary_stats = "Frame 1074252"
+frame = 1074252
+
+[[states]]
+slot = "12d_before_red_pison_full_mp"
+parent_slot = "12d_before_red_pison"
+title = "Act II — Lv.15 (86/86 HP) Facing Red Pison"
+description = "Full 86/86 HP + 6x Potn 2 + 8x Potn 1!"
+tags = "playthrough"
+summary_stats = "Frame 1107321"
+frame = 1107321
+
+[[states]]
+slot = "_interact_safe"
+parent_slot = "_ratchet"
+title = "tmp interact safe"
+description = ""
+tags = ""
+summary_stats = "Frame 2879639"
+frame = 2879639
+
+[[states]]
+slot = "13_red_pison_defeated"
+parent_slot = "_interact_safe"
+title = "Act II Complete — Red Pison Defeated!"
+description = "Defeated Red Pison in Ruins of Melenam! Lv.16 (21/90 HP)"
+tags = "playthrough"
+summary_stats = "Frame 1128222"
+frame = 1128222
+
+[[states]]
+slot = "13b_continent3_eygus_approach"
+parent_slot = "_stair_safe"
+title = "Act III — Emerged on Continent 3"
+description = "Exited Ruins of Melenam at (2624, 8256) heading to Eygus"
+tags = "playthrough"
+summary_stats = "Frame 1128710"
+frame = 1128710
+
+[[states]]
+slot = "13c_continent4_pell_approach"
+parent_slot = "_stair_safe"
+title = "Act III — Emerged on Continent 4"
+description = "Crossed Undersea Tunnel from Eygus"
+tags = "playthrough"
+summary_stats = "Frame 1143919"
+frame = 1143919
+
+[[states]]
+slot = "_ow_ratchet"
+parent_slot = "13c_continent4_pell_approach"
+title = "tmp ow ratchet"
+description = ""
+tags = ""
+summary_stats = "Frame 4256788"
+frame = 4256788
+
+[[states]]
+slot = "_walk_chunk"
+parent_slot = "_sprint_safe"
+title = "tmp walk chunk"
+description = ""
+tags = ""
+summary_stats = "Frame 7632986"
+frame = 7632986
+
+[[states]]
+slot = "13d_quose_recruited"
+parent_slot = "_sprint_safe"
+title = "Act III — Quose Recruited in Pell"
+description = "Returning to Guntz for Water Rune"
+tags = "playthrough"
+summary_stats = "Frame 1182432"
+frame = 1182432
+
+[[states]]
+slot = "14_water_rune"
+parent_slot = "_walk_chunk"
+title = "Act III — WATER RUNE Acquired in Guntz!"
+description = "Quose dug the Guntz Well! Obtained Water Rune (0x5D — infinite full-HP heal in battle)!"
+tags = "playthrough"
+summary_stats = "Frame 1198988"
+frame = 1198988
+
+[[states]]
+slot = "14a_patrof_geared"
+parent_slot = "_walk_chunk"
+title = "Act III — Patrof Brill Sword & Royl Armor Equipped"
+description = "Ready to enter Patrof Castle for Star Rune"
+tags = "playthrough"
+summary_stats = "Frame 1238779"
+frame = 1238779
+
+[[states]]
+slot = "14a2_patrof_castle_hall"
+parent_slot = "_ratchet"
+title = "Act III — Reached Patrof Castle Main Hall"
+description = "Cleared Patrof basement! Zero random encounters in Castle Hall"
+tags = "playthrough"
+summary_stats = "Frame 1248178"
+frame = 1248178
+
+[[states]]
+slot = "14b_before_patrof_duel"
+parent_slot = "_walk_chunk"
+title = "Act III — Before Patrof Rival Duel"
+description = "Lv.16 facing Rival Apprentice for the Star Rune"
+tags = "playthrough"
+summary_stats = "Frame 1250453"
+frame = 1250453
+
+[[states]]
+slot = "_w_t0"
+parent_slot = "14b_before_patrof_duel"
+title = "_w_t0"
+description = ""
+tags = ""
+summary_stats = "Frame 1252927"
+frame = 1252927
+
+[[states]]
+slot = "14c_bone_cave_1f"
+parent_slot = "_ratchet"
+title = "Act III/IV — Inside Bone Cave 1F (7648, 2688)"
+description = "90/90 HP right before Submarine passage"
+tags = "playthrough"
+summary_stats = "Frame 1244064"
+frame = 1244064
+
+[[states]]
+slot = "_wilme_pseed"
+parent_slot = "14b_before_patrof_duel"
+title = "_wilme_pseed"
+description = ""
+tags = ""
+summary_stats = "Frame 1251071"
+frame = 1251071
+
+[[states]]
+slot = "_patrof_grind"
+parent_slot = "_walk_chunk"
+title = "Lv.17 Pell"
+description = "safe"
+tags = "playthrough"
+summary_stats = "Frame 1261452"
+frame = 1261452
+
+[[states]]
+slot = "14a3_patrof_cour_shield_lv17"
+parent_slot = "_walk_chunk"
+title = "Act III — Lv.17 Full HP/MP + Cour Shield (0xB7) in Patrof"
+description = "Ready to crush frozen Lv.21 Wilme"
+tags = "playthrough"
+summary_stats = "Frame 1270786"
+frame = 1270786
+
+[[states]]
+slot = "14a4_patrof_hall_cour_lv17"
+parent_slot = "_walk_chunk"
+title = "Act III — Patrof Castle Main Hall (Lv.17 + Cour Shield)"
+description = "Cleared 1F-3F cleanly!"
+tags = "playthrough"
+summary_stats = "Frame 1287984"
+frame = 1287984
+
+[[states]]
+slot = "14b3_before_wilme_cour_lv17"
+parent_slot = "_walk_chunk"
+title = "Act III — Lv.17 + Cour Shield Facing Wilme!"
+description = "94/94 HP ready for Star Rune duel"
+tags = "playthrough"
+summary_stats = "Frame 1291561"
+frame = 1291561
+
+[[states]]
+slot = "14b2_before_wilme_lv19"
+parent_slot = "14b3_before_wilme_cour_lv17"
+title = "Act III — Lv.17 Before Wilme Duel"
+description = "Lv.17 + Cour Shield vs frozen Lv.21 Wilme"
+tags = "playthrough"
+summary_stats = "Frame 1291561"
+frame = 1291561
+
+[[states]]
+slot = "_dbg_t1"
+parent_slot = "14b3_before_wilme_cour_lv17"
+title = "dbg t1"
+description = ""
+tags = ""
+summary_stats = "Frame 1294261"
+frame = 1294261
+
+[[states]]
+slot = "_dbg_t0"
+parent_slot = "14b3_before_wilme_cour_lv17"
+title = "dbg t0"
+description = ""
+tags = ""
+summary_stats = "Frame 1293231"
+frame = 1293231
+
+[[states]]
+slot = "_pell_anger_grind"
+parent_slot = "_walk_chunk"
+title = "Lv.17 Patrof"
+description = "safe"
+tags = "playthrough"
+summary_stats = "Frame 1300691"
+frame = 1300691
+
+[[states]]
+slot = "_bw_0"
+parent_slot = "14b3_before_wilme_cour_lv17"
+title = "beam 0"
+description = ""
+tags = ""
+summary_stats = "Frame 1293470"
+frame = 1293470
+
+[[states]]
+slot = "_cand_0_0"
+parent_slot = "_bw_0"
+title = "tmp cand"
+description = ""
+tags = ""
+summary_stats = "Frame 1293538"
+frame = 1293538
+
+[[states]]
+slot = "_cand_0_1"
+parent_slot = "_bw_0"
+title = "tmp cand"
+description = ""
+tags = ""
+summary_stats = "Frame 1293499"
+frame = 1293499
+
+[[states]]
+slot = "_cand_0_2"
+parent_slot = "_bw_0"
+title = "tmp cand"
+description = ""
+tags = ""
+summary_stats = "Frame 1294461"
+frame = 1294461
+
+[[states]]
+slot = "_cand_0_3"
+parent_slot = "_bw_0"
+title = "tmp cand"
+description = ""
+tags = ""
+summary_stats = "Frame 1294675"
+frame = 1294675
+
+[[states]]
+slot = "_cand_0_4"
+parent_slot = "_bw_0"
+title = "tmp cand"
+description = ""
+tags = ""
+summary_stats = "Frame 1294251"
+frame = 1294251
+
+[[states]]
+slot = "_cand_0_5"
+parent_slot = "_bw_0"
+title = "tmp cand"
+description = ""
+tags = ""
+summary_stats = "Frame 1295738"
+frame = 1295738
+
+[[states]]
+slot = "_cand_0_6"
+parent_slot = "_bw_0"
+title = "tmp cand"
+description = ""
+tags = ""
+summary_stats = "Frame 1294563"
+frame = 1294563
+
+[[states]]
+slot = "_cand_0_7"
+parent_slot = "_bw_0"
+title = "tmp cand"
+description = ""
+tags = ""
+summary_stats = "Frame 1294277"
+frame = 1294277
+
+[[states]]
+slot = "_bw_1"
+parent_slot = "_cand_0_3"
+title = "beam 1"
+description = ""
+tags = ""
+summary_stats = "Frame 1294413"
+frame = 1294413
+
+[[states]]
+slot = "_bw_2"
+parent_slot = "_cand_0_4"
+title = "beam 2"
+description = ""
+tags = ""
+summary_stats = "Frame 1294267"
+frame = 1294267
+
+[[states]]
+slot = "_cand_1_0"
+parent_slot = "_bw_1"
+title = "tmp cand"
+description = ""
+tags = ""
+summary_stats = "Frame 1294675"
+frame = 1294675
+
+[[states]]
+slot = "_cand_1_5"
+parent_slot = "_bw_1"
+title = "tmp cand"
+description = ""
+tags = ""
+summary_stats = "Frame 1295422"
+frame = 1295422
+
+[[states]]
+slot = "_cand_2_1"
+parent_slot = "_bw_2"
+title = "tmp cand"
+description = ""
+tags = ""
+summary_stats = "Frame 1294480"
+frame = 1294480
+
+[[states]]
+slot = "_cand_2_2"
+parent_slot = "_bw_2"
+title = "tmp cand"
+description = ""
+tags = ""
+summary_stats = "Frame 1295174"
+frame = 1295174
+
+[[states]]
+slot = "_cand_2_5"
+parent_slot = "_bw_2"
+title = "tmp cand"
+description = ""
+tags = ""
+summary_stats = "Frame 1295276"
+frame = 1295276
+
+[[states]]
+slot = "_cand_2_6"
+parent_slot = "_bw_2"
+title = "tmp cand"
+description = ""
+tags = ""
+summary_stats = "Frame 1295259"
+frame = 1295259
+
+[[states]]
+slot = "_bw_next_0"
+parent_slot = "_bw_0"
+title = "beam next"
+description = ""
+tags = ""
+summary_stats = "Frame 1294636"
+frame = 1294636
+
+[[states]]
+slot = "_bw_next_1"
+parent_slot = "_bw_0"
+title = "beam next"
+description = ""
+tags = ""
+summary_stats = "Frame 1294490"
+frame = 1294490
+
+[[states]]
+slot = "_bw_next_2"
+parent_slot = "_bw_0"
+title = "beam next"
+description = ""
+tags = ""
+summary_stats = "Frame 1294267"
+frame = 1294267
+
+[[states]]
+slot = "_bw_A_0"
+parent_slot = "14b3_before_wilme_cour_lv17"
+title = "beam"
+description = ""
+tags = ""
+summary_stats = "Frame 1297591"
+frame = 1297591
+
+[[states]]
+slot = "_bw_B_0"
+parent_slot = "_bw_A_0"
+title = "beam"
+description = ""
+tags = ""
+summary_stats = "Frame 1297281"
+frame = 1297281
+
+[[states]]
+slot = "_bw_B_1"
+parent_slot = "_bw_A_0"
+title = "beam"
+description = ""
+tags = ""
+summary_stats = "Frame 1295955"
+frame = 1295955
+
+[[states]]
+slot = "_bw_B_2"
+parent_slot = "_bw_A_0"
+title = "beam"
+description = ""
+tags = ""
+summary_stats = "Frame 1295261"
+frame = 1295261
+
+[[states]]
+slot = "_bw_A_1"
+parent_slot = "_bw_B_1"
+title = "beam"
+description = ""
+tags = ""
+summary_stats = "Frame 1298242"
+frame = 1298242
+
+[[states]]
+slot = "_bw_A_2"
+parent_slot = "_bw_B_2"
+title = "beam"
+description = ""
+tags = ""
+summary_stats = "Frame 1295010"
+frame = 1295010
+
+[[states]]
+slot = "14a6_patrof_3f_mirror_mherb"
+parent_slot = "_stair_safe"
+title = "Act III — Patrof 3F Top Stair with Mirror + MHerb 1"
+description = "1 step from Main Hall & Wilme!"
+tags = "playthrough"
+summary_stats = "Frame 1286695"
+frame = 1286695
+
+[[states]]
+slot = "14b5_before_wilme_seeded_52mp"
+parent_slot = "_walk_chunk"
+title = "Act III — Mirror + B Aglty + MP Before Wilme"
+description = "Ready to test PETRIFY / F BIRD / Mirror vs Wilme!"
+tags = "playthrough"
+summary_stats = "Frame 1291466"
+frame = 1291466
+
+[[states]]
+slot = "_bw_B_3"
+parent_slot = "_bw_A_0"
+title = "beam"
+description = ""
+tags = ""
+summary_stats = "Frame 1296220"
+frame = 1296220
+
+[[states]]
+slot = "_bw_A_3"
+parent_slot = "_bw_B_0"
+title = "beam"
+description = ""
+tags = ""
+summary_stats = "Frame 1295168"
+frame = 1295168
+
+[[states]]
+slot = "15_star_rune"
+parent_slot = "14a3_patrof_cour_shield_lv17"
+title = "Act III — STAR RUNE Acquired in Patrof Castle!"
+description = "Defeated frozen Lv.21 Wilme at Lv.20 (Mirror + B Aglty + attack-at->=94HP policy). Star Rune 0x5F + Flag 0x0068 set, cutscene complete."
+tags = "playthrough"
+summary_stats = "Frame 1640354"
+frame = 1640354
+
+[[states]]
+slot = "_patrof_lv20_solo"
+parent_slot = "_walk_chunk"
+title = "Lv.17 Patrof"
+description = "safe"
+tags = "playthrough"
+summary_stats = "Frame 1290373"
+frame = 1290373
+
+[[states]]
+slot = "_pell_lv20_fast"
+parent_slot = "_patrof_lv20_solo"
+title = "Lv.20 Pell"
+description = "safe"
+tags = "playthrough"
+summary_stats = "Frame 1588876"
+frame = 1588876
+
+[[states]]
+slot = "_dbg_spider"
+parent_slot = "_walk_chunk"
+title = "dbg spider"
+description = ""
+tags = ""
+summary_stats = "Frame 1782441"
+frame = 1782441
+
+[[states]]
+slot = "_patrof_lv20_rested"
+parent_slot = "_walk_chunk"
+title = "tmp Lv.20 rested in Patrof"
+description = "cured + rested before castle"
+tags = "playthrough"
+summary_stats = "Frame 1593910"
+frame = 1593910
+
+[[states]]
+slot = "14b7_before_wilme_lv20"
+parent_slot = "_walk_chunk"
+title = "Act III — Lv.20 Unpoisoned Before Wilme"
+description = "Lv.20 (111 HP) vs frozen Lv.21 Wilme!"
+tags = "playthrough"
+summary_stats = "Frame 1615573"
+frame = 1615573
+
+[[states]]
+slot = "14b8_before_wilme_mirror_lv20"
+parent_slot = "_walk_chunk"
+title = "Act III — Lv.20 + 3x Mirror Before Wilme"
+description = "Mirror reflects Wilme's 60-90 dmg spells!"
+tags = "playthrough"
+summary_stats = "Frame 1616244"
+frame = 1616244
+
+[[states]]
+slot = "_wd_0"
+parent_slot = "_walk_chunk"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1617529"
+frame = 1617529
+
+[[states]]
+slot = "_wd_1"
+parent_slot = "_wd_0"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1621632"
+frame = 1621632
+
+[[states]]
+slot = "_wd_2"
+parent_slot = "_wd_1"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1622838"
+frame = 1622838
+
+[[states]]
+slot = "_wd_3"
+parent_slot = "_wd_2"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1623856"
+frame = 1623856
+
+[[states]]
+slot = "_wd_4"
+parent_slot = "_wd_3"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1624815"
+frame = 1624815
+
+[[states]]
+slot = "_wd_5"
+parent_slot = "_wd_4"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1625812"
+frame = 1625812
+
+[[states]]
+slot = "_wd_6"
+parent_slot = "_wd_5"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1626809"
+frame = 1626809
+
+[[states]]
+slot = "_wd_7"
+parent_slot = "_wd_6"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1627768"
+frame = 1627768
+
+[[states]]
+slot = "_wd_8"
+parent_slot = "_wd_7"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1628727"
+frame = 1628727
+
+[[states]]
+slot = "_wd_9"
+parent_slot = "_wd_8"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1629722"
+frame = 1629722
+
+[[states]]
+slot = "_wd_10"
+parent_slot = "_wd_9"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1630756"
+frame = 1630756
+
+[[states]]
+slot = "_wd_11"
+parent_slot = "_wd_10"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1631715"
+frame = 1631715
+
+[[states]]
+slot = "_wd_12"
+parent_slot = "_wd_11"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1632712"
+frame = 1632712
+
+[[states]]
+slot = "_wd_13"
+parent_slot = "_wd_12"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1633709"
+frame = 1633709
+
+[[states]]
+slot = "_wd_14"
+parent_slot = "_wd_13"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1634706"
+frame = 1634706
+
+[[states]]
+slot = "_wd_15"
+parent_slot = "_wd_14"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1635701"
+frame = 1635701
+
+[[states]]
+slot = "_wd_16"
+parent_slot = "_wd_15"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1636006"
+frame = 1636006
+
+[[states]]
+slot = "_wd_17"
+parent_slot = "_wd_16"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1636965"
+frame = 1636965
+
+[[states]]
+slot = "_wd_18"
+parent_slot = "_wd_17"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1637924"
+frame = 1637924
+
+[[states]]
+slot = "_wd_19"
+parent_slot = "_wd_18"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1638892"
+frame = 1638892
+
+[[states]]
+slot = "_wd_20"
+parent_slot = "_wd_19"
+title = "wilme dfs"
+description = ""
+tags = ""
+summary_stats = "Frame 1639309"
+frame = 1639309
+
+[[states]]
+slot = "_dbg_after_wilme"
+parent_slot = "15_star_rune"
+title = "dbg"
+description = ""
+tags = ""
+summary_stats = "Frame 1639880"
+frame = 1639880
+
+[[states]]
+slot = "_dbg_post_star"
+parent_slot = "15_star_rune"
+title = "dbg post star cutscene"
+description = ""
+tags = ""
+summary_stats = "Frame 1640354"
+frame = 1640354
+
+[[states]]
+slot = "_bone_perole"
+parent_slot = "_walk_chunk"
+title = "tmp Bone - at Perole"
+description = "after Star Rune, inside Perole house"
+tags = "playthrough"
+summary_stats = "Frame 1653627"
+frame = 1653627
+
+[[states]]
+slot = "15a_remote_control"
+parent_slot = "_bone_perole"
+title = "Act IV — Remote Control (0x54) Acquired in Bone!"
+description = "Perole (Bone, $C6:55B7): answer No to This is Bonro, isnt it? -> ~8 pages -> Remote Control"
+tags = "playthrough"
+summary_stats = "Frame 1655457"
+frame = 1655457
+
+[[states]]
+slot = "15b_northern_continent"
+parent_slot = "_ratchet"
+title = "Act IV — Submarine surfaced at Dowaine (Northern Supercontinent)"
+description = "Bone Cave Remote Control wall -> submarine -> surfaced at (14080, 7008), Dowaine 1 tile north"
+tags = "playthrough"
+summary_stats = "Frame 1674244"
+frame = 1674244
+
+[[states]]
+slot = "15b2_dowaine_rested"
+parent_slot = "_walk_chunk"
+title = "Act IV — Rested at Dowaine, heading north to Telaine"
+description = "HP 110/111"
+tags = "playthrough"
+summary_stats = "Frame 1676460"
+frame = 1676460
+
+[[states]]
+slot = "_c5_grind"
+parent_slot = "15b2_dowaine_rested"
+title = "Lv.20 C5 grind"
+description = "safe"
+tags = "playthrough"
+summary_stats = "Frame 1686854"
+frame = 1686854
+
+[[states]]
+slot = "_pell_grind2"
+parent_slot = "15b2_dowaine_rested"
+title = "Lv.29 Pell grind 2"
+description = "safe"
+tags = "playthrough"
+summary_stats = "Frame 2511482"
+frame = 2511482
+
+[[states]]
+slot = "15c_pell_lv30"
+parent_slot = "_pell_grind2"
+title = "Act IV — Pell grind to Lv.30 (post-Star Rune)"
+description = "HP 162, Gold 57804"
+tags = "playthrough"
+summary_stats = "Frame 2514045"
+frame = 2514045
+
+[[states]]
+slot = "14d_cour_geared"
+parent_slot = "_walk_chunk"
+title = "Act IV — Cour Armor + Just Shield (Telaine & Tiffana chests)"
+description = "Lv.30, Cour Armor 0x9B + Just Shield 0xB9 (+ Ruby); next: Padal Fire Sword, then Serpent"
+tags = "playthrough"
+summary_stats = "Frame 2595604"
+frame = 2595604
+
+[[states]]
+slot = "14e_fire_sword"
+parent_slot = "_walk_chunk"
+title = "Act IV — Fire Sword (Atk 45) bought in Padal, rested"
+description = "Lv.30, Fire Sword 0x6F + Cour Armor 0x9B + Just Shield 0xB9, HP/MP full, poison cured; next: Polasu Serpent"
+tags = "playthrough"
+summary_stats = "Frame 2601197"
+frame = 2601197
+
+[[states]]
+slot = "15c0_polasu_cave"
+parent_slot = "_stair_safe"
+title = "Act IV — Inside Polasu Cocoon Cave (Lv.30, Fire Sword)"
+description = "D5:DC88 dead-end floor; router path to Serpent lair"
+tags = "playthrough"
+summary_stats = "Frame 2606612"
+frame = 2606612
+
+[[states]]
+slot = "15c_before_serpent"
+parent_slot = "_ratchet"
+title = "Act IV — Lv.30 Before Boss Serpent"
+description = "Star Rune + Water Rune + Cour Armor/Shield"
+tags = "playthrough"
+summary_stats = "Frame 2617537"
+frame = 2617537
+
+[[states]]
+slot = "_padal_prosa_tmp"
+parent_slot = "_walk_chunk"
+title = "tmp: Padal before Prosa"
+description = "post-Serpent, before visiting Prosa"
+tags = "tmp"
+summary_stats = "Frame 2746909"
+frame = 2746909
+
+[[states]]
+slot = "_prosa_room_tmp"
+parent_slot = "_stair_safe"
+title = "tmp prosa room"
+description = "tmp"
+tags = "tmp"
+summary_stats = "Frame 2768355"
+frame = 2768355
+
+[[states]]
+slot = "16_moon_rune"
+parent_slot = "_walk_chunk"
+title = "Act IV — MOON RUNE Acquired (Prosa in Telaine)!"
+description = "Serpent slain; Prosa had moved to Telaine castle and wanted his partner Pegim found (Zellis). Pegim found -> Prosa handed over the Moon Rune (0x60). Lv.30"
+tags = "playthrough"
+summary_stats = "Frame 2778922"
+frame = 2778922
+
+[[states]]
+slot = "_bilthem_jail"
+parent_slot = "_stair_safe"
+title = "tmp Bilthem jail"
+description = "arrived in jail E4EC"
+tags = "tmp"
+summary_stats = "Frame 2818957"
+frame = 2818957
+
+[[states]]
+slot = "_bilthem_jailkey"
+parent_slot = "_walk_chunk"
+title = "tmp Bilthem jail key"
+description = "flag 0xAB"
+tags = "tmp"
+summary_stats = "Frame 2820041"
+frame = 2820041
+
+[[states]]
+slot = "_bilthem_star"
+parent_slot = "_walk_chunk"
+title = "tmp Bilthem has the Star"
+description = "flag 0x25 in jail cell"
+tags = "tmp"
+summary_stats = "Frame 2821920"
+frame = 2821920
+
+[[states]]
+slot = "16b_before_doros"
+parent_slot = "_ratchet"
+title = "Act IV — Lv.30 Before Boss Doros (has the Star + Ring)"
+description = "Jail Key -> the Star (flag 0x25); Ring (0xC2) equipped; fire-maze sanctum $D5:E7C8; Moon + Star Runes ready"
+tags = "playthrough"
+summary_stats = "Frame 2903590"
+frame = 2903590
+
+[[states]]
+slot = "_doros_t0"
+parent_slot = "16b_before_doros"
+title = "tmp doros t0"
+description = ""
+tags = ""
+summary_stats = "Frame 2855518"
+frame = 2855518
+
+[[states]]
+slot = "_doros_t2"
+parent_slot = "16b_before_doros"
+title = "tmp doros t2"
+description = ""
+tags = ""
+summary_stats = "Frame 2857729"
+frame = 2857729
+
+[[states]]
+slot = "_bilthem_amulet"
+parent_slot = "_interact_safe"
+title = "tmp Bilthem got Amulet"
+description = "Amulet 0xC1 in inventory"
+tags = "tmp"
+summary_stats = "Frame 2880100"
+frame = 2880100
+
+[[states]]
+slot = "_bilthem_outside"
+parent_slot = "_bilthem_amulet"
+title = "tmp Bilthem outside castle (Exigate)"
+description = "Amulet in inventory; heading to Pandam for the Ring"
+tags = "tmp"
+summary_stats = "Frame 2881272"
+frame = 2881272
+
+[[states]]
+slot = "16a_pandam_ring"
+parent_slot = "_walk_chunk"
+title = "Act IV — Ring (VACUUM resist) found in Pandam's inn"
+description = "Ring 0xC2 equipped vs Doros's VACUUM 1; rested at Pandam inn. Lv.30"
+tags = "playthrough"
+summary_stats = "Frame 2891752"
+frame = 2891752
+
+[[states]]
+slot = "_doros_turn1_live"
+parent_slot = "16b_before_doros"
+title = "tmp doros turn 1"
+description = ""
+tags = ""
+summary_stats = "Frame 2905675"
+frame = 2905675
+
+[[states]]
+slot = "_boss_t0"
+parent_slot = "16b_before_doros"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 5487468"
+frame = 5487468
+
+[[states]]
+slot = "_boss_t1"
+parent_slot = "_boss_t0"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 5488692"
+frame = 5488692
+
+[[states]]
+slot = "17_light_rune"
+parent_slot = "_boss_t0"
+title = "Act IV — LIGHT RUNE Acquired in Bilthem Castle!"
+description = "Defeated Doros (with the Star)! Obtained Light Rune (0x61)! Lv.30"
+tags = "playthrough"
+summary_stats = "Frame 2950857"
+frame = 2950857
+
+[[states]]
+slot = "_luze_grind"
+parent_slot = "_stair_safe"
+title = "Lv.42 Luze"
+description = "safe"
+tags = "playthrough"
+summary_stats = "Frame 3642208"
+frame = 3642208
+
+[[states]]
+slot = "17a_luze_ground"
+parent_slot = "_walk_chunk"
+title = "Act V — Lv.42 Before Luze Boss"
+description = "98,000+ Gold ready!"
+tags = "playthrough"
+summary_stats = "Frame 3643107"
+frame = 3643107
+
+[[states]]
+slot = "17b_luze_boss_cleared"
+parent_slot = "_boss_t1"
+title = "Act V — Luze Boss Defeated & Sky Rune Thief Spawned"
+description = "Ready to hunt Sky Rune Thief via $7E:0737"
+tags = "playthrough"
+summary_stats = "Frame 3652465"
+frame = 3652465
+
+[[states]]
+slot = "17c_before_sky_thief_duel"
+parent_slot = "_walk_chunk"
+title = "Act V — Before Sky Rune Thief (#4) Duel"
+description = "TownID 0x13 (RNG seeded for T0 Star Rune)"
+tags = "playthrough"
+summary_stats = "Frame 3658690"
+frame = 3658690
+
+[[states]]
+slot = "_lux_t0"
+parent_slot = "17c_before_sky_thief_duel"
+title = "lux t0"
+description = ""
+tags = ""
+summary_stats = "Frame 3654865"
+frame = 3654865
+
+[[states]]
+slot = "_lux_true_t0"
+parent_slot = "_walk_chunk"
+title = "lux true t0"
+description = ""
+tags = ""
+summary_stats = "Frame 3658610"
+frame = 3658610
+
+[[states]]
+slot = "18_sky_rune"
+parent_slot = "_boss_t1"
+title = "Act V — SKY RUNE Acquired!"
+description = "Defeated Sky Rune Thief (#4 Lux)! All 6 Present Runes acquired! Lv.42"
+tags = "playthrough"
+summary_stats = "Frame 3684047"
+frame = 3684047
+
+[[states]]
+slot = "18b_western_continent"
+parent_slot = "_walk_chunk"
+title = "Act VI — Flew Mecha-Glider to Western Continent"
+description = "Landed at Valenca heading to Gorfun Castle"
+tags = "playthrough"
+summary_stats = "Frame 3714416"
+frame = 3714416
+
+[[states]]
+slot = "_western_cave_exited"
+parent_slot = "_stair_safe"
+title = "Guanta Potn 3s stocked"
+description = "Ready for Cave of Melando"
+tags = "playthrough"
+summary_stats = "Frame 3805904"
+frame = 3805904
+
+[[states]]
+slot = "_gorfun_1f"
+parent_slot = "_ow_ratchet"
+title = "Entered Gorfun Castle 1F ($D5:E9CC)"
+description = "Ready for Gariso and Goron/Griffan"
+tags = "playthrough"
+summary_stats = "Frame 3761826"
+frame = 3761826
+
+[[states]]
+slot = "_gorfun_ready"
+parent_slot = "_ow_ratchet"
+title = "Entered Gorfun Castle 1F ($D5:E9CC) Full 129/129 MP"
+description = "HP 223/223, MP 129/129, Ready for Dogun & Gariso!"
+tags = "playthrough"
+summary_stats = "Frame 3873307"
+frame = 3873307
+
+[[states]]
+slot = "18c_before_gorfun_timewarp"
+parent_slot = "_ratchet"
+title = "Act VI — Lv.42 Gorfun Sanctum"
+description = "Before Time Warp to 5,000 Years Past"
+tags = "playthrough"
+summary_stats = "Frame 3892979"
+frame = 3892979
+
+[[states]]
+slot = "19_past_ticondera"
+parent_slot = "_boss_t0"
+title = "Act VI — Warped 5,000 Years into Past Ticondera!"
+description = "Arrived in Ancient Ticondera! Lv.43"
+tags = "playthrough"
+summary_stats = "Frame 4021764"
+frame = 4021764
+
+[[states]]
+slot = "_melenam_arrived"
+parent_slot = "_ow_ratchet"
+title = "Arrived in Ancient Melenam via Ropu Airship"
+description = "Flags 0x38 & 0x3B set"
+tags = "playthrough"
+summary_stats = "Frame 4060981"
+frame = 4060981
+
+[[states]]
+slot = "_palsu_letter"
+parent_slot = "_walk_chunk"
+title = "Got Letter (0x56) from Tafuro Mother in Palsu"
+description = "flag 0x3E == 1"
+tags = "playthrough"
+summary_stats = "Frame 4070091"
+frame = 4070091
+
+[[states]]
+slot = "_melenam_lab_lobby"
+parent_slot = "_walk_chunk"
+title = "Reached Ancient Melenam Lab Lobby ($D5:BEF4)"
+description = "With Letter (flag 0x3E == 1)"
+tags = "playthrough"
+summary_stats = "Frame 4078405"
+frame = 4078405
+
+[[states]]
+slot = "_dr_fail_done"
+parent_slot = "_walk_chunk"
+title = "Dr. Fail Talked (flag 0x85 == 1)"
+description = "Ready to sleep at Melenam Inn (flag 0x47) and fight Foma"
+tags = "playthrough"
+summary_stats = "Frame 4091664"
+frame = 4091664
+
+[[states]]
+slot = "_melenam_erupting"
+parent_slot = "_walk_chunk"
+title = "Ancient Melenam Erupting (flag 0x47 == 1, Kryn Armor, 83k Gold)"
+description = "Ready to fight Foma in Lab"
+tags = "playthrough"
+summary_stats = "Frame 4113825"
+frame = 4113825
+
+[[states]]
+slot = "_before_ow_battle"
+parent_slot = "_walk_chunk"
+title = "Outside Ancient Melenam with Kryn Armor + 4x Potn 3 (82.5k Gold)"
+description = "Ready to win 1 battle for flag 0x47"
+tags = "playthrough"
+summary_stats = "Frame 4103573"
+frame = 4103573
+
+[[states]]
+slot = "_melenam_geared"
+parent_slot = "_walk_chunk"
+title = "Victory Sword + Kryn Armor equipped in Ancient Melenam"
+description = "Ready for 1 OW battle (flag 0x47) and Foma"
+tags = "playthrough"
+summary_stats = "Frame 4105783"
+frame = 4105783
+
+[[states]]
+slot = "19a_airship_geared"
+parent_slot = "_walk_chunk"
+title = "Act VI — Ultimate Airship Gear Equipped!"
+description = "Vict Sword + Kryn Armor + Potn 3 + MHerb 2 outside Dying Saro Cave!"
+tags = "playthrough"
+summary_stats = "Frame 4186463"
+frame = 4186463
+
+[[states]]
+slot = "_saro_cave_mid"
+parent_slot = "_ratchet"
+title = "Dying Saro Cave 1F (5248, 5056)"
+description = "12 tiles to Guard 1"
+tags = "playthrough"
+summary_stats = "Frame 4192939"
+frame = 4192939
+
+[[states]]
+slot = "_saro_guard1_done"
+parent_slot = "_boss_t0"
+title = "In $D5:EE9A with 227/227 HP, 130/132 MP, 9x Potn3"
+description = "Ready for Guard 2!"
+tags = "playthrough"
+summary_stats = "Frame 4266829"
+frame = 4266829
+
+[[states]]
+slot = "_saro_before_guard2"
+parent_slot = "_ratchet"
+title = "Dying Saro Cave 2F Before Guard 2"
+description = "At (6944, 4448) in $D5:EE9A"
+tags = "playthrough"
+summary_stats = "Frame 4227001"
+frame = 4227001
+
+[[states]]
+slot = "_before_guard2"
+parent_slot = "_ratchet"
+title = "Before Dying Saro Cave Guard 2 (Dogun)"
+description = "At (6944, 4448) ready to step Up*18"
+tags = "playthrough"
+summary_stats = "Frame 4267251"
+frame = 4267251
+
+[[states]]
+slot = "_boss_t2"
+parent_slot = "_boss_t1"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 5489575"
+frame = 5489575
+
+[[states]]
+slot = "_boss_t3"
+parent_slot = "_boss_t2"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 5490359"
+frame = 5490359
+
+[[states]]
+slot = "_boss_t4"
+parent_slot = "_boss_t3"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 5490867"
+frame = 5490867
+
+[[states]]
+slot = "_boss_t5"
+parent_slot = "_boss_t4"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4300996"
+frame = 4300996
+
+[[states]]
+slot = "_boss_t6"
+parent_slot = "_boss_t5"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4301577"
+frame = 4301577
+
+[[states]]
+slot = "_boss_t7"
+parent_slot = "_boss_t6"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4302570"
+frame = 4302570
+
+[[states]]
+slot = "_ratchet_safe"
+parent_slot = "_before_guard2"
+title = "tmp dungeon ratchet"
+description = ""
+tags = ""
+summary_stats = "Frame 7654149"
+frame = 7654149
+
+[[states]]
+slot = "_boss_t8"
+parent_slot = "_boss_t7"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4302782"
+frame = 4302782
+
+[[states]]
+slot = "_boss_t9"
+parent_slot = "_boss_t8"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4303562"
+frame = 4303562
+
+[[states]]
+slot = "_boss_t10"
+parent_slot = "_boss_t9"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4303774"
+frame = 4303774
+
+[[states]]
+slot = "_boss_t11"
+parent_slot = "_boss_t10"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4304355"
+frame = 4304355
+
+[[states]]
+slot = "_boss_t12"
+parent_slot = "_boss_t11"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4305348"
+frame = 4305348
+
+[[states]]
+slot = "_boss_t13"
+parent_slot = "_boss_t12"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4306082"
+frame = 4306082
+
+[[states]]
+slot = "_boss_t14"
+parent_slot = "_boss_t13"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4306663"
+frame = 4306663
+
+[[states]]
+slot = "_boss_t15"
+parent_slot = "_boss_t14"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4306844"
+frame = 4306844
+
+[[states]]
+slot = "_boss_t16"
+parent_slot = "_boss_t15"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4293292"
+frame = 4293292
+
+[[states]]
+slot = "_boss_t17"
+parent_slot = "_boss_t16"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4294285"
+frame = 4294285
+
+[[states]]
+slot = "_boss_t18"
+parent_slot = "_boss_t17"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4295065"
+frame = 4295065
+
+[[states]]
+slot = "_boss_t19"
+parent_slot = "_boss_t18"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4295277"
+frame = 4295277
+
+[[states]]
+slot = "_boss_t20"
+parent_slot = "_boss_t19"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4295489"
+frame = 4295489
+
+[[states]]
+slot = "_boss_t21"
+parent_slot = "_boss_t20"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4296270"
+frame = 4296270
+
+[[states]]
+slot = "_boss_t22"
+parent_slot = "_boss_t21"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4296554"
+frame = 4296554
+
+[[states]]
+slot = "_boss_t23"
+parent_slot = "_boss_t22"
+title = "tmp boss turn"
+description = ""
+tags = ""
+summary_stats = "Frame 4297537"
+frame = 4297537
+
+[[states]]
+slot = "_saro_guard2_done"
+parent_slot = "_boss_t0"
+title = "Dying Saro Cave Guard 2 Defeated (Lv.44)"
+description = "Dogun defeated! Ready to talk to Dying Saro"
+tags = "playthrough"
+summary_stats = "Frame 4309579"
+frame = 4309579
+
+[[states]]
+slot = "_saro_talked"
+parent_slot = "_ratchet_safe"
+title = "Dying Saro Talked + Restocked at Airship (Lv.44)"
+description = "Full HP/MP + 9x Potn 3 + 4x MHerb 2 ready for 7 Runes & Gorsia"
+tags = "playthrough"
+summary_stats = "Frame 4325267"
+frame = 4325267
+
+[[states]]
+slot = "_ow_safe"
+parent_slot = "_saro_talked"
+title = "tmp ow travel"
+description = ""
+tags = ""
+summary_stats = "Frame 7638114"
+frame = 7638114
+
+[[states]]
+slot = "_shrine_6runes"
+parent_slot = "_walk_chunk"
+title = "Shrine of Saro — 6 of 7 Runes Collected"
+description = "Standing in $D5:8EA0 before Sky Rune"
+tags = "playthrough"
+summary_stats = "Frame 5470692"
+frame = 5470692
+
+[[states]]
+slot = "19b_all_7_runes"
+parent_slot = "_walk_chunk"
+title = "Act VI — All 7 Historical Runes Restored at Shrine of Saro!"
+description = "Collected Wizard, Light, Water, Sky, Moon, Wind & Star Runes (0x04..0x0A)!"
+tags = "playthrough"
+summary_stats = "Frame 5472624"
+frame = 5472624
+
+[[states]]
+slot = "19c_before_gorsia"
+parent_slot = "_ratchet_safe"
+title = "Act VI — Lv.44 Facing Final Boss Gorsia!"
+description = "All 7 Runes Ready! Untainted Human Kamil"
+tags = "playthrough"
+summary_stats = "Frame 5486499"
+frame = 5486499
+
+[[states]]
+slot = "_gorsia_t0"
+parent_slot = "19c_before_gorsia"
+title = "_gorsia_t0"
+description = ""
+tags = ""
+summary_stats = "Frame 5480252"
+frame = 5480252
+
+[[states]]
+slot = "_gorsia_sanctum"
+parent_slot = "19c_before_gorsia"
+title = "_gorsia_sanctum"
+description = ""
+tags = ""
+summary_stats = "Frame 5479373"
+frame = 5479373
+
+[[states]]
+slot = "_gorsia_seed_scan"
+parent_slot = "19c_before_gorsia"
+title = "_gorsia_seed_scan"
+description = ""
+tags = ""
+summary_stats = "Frame 5486538"
+frame = 5486538
+
+[[states]]
+slot = "_in_gorsia_sanctum"
+parent_slot = "19c_before_gorsia"
+title = "_in_gorsia_sanctum"
+description = ""
+tags = ""
+summary_stats = "Frame 5479373"
+frame = 5479373
+
+[[states]]
+slot = "_g_t0"
+parent_slot = "19c_before_gorsia"
+title = "_g_t0"
+description = ""
+tags = ""
+summary_stats = "Frame 5480237"
+frame = 5480237
+
+[[states]]
+slot = "_g_scan"
+parent_slot = "19c_before_gorsia"
+title = "_g_scan"
+description = ""
+tags = ""
+summary_stats = "Frame 5491113"
+frame = 5491113
+
+[[states]]
+slot = "_g_scan3"
+parent_slot = "19c_before_gorsia"
+title = "_g_scan3"
+description = ""
+tags = ""
+summary_stats = "Frame 5480132"
+frame = 5480132
+
+[[states]]
+slot = "_g_safe_tile"
+parent_slot = "19c_before_gorsia"
+title = "_g_safe_tile"
+description = ""
+tags = ""
+summary_stats = "Frame 5479840"
+frame = 5479840
+
+[[states]]
+slot = "_g_fast"
+parent_slot = "19c_before_gorsia"
+title = "_g_fast"
+description = ""
+tags = ""
+summary_stats = "Frame 5484272"
+frame = 5484272
+
+[[states]]
+slot = "_g_t1"
+parent_slot = "19c_before_gorsia"
+title = "_g_t1"
+description = ""
+tags = ""
+summary_stats = "Frame 5480848"
+frame = 5480848
+
+[[states]]
+slot = "_g_corridor"
+parent_slot = "19c_before_gorsia"
+title = "_g_corridor"
+description = ""
+tags = ""
+summary_stats = "Frame 5482994"
+frame = 5482994
+
+[[states]]
+slot = "_g_menu_open"
+parent_slot = "19c_before_gorsia"
+title = "_g_menu_open"
+description = ""
+tags = ""
+summary_stats = "Frame 5479954"
+frame = 5479954
+
+[[states]]
+slot = "_gorsia_t0_f96"
+parent_slot = "19c_before_gorsia"
+title = "Gorsia T0 f96"
+description = ""
+tags = ""
+summary_stats = "Frame 5480349"
+frame = 5480349
+
+[[states]]
+slot = "_gorsia_t1_f96"
+parent_slot = "_gorsia_t0_f96"
+title = "Gorsia T1 f96"
+description = ""
+tags = ""
+summary_stats = "Frame 5481014"
+frame = 5481014
+
+[[states]]
+slot = "_gorsia_t0_1425"
+parent_slot = "19c_before_gorsia"
+title = "Gorsia T0 1425"
+description = ""
+tags = ""
+summary_stats = "Frame 5486999"
+frame = 5486999
+
+[[states]]
+slot = "_gorsia_t1_1429"
+parent_slot = "_gorsia_t0_1425"
+title = "Gorsia T1 1429"
+description = ""
+tags = ""
+summary_stats = "Frame 5487399"
+frame = 5487399
+
+[[states]]
+slot = "_gorsia_t0_4d13"
+parent_slot = "_stair_safe"
+title = "_gorsia_t0_4d13"
+description = ""
+tags = ""
+summary_stats = "Frame 5488596"
+frame = 5488596
+
+[[states]]
+slot = "_test_t1"
+parent_slot = "_gorsia_t0_1425"
+title = "_test_t1"
+description = ""
+tags = ""
+summary_stats = "Frame 5487938"
+frame = 5487938
+
+[[states]]
+slot = "_scratch_fortress_battle"
+parent_slot = "_g_menu_open"
+title = "_scratch_fortress_battle"
+description = ""
+tags = ""
+summary_stats = "Frame 5480104"
+frame = 5480104
+
+[[states]]
+slot = "19d_airship_arrived"
+parent_slot = "_ow_safe"
+title = "Act VI — Back at Saro Airship for supplies"
+description = "Traveled from Final Fortress overworld to Saro Airship ($D5:D010) to buy Mirrors/Harps/Potn 3 and grind"
+tags = "playthrough"
+summary_stats = "Frame 5480408"
+frame = 5480408
+
+[[states]]
+slot = "19e_airship_stocked"
+parent_slot = "_walk_chunk"
+title = "Act VI — Airship restock (Harp x2, Mirror x2, B Power/B Aglty x9)"
+description = "Sold Opal/M Water/Antid; bought Harps (anti-VACUUM) and Mirrors (anti-PETRIFY); ready to grind near Saro Airship"
+tags = "playthrough"
+summary_stats = "Frame 5504840"
+frame = 5504840
+
+[[states]]
+slot = "19f_grind_start"
+parent_slot = "_walk_chunk"
+title = "Act VI — Outside Saro Airship, ready to grind"
+description = "Lv44, rested, B Power/B Aglty x9, Harp x2, Mirror x2, Potn3 x9"
+tags = "playthrough"
+summary_stats = "Frame 5506669"
+frame = 5506669
+
+[[states]]
+slot = "_grind_pre"
+parent_slot = "_ow_safe"
+title = "tmp grind pre-battle"
+description = ""
+tags = ""
+summary_stats = "Frame 7587424"
+frame = 7587424
+
+[[states]]
+slot = "19g_grind_progress"
+parent_slot = "_ow_safe"
+title = "Act VI — Grinding near Saro Airship"
+description = "Lv64 exp 745065 gold 130260"
+tags = "playthrough"
+summary_stats = "Frame 7587142"
+frame = 7587142
+
+[[states]]
+slot = "_grind_walk"
+parent_slot = "_grind_pre"
+title = "tmp grind walk"
+description = ""
+tags = ""
+summary_stats = "Frame 7591327"
+frame = 7591327
+
+[[states]]
+slot = "_t_b0"
+parent_slot = "_ow_safe"
+title = "_t_b0"
+description = ""
+tags = ""
+summary_stats = "Frame 5507245"
+frame = 5507245
+
+[[states]]
+slot = "_travel_pre"
+parent_slot = "19g_grind_progress"
+title = "_travel_pre"
+description = ""
+tags = ""
+summary_stats = "Frame 7633683"
+frame = 7633683
+
+[[states]]
+slot = "_oww"
+parent_slot = "_walk_chunk"
+title = "_oww"
+description = ""
+tags = ""
+summary_stats = "Frame 7591591"
+frame = 7591591
+
+[[states]]
+slot = "_pt0"
+parent_slot = "_grind_pre"
+title = "_pt0"
+description = ""
+tags = ""
+summary_stats = "Frame 6725220"
+frame = 6725220
+
+[[states]]
+slot = "19g_lv64"
+parent_slot = "19g_grind_progress"
+title = "Act VI — Lv64 after grinding near Saro Airship"
+description = "Lv64 exp 745065 gold 130260"
+tags = "playthrough"
+summary_stats = "Frame 7587142"
+frame = 7587142
+
+[[states]]
+slot = "19h_final_prep"
+parent_slot = "_walk_chunk"
+title = "Act VI — Lv64, Immo shield, full supplies (Saro's Airship)"
+description = "Vict/Kryn/Immo; Potn3 x9, MHerb2 x9, Harp x9, Mirror x9, B Power x9, B Aglty x9"
+tags = "playthrough"
+summary_stats = "Frame 7632986"
+frame = 7632986
+
+[[states]]
+slot = "_armor_shop"
+parent_slot = "_walk_chunk"
+title = "_armor_shop"
+description = ""
+tags = ""
+summary_stats = "Frame 7631571"
+frame = 7631571
+
+[[states]]
+slot = "19i_before_gorsia"
+parent_slot = "_ratchet_safe"
+title = "Act VI — Lv64 at Gorsia's door"
+description = "Immo shield, full supplies"
+tags = "playthrough"
+summary_stats = "Frame 7645451"
+frame = 7645451
+
+[[states]]
+slot = "_g_start_probe"
+parent_slot = "19i_before_gorsia"
+title = "_g_start_probe"
+description = ""
+tags = ""
+summary_stats = "Frame 7646528"
+frame = 7646528
+
+[[states]]
+slot = "_t2_esc"
+parent_slot = "19i_before_gorsia"
+title = "_t2_esc"
+description = ""
+tags = ""
+summary_stats = "Frame 7653180"
+frame = 7653180
+
+[[states]]
+slot = "19j_p2_tuned"
+parent_slot = "_ratchet_safe"
+title = "Act VI — Gorsia's door, AI seed set (p2 D4B1)"
+description = "Lv64 Immo; setup-safe Gorsia script"
+tags = "playthrough"
+summary_stats = "Frame 7654149"
+frame = 7654149
+
+[[states]]
+slot = "_pre_mherb"
+parent_slot = "19j_p2_tuned"
+title = "_pre_mherb"
+description = ""
+tags = ""
+summary_stats = "Frame 7654149"
+frame = 7654149
+
+[[states]]
+slot = "_mh_base"
+parent_slot = "_pre_mherb"
+title = "_mh_base"
+description = ""
+tags = ""
+summary_stats = "Frame 7656599"
+frame = 7656599
+
+[[states]]
+slot = "_fn_battle"
+parent_slot = "_mh_base"
+title = "_fn_battle"
+description = ""
+tags = ""
+summary_stats = "Frame 7654617"
+frame = 7654617
+
+[[states]]
+slot = "_after_escape"
+parent_slot = "_fn_battle"
+title = "_after_escape"
+description = ""
+tags = ""
+summary_stats = "Frame 7655027"
+frame = 7655027
+
+[[states]]
+slot = "_mh_battle"
+parent_slot = "_mh_base"
+title = "_mh_battle"
+description = ""
+tags = ""
+summary_stats = "Frame 7657475"
+frame = 7657475
+
+[[states]]
+slot = "19k_ready_gorsia"
+parent_slot = "_mh_battle"
+title = "Act VI — Lv64 at Gorsia door, p2 D4B1 tuned, MP 187"
+description = "Immo shield; Potn3 x9, MHerb2 x6, Harp x9, Mirror x9"
+tags = "playthrough"
+summary_stats = "Frame 7658066"
+frame = 7658066
+
+[[states]]
+slot = "_g_start"
+parent_slot = "19k_ready_gorsia"
+title = "_g_start"
+description = ""
+tags = ""
+summary_stats = "Frame 7659143"
+frame = 7659143
+
+[[states]]
+slot = "19l_gorsia_battle_start"
+parent_slot = "_g_start"
+title = "Act VI — Gorsia battle start (p2 D4B1)"
+description = "Lv64 Immo, HP 333 MP 187, setup-safe script"
+tags = "playthrough"
+summary_stats = "Frame 7659143"
+frame = 7659143
+
+[[states]]
+slot = "_gf_t000"
+parent_slot = "19l_gorsia_battle_start"
+title = "_gf_t000"
+description = ""
+tags = ""
+summary_stats = "Frame 7659143"
+frame = 7659143
+
+[[states]]
+slot = "_gf_t001"
+parent_slot = "_gf_t000"
+title = "_gf_t001"
+description = ""
+tags = ""
+summary_stats = "Frame 7659324"
+frame = 7659324
+
+[[states]]
+slot = "_gf_t002"
+parent_slot = "_gf_t001"
+title = "_gf_t002"
+description = ""
+tags = ""
+summary_stats = "Frame 7660427"
+frame = 7660427
+
+[[states]]
+slot = "_gf_t003"
+parent_slot = "_gf_t002"
+title = "_gf_t003"
+description = ""
+tags = ""
+summary_stats = "Frame 7661268"
+frame = 7661268
+
+[[states]]
+slot = "_gf_t004"
+parent_slot = "_gf_t003"
+title = "_gf_t004"
+description = ""
+tags = ""
+summary_stats = "Frame 7662210"
+frame = 7662210
+
+[[states]]
+slot = "_gf_t005"
+parent_slot = "_gf_t004"
+title = "_gf_t005"
+description = ""
+tags = ""
+summary_stats = "Frame 7663137"
+frame = 7663137
+
+[[states]]
+slot = "_gf_t006"
+parent_slot = "_gf_t005"
+title = "_gf_t006"
+description = ""
+tags = ""
+summary_stats = "Frame 7664130"
+frame = 7664130
+
+[[states]]
+slot = "_gf_t007"
+parent_slot = "_gf_t006"
+title = "_gf_t007"
+description = ""
+tags = ""
+summary_stats = "Frame 7665140"
+frame = 7665140
+
+[[states]]
+slot = "_gf_t008"
+parent_slot = "_gf_t007"
+title = "_gf_t008"
+description = ""
+tags = ""
+summary_stats = "Frame 7665981"
+frame = 7665981
+
+[[states]]
+slot = "_gf_t009"
+parent_slot = "_gf_t008"
+title = "_gf_t009"
+description = ""
+tags = ""
+summary_stats = "Frame 7666930"
+frame = 7666930
+
+[[states]]
+slot = "_gf_t010"
+parent_slot = "_gf_t009"
+title = "_gf_t010"
+description = ""
+tags = ""
+summary_stats = "Frame 7667919"
+frame = 7667919
+
+[[states]]
+slot = "_gf_t011"
+parent_slot = "_gf_t010"
+title = "_gf_t011"
+description = ""
+tags = ""
+summary_stats = "Frame 7668966"
+frame = 7668966
+
+[[states]]
+slot = "_gf_t012"
+parent_slot = "_gf_t011"
+title = "_gf_t012"
+description = ""
+tags = ""
+summary_stats = "Frame 7670106"
+frame = 7670106
+
+[[states]]
+slot = "_gf_t013"
+parent_slot = "_gf_t012"
+title = "_gf_t013"
+description = ""
+tags = ""
+summary_stats = "Frame 7671491"
+frame = 7671491
+
+[[states]]
+slot = "_gf_t014"
+parent_slot = "_gf_t013"
+title = "_gf_t014"
+description = ""
+tags = ""
+summary_stats = "Frame 7672859"
+frame = 7672859
+
+[[states]]
+slot = "_gf_t015"
+parent_slot = "_gf_t014"
+title = "_gf_t015"
+description = ""
+tags = ""
+summary_stats = "Frame 7673799"
+frame = 7673799
+
+[[states]]
+slot = "_gf_t016"
+parent_slot = "_gf_t015"
+title = "_gf_t016"
+description = ""
+tags = ""
+summary_stats = "Frame 7675067"
+frame = 7675067
+
+[[states]]
+slot = "_gf_t017"
+parent_slot = "_gf_t016"
+title = "_gf_t017"
+description = ""
+tags = ""
+summary_stats = "Frame 7675433"
+frame = 7675433
+
+[[states]]
+slot = "_gf_t018"
+parent_slot = "_gf_t017"
+title = "_gf_t018"
+description = ""
+tags = ""
+summary_stats = "Frame 7676641"
+frame = 7676641
+
+[[states]]
+slot = "_gf_t019"
+parent_slot = "_gf_t018"
+title = "_gf_t019"
+description = ""
+tags = ""
+summary_stats = "Frame 7677007"
+frame = 7677007
+
+[[states]]
+slot = "_gf_t020"
+parent_slot = "_gf_t019"
+title = "_gf_t020"
+description = ""
+tags = ""
+summary_stats = "Frame 7677343"
+frame = 7677343
+
+[[states]]
+slot = "_gf_t021"
+parent_slot = "_gf_t020"
+title = "_gf_t021"
+description = ""
+tags = ""
+summary_stats = "Frame 7677670"
+frame = 7677670
+
+[[states]]
+slot = "_gf_t022"
+parent_slot = "_gf_t021"
+title = "_gf_t022"
+description = ""
+tags = ""
+summary_stats = "Frame 7678887"
+frame = 7678887
+
+[[states]]
+slot = "_gf_t023"
+parent_slot = "_gf_t022"
+title = "_gf_t023"
+description = ""
+tags = ""
+summary_stats = "Frame 7679214"
+frame = 7679214
+
+[[states]]
+slot = "_gf_t024"
+parent_slot = "_gf_t023"
+title = "_gf_t024"
+description = ""
+tags = ""
+summary_stats = "Frame 7679589"
+frame = 7679589
+
+[[states]]
+slot = "_gf_t025"
+parent_slot = "_gf_t024"
+title = "_gf_t025"
+description = ""
+tags = ""
+summary_stats = "Frame 7679916"
+frame = 7679916
+
+[[states]]
+slot = "_gf_t026"
+parent_slot = "_gf_t025"
+title = "_gf_t026"
+description = ""
+tags = ""
+summary_stats = "Frame 7680282"
+frame = 7680282
+
+[[states]]
+slot = "_gf_t027"
+parent_slot = "_gf_t026"
+title = "_gf_t027"
+description = ""
+tags = ""
+summary_stats = "Frame 7681499"
+frame = 7681499
+
+[[states]]
+slot = "_gf_t028"
+parent_slot = "_gf_t027"
+title = "_gf_t028"
+description = ""
+tags = ""
+summary_stats = "Frame 7681835"
+frame = 7681835
+
+[[states]]
+slot = "_gf_t029"
+parent_slot = "_gf_t028"
+title = "_gf_t029"
+description = ""
+tags = ""
+summary_stats = "Frame 7682201"
+frame = 7682201
+
+[[states]]
+slot = "_gf_t030"
+parent_slot = "_gf_t029"
+title = "_gf_t030"
+description = ""
+tags = ""
+summary_stats = "Frame 7682567"
+frame = 7682567
+
+[[states]]
+slot = "_gf_t031"
+parent_slot = "_gf_t030"
+title = "_gf_t031"
+description = ""
+tags = ""
+summary_stats = "Frame 7683775"
+frame = 7683775
+
+[[states]]
+slot = "_gf_t032"
+parent_slot = "_gf_t031"
+title = "_gf_t032"
+description = ""
+tags = ""
+summary_stats = "Frame 7684150"
+frame = 7684150
+
+[[states]]
+slot = "_gf_t033"
+parent_slot = "_gf_t032"
+title = "_gf_t033"
+description = ""
+tags = ""
+summary_stats = "Frame 7684516"
+frame = 7684516
+
+[[states]]
+slot = "_gf_t034"
+parent_slot = "_gf_t033"
+title = "_gf_t034"
+description = ""
+tags = ""
+summary_stats = "Frame 7685724"
+frame = 7685724
+
+[[states]]
+slot = "_gorsia_hp0"
+parent_slot = "_gf_t034"
+title = "_gorsia_hp0"
+description = ""
+tags = ""
+summary_stats = "Frame 7685900"
+frame = 7685900
+
+[[states]]
+slot = "20_gorsia_defeated"
+parent_slot = "_gorsia_hp0"
+title = "FINALE — Emperor Gorsia Defeated! (untainted, Lv64 Kamil)"
+description = "Planner win in 35 rounds, 0 reloads; p2 D4B1; Kamil HP 204/333 at the end"
+tags = "playthrough"
+summary_stats = "Frame 7686872"
+frame = 7686872
+
+[[states]]
+slot = "21_credits_roll"
+parent_slot = "20_gorsia_defeated"
+title = "THE END — The 7th Saga credits (Presented by ENIX)"
+description = "Completed untainted in play mode; Lv64 Kamil; Gorsia beaten by the worst-case-safe planner"
+tags = "playthrough"
+summary_stats = "Frame 7708473"
+frame = 7708473
+
+[[states]]
+slot = "_fm_a"
+parent_slot = "19g_lv64"
+title = "_fm_a"
+description = ""
+tags = ""
+summary_stats = "Frame 7587246"
+frame = 7587246
+
+[[states]]
+slot = "_fm_b"
+parent_slot = "_fm_a"
+title = "_fm_b"
+description = ""
+tags = ""
+summary_stats = "Frame 7587269"
+frame = 7587269
+
+[[states]]
+slot = "_fm_c"
+parent_slot = "_fm_b"
+title = "_fm_c"
+description = ""
+tags = ""
+summary_stats = "Frame 7587292"
+frame = 7587292
+
+[[states]]
+slot = "_fm_magic"
+parent_slot = "19g_lv64"
+title = "_fm_magic"
+description = ""
+tags = ""
+summary_stats = "Frame 7587515"
+frame = 7587515
+
+[[states]]
+slot = "_fm_sp0"
+parent_slot = "_fm_magic"
+title = "_fm_sp0"
+description = ""
+tags = ""
+summary_stats = "Frame 7587559"
+frame = 7587559
+
+[[states]]
+slot = "_fm_sp8"
+parent_slot = "_fm_sp0"
+title = "_fm_sp8"
+description = ""
+tags = ""
+summary_stats = "Frame 7587711"
+frame = 7587711
+
+[[states]]
+slot = "_fm_item_menu"
+parent_slot = "_fm_sp0"
+title = "_fm_item_menu"
+description = ""
+tags = ""
+summary_stats = "Frame 7587924"
+frame = 7587924
+
+[[states]]
+slot = "_fm_it0"
+parent_slot = "_fm_item_menu"
+title = "_fm_it0"
+description = ""
+tags = ""
+summary_stats = "Frame 7587968"
+frame = 7587968
+
+[[states]]
+slot = "_fm_it6"
+parent_slot = "_fm_it0"
+title = "_fm_it6"
+description = ""
+tags = ""
+summary_stats = "Frame 7588082"
+frame = 7588082
+
+[[states]]
+slot = "_store_front"
+parent_slot = "_walk_chunk"
+title = "_store_front"
+description = ""
+tags = ""
+summary_stats = "Frame 7633450"
+frame = 7633450
+
+[[states]]
+slot = "_store_counter"
+parent_slot = "_store_front"
+title = "_store_counter"
+description = ""
+tags = ""
+summary_stats = "Frame 7633486"
+frame = 7633486
+
+[[states]]
+slot = "_sh_bsq0"
+parent_slot = "_store_counter"
+title = "_sh_bsq0"
+description = ""
+tags = ""
+summary_stats = "Frame 7633634"
+frame = 7633634
+
+[[states]]
+slot = "_sh_bsq1"
+parent_slot = "_sh_bsq0"
+title = "_sh_bsq1"
+description = ""
+tags = ""
+summary_stats = "Frame 7633657"
+frame = 7633657
+
+[[states]]
+slot = "_sh_l0"
+parent_slot = "_sh_bsq1"
+title = "_sh_l0"
+description = ""
+tags = ""
+summary_stats = "Frame 7633784"
+frame = 7633784
+
+[[states]]
+slot = "_sh_l1"
+parent_slot = "_sh_l0"
+title = "_sh_l1"
+description = ""
+tags = ""
+summary_stats = "Frame 7633807"
+frame = 7633807
+
+[[states]]
+slot = "_sh_l3"
+parent_slot = "_sh_l1"
+title = "_sh_l3"
+description = ""
+tags = ""
+summary_stats = "Frame 7633853"
+frame = 7633853
+
+[[states]]
+slot = "_yn0"
+parent_slot = "_sh_l0"
+title = "_yn0"
+description = ""
+tags = ""
+summary_stats = "Frame 7633906"
+frame = 7633906
+
+[[states]]
+slot = "_yn1"
+parent_slot = "_yn0"
+title = "_yn1"
+description = ""
+tags = ""
+summary_stats = "Frame 7633929"
+frame = 7633929
+
+[[states]]
+slot = "_eq_counter"
+parent_slot = "_walk_chunk"
+title = "_eq_counter"
+description = ""
+tags = ""
+summary_stats = "Frame 7633275"
+frame = 7633275
+
+[[states]]
+slot = "_sl0"
+parent_slot = "_store_counter"
+title = "_sl0"
+description = ""
+tags = ""
+summary_stats = "Frame 7633825"
+frame = 7633825
+
+[[states]]
+slot = "_sl1"
+parent_slot = "_sl0"
+title = "_sl1"
+description = ""
+tags = ""
+summary_stats = "Frame 7633844"
+frame = 7633844
+
+[[states]]
+slot = "_sp0"
+parent_slot = "_store_counter"
+title = "_sp0"
+description = ""
+tags = ""
+summary_stats = "Frame 7633761"
+frame = 7633761
+
+[[states]]
+slot = "_sp1"
+parent_slot = "_sp0"
+title = "_sp1"
+description = ""
+tags = ""
+summary_stats = "Frame 7633780"
+frame = 7633780
+
+[[states]]
+slot = "_sp3"
+parent_slot = "_sp1"
+title = "_sp3"
+description = ""
+tags = ""
+summary_stats = "Frame 7633818"
+frame = 7633818
+
+[[states]]
+slot = "_inn_counter"
+parent_slot = "_walk_chunk"
+title = "_inn_counter"
+description = ""
+tags = ""
+summary_stats = "Frame 7633427"
+frame = 7633427
+
+[[states]]
+slot = "_it_on"
+parent_slot = "19j_p2_tuned"
+title = "_it_on"
+description = ""
+tags = ""
+summary_stats = "Frame 7654502"
+frame = 7654502
+
+[[states]]
+slot = "_it_sub0"
+parent_slot = "_it_on"
+title = "_it_sub0"
+description = ""
+tags = ""
+summary_stats = "Frame 7654546"
+frame = 7654546
+
+[[states]]
+slot = "_it_sub1"
+parent_slot = "_it_sub0"
+title = "_it_sub1"
+description = ""
+tags = ""
+summary_stats = "Frame 7654565"
+frame = 7654565
+
+[[states]]
+slot = "_ti_desc_yn"
+parent_slot = "_eq_counter"
+title = "_ti_desc_yn"
+description = ""
+tags = ""
+summary_stats = "Frame 7633653"
+frame = 7633653
+
+[[states]]
+slot = "_ti_print1"
+parent_slot = "_ti_desc_yn"
+title = "_ti_print1"
+description = ""
+tags = ""
+summary_stats = "Frame 7633677"
+frame = 7633677
+
+[[states]]
+slot = "_ti_print2"
+parent_slot = "_ti_print1"
+title = "_ti_print2"
+description = ""
+tags = ""
+summary_stats = "Frame 7633697"
+frame = 7633697
+
+[[states]]
+slot = "_ti_yn"
+parent_slot = "_ti_print2"
+title = "_ti_yn"
+description = ""
+tags = ""
+summary_stats = "Frame 7633897"
+frame = 7633897
+
+[[states]]
+slot = "_ti_yn_no"
+parent_slot = "_ti_yn"
+title = "_ti_yn_no"
+description = ""
+tags = ""
+summary_stats = "Frame 7633912"
+frame = 7633912
+
+[[states]]
+slot = "h_battle_start"
+parent_slot = "05_overworld_lemele"
+title = "Harness: first random battle near Lemele"
+description = ""
+tags = ""
+summary_stats = "Frame 8677"
+frame = 8677
+
+[[states]]
+slot = "lockstep_D001_S02_castle_lemele"
+parent_slot = "03_castle_lemele_throne"
+title = "D001 OBJECT_SPRITE_MISMATCH (S02_castle_lemele #30)"
+description = ""
+tags = ""
+summary_stats = "Frame 5935"
+frame = 5935
+
+[[states]]
+slot = "lockstep_D002_S02_castle_lemele"
+parent_slot = "lockstep_D001_S02_castle_lemele"
+title = "D002 OBJECT_FLIP_OR_OFFSET (S02_castle_lemele #33)"
+description = ""
+tags = ""
+summary_stats = "Frame 5947"
+frame = 5947
+
+[[states]]
+slot = "lockstep_D003_S02_castle_lemele"
+parent_slot = "lockstep_D002_S02_castle_lemele"
+title = "D003 OBJECT_MISSING_OR_EXTRA (S02_castle_lemele #11)"
+description = ""
+tags = ""
+summary_stats = "Frame 5855"
+frame = 5855
+
+[[states]]
+slot = "lockstep_D004_S02_castle_lemele"
+parent_slot = "lockstep_D003_S02_castle_lemele"
+title = "D004 LOGIC_MISMATCH (S02_castle_lemele #12)"
+description = ""
+tags = ""
+summary_stats = "Frame 5859"
+frame = 5859
+
+[[states]]
+slot = "lockstep_D005_S02_castle_lemele"
+parent_slot = "lockstep_D004_S02_castle_lemele"
+title = "D005 LOGIC_MISMATCH (S02_castle_lemele #14)"
+description = ""
+tags = ""
+summary_stats = "Frame 5865"
+frame = 5865
+
+[[states]]
+slot = "lockstep_D006_S03_town_lemele"
+parent_slot = "04_town_of_lemele"
+title = "D006 OBJECT_MISSING_OR_EXTRA (S03_town_lemele #6)"
+description = ""
+tags = ""
+summary_stats = "Frame 6434"
+frame = 6434
+
+[[states]]
+slot = "lockstep_D007_S03_town_lemele"
+parent_slot = "lockstep_D006_S03_town_lemele"
+title = "D007 OBJECT_SPRITE_MISMATCH (S03_town_lemele #23)"
+description = ""
+tags = ""
+summary_stats = "Frame 6506"
+frame = 6506
+
+[[states]]
+slot = "lockstep_D008_S03_town_lemele"
+parent_slot = "lockstep_D007_S03_town_lemele"
+title = "D008 BACKGROUND_MISMATCH (S03_town_lemele #34)"
+description = ""
+tags = ""
+summary_stats = "Frame 6552"
+frame = 6552
+
+[[states]]
+slot = "lockstep_D009_S03_town_lemele"
+parent_slot = "lockstep_D008_S03_town_lemele"
+title = "D009 OBJECT_SPRITE_MISMATCH (S03_town_lemele #19)"
+description = ""
+tags = ""
+summary_stats = "Frame 6487"
+frame = 6487
+
+[[states]]
+slot = "lockstep_D010_S03_town_lemele"
+parent_slot = "lockstep_D009_S03_town_lemele"
+title = "D010 OBJECT_SPRITE_MISMATCH (S03_town_lemele #23)"
+description = ""
+tags = ""
+summary_stats = "Frame 6503"
+frame = 6503
+
+[[states]]
+slot = "lockstep_D011_S04_overworld_lemele"
+parent_slot = "05_overworld_lemele"
+title = "D011 OBJECT_SPRITE_MISMATCH (S04_overworld_lemele #9)"
+description = ""
+tags = ""
+summary_stats = "Frame 8459"
+frame = 8459
+
+[[states]]
+slot = "lockstep_D012_S04_overworld_lemele"
+parent_slot = "lockstep_D011_S04_overworld_lemele"
+title = "D012 BACKGROUND_MISMATCH (S04_overworld_lemele #12)"
+description = ""
+tags = ""
+summary_stats = "Frame 8471"
+frame = 8471
+
+[[states]]
+slot = "lockstep_D013_S05_romus_dungeon"
+parent_slot = "07b_romus_door"
+title = "D013 OBJECT_MISSING_OR_EXTRA (S05_romus_dungeon #4)"
+description = ""
+tags = ""
+summary_stats = "Frame 48662"
+frame = 48662
+
+[[states]]
+slot = "lockstep_D014_S05_romus_dungeon"
+parent_slot = "lockstep_D013_S05_romus_dungeon"
+title = "D014 BACKGROUND_MISMATCH (S05_romus_dungeon #4)"
+description = ""
+tags = ""
+summary_stats = "Frame 48663"
+frame = 48663
+
+[[states]]
+slot = "lockstep_D015_S05_romus_dungeon"
+parent_slot = "lockstep_D014_S05_romus_dungeon"
+title = "D015 OBJECT_MISSING_OR_EXTRA (S05_romus_dungeon #11)"
+description = ""
+tags = ""
+summary_stats = "Frame 48692"
+frame = 48692
+
+[[states]]
+slot = "lockstep_D016_S06_world_acts_I_to_VI"
+parent_slot = "06_town_of_rablesk"
+title = "D016 OBJECT_SPRITE_MISMATCH (S06_world_acts_I_to_VI #2)"
+description = ""
+tags = ""
+summary_stats = "Frame 34875"
+frame = 34875
+
+[[states]]
+slot = "lockstep_D017_S06_world_acts_I_to_VI"
+parent_slot = "07_castle_of_aran"
+title = "D017 OBJECT_SPRITE_MISMATCH (S06_world_acts_I_to_VI #20)"
+description = ""
+tags = ""
+summary_stats = "Frame 112699"
+frame = 112699
+
+[[states]]
+slot = "lockstep_D018_S06_world_acts_I_to_VI"
+parent_slot = "lockstep_D017_S06_world_acts_I_to_VI"
+title = "D018 OBJECT_SPRITE_MISMATCH (S06_world_acts_I_to_VI #23)"
+description = ""
+tags = ""
+summary_stats = "Frame 112711"
+frame = 112711
+
+[[states]]
+slot = "lockstep_D019_S06_world_acts_I_to_VI"
+parent_slot = "08f_before_pison"
+title = "D019 BACKGROUND_MISMATCH (S06_world_acts_I_to_VI #29)"
+description = ""
+tags = ""
+summary_stats = "Frame 196372"
+frame = 196372
+
+[[states]]
+slot = "lockstep_D020_S06_world_acts_I_to_VI"
+parent_slot = "10_bonro_world_map"
+title = "D020 OBJECT_SPRITE_MISMATCH (S06_world_acts_I_to_VI #31)"
+description = ""
+tags = ""
+summary_stats = "Frame 196380"
+frame = 196380
+
+[[states]]
+slot = "lockstep_D021_S06_world_acts_I_to_VI"
+parent_slot = "11_zellis_brantu"
+title = "D021 OBJECT_SPRITE_MISMATCH (S06_world_acts_I_to_VI #32)"
+description = ""
+tags = ""
+summary_stats = "Frame 196384"
+frame = 196384
+
+[[states]]
+slot = "lockstep_D006_S02_castle_lemele"
+parent_slot = "lockstep_D005_S02_castle_lemele"
+title = "D006 LOGIC_MISMATCH (S02_castle_lemele #26)"
+description = ""
+tags = ""
+summary_stats = "Frame 5914"
+frame = 5914
+
+[[states]]
+slot = "lockstep_D011_S03_town_lemele"
+parent_slot = "lockstep_D010_S03_town_lemele"
+title = "D011 OBJECT_SPRITE_MISMATCH (S03_town_lemele #19)"
+description = ""
+tags = ""
+summary_stats = "Frame 6487"
+frame = 6487
+
+[[states]]
+slot = "lockstep_D012_S03_town_lemele"
+parent_slot = "lockstep_D011_S03_town_lemele"
+title = "D012 OBJECT_SPRITE_MISMATCH (S03_town_lemele #23)"
+description = ""
+tags = ""
+summary_stats = "Frame 6503"
+frame = 6503
+
+[[states]]
+slot = "lockstep_D013_S04_overworld_lemele"
+parent_slot = "05_overworld_lemele"
+title = "D013 LOGIC_MISMATCH (S04_overworld_lemele #21)"
+description = ""
+tags = ""
+summary_stats = "Frame 8508"
+frame = 8508
+
+[[states]]
+slot = "lockstep_D014_S04_overworld_lemele"
+parent_slot = "lockstep_D013_S04_overworld_lemele"
+title = "D014 BACKGROUND_MISMATCH (S04_overworld_lemele #12)"
+description = ""
+tags = ""
+summary_stats = "Frame 8471"
+frame = 8471
+
+[[states]]
+slot = "lockstep_D015_S04_overworld_lemele"
+parent_slot = "lockstep_D014_S04_overworld_lemele"
+title = "D015 LOGIC_MISMATCH (S04_overworld_lemele #21)"
+description = ""
+tags = ""
+summary_stats = "Frame 8508"
+frame = 8508
+
+[[states]]
+slot = "lockstep_D016_S05_romus_dungeon"
+parent_slot = "07b_romus_door"
+title = "D016 OBJECT_MISSING_OR_EXTRA (S05_romus_dungeon #4)"
+description = ""
+tags = ""
+summary_stats = "Frame 48663"
+frame = 48663
+
+[[states]]
+slot = "lockstep_D017_S05_romus_dungeon"
+parent_slot = "lockstep_D016_S05_romus_dungeon"
+title = "D017 BACKGROUND_MISMATCH (S05_romus_dungeon #5)"
+description = ""
+tags = ""
+summary_stats = "Frame 48667"
+frame = 48667
+
+[[states]]
+slot = "lockstep_D018_S05_romus_dungeon"
+parent_slot = "lockstep_D017_S05_romus_dungeon"
+title = "D018 LOGIC_MISMATCH (S05_romus_dungeon #8)"
+description = ""
+tags = ""
+summary_stats = "Frame 48680"
+frame = 48680
+
+[[states]]
+slot = "lockstep_D022_S06_world_acts_I_to_VI"
+parent_slot = "lockstep_D021_S06_world_acts_I_to_VI"
+title = "D022 OBJECT_MISSING_OR_EXTRA (S06_world_acts_I_to_VI #23)"
+description = ""
+tags = ""
+summary_stats = "Frame 112711"
+frame = 112711
+
+[[states]]
+slot = "lockstep_D023_S06_world_acts_I_to_VI"
+parent_slot = "lockstep_D022_S06_world_acts_I_to_VI"
+title = "D023 LOGIC_MISMATCH (S06_world_acts_I_to_VI #24)"
+description = ""
+tags = ""
+summary_stats = "Frame 112716"
+frame = 112716
+
+[[states]]
+slot = "lockstep_D024_S06_world_acts_I_to_VI"
+parent_slot = "10_bonro_world_map"
+title = "D024 BACKGROUND_MISMATCH (S06_world_acts_I_to_VI #29)"
+description = ""
+tags = ""
+summary_stats = "Frame 196372"
+frame = 196372
+
+[[states]]
+slot = "lockstep_D005_S03_town_lemele"
+parent_slot = "04_town_of_lemele"
+title = "D005 OBJECT_MISSING_OR_EXTRA (S03_town_lemele #1)"
+description = ""
+tags = ""
+summary_stats = "Frame 6412"
+frame = 6412
+
+[[states]]
+slot = "lockstep_D022_S07_gorsia_final_battles"
+parent_slot = "19l_gorsia_battle_start"
+title = "D022 OBJECT_MISSING_OR_EXTRA (S07_gorsia_final_battles #1)"
+description = ""
+tags = ""
+summary_stats = "Frame 7659143"
+frame = 7659143
+
+[[states]]
+slot = "lockstep_D009_S04_overworld_lemele"
+parent_slot = "05_overworld_lemele"
+title = "D009 LOGIC_MISMATCH (S04_overworld_lemele #21)"
+description = ""
+tags = ""
+summary_stats = "Frame 8511"
+frame = 8511
+
+[[states]]
+slot = "lockstep_D010_S05_romus_dungeon"
+parent_slot = "07b_romus_door"
+title = "D010 OBJECT_MISSING_OR_EXTRA (S05_romus_dungeon #11)"
+description = ""
+tags = ""
+summary_stats = "Frame 48694"
+frame = 48694
+
+[[states]]
+slot = "lockstep_D011_S06_world_acts_I_to_VI"
+parent_slot = "14a2_patrof_castle_hall"
+title = "D011 OBJECT_SPRITE_MISMATCH (S06_world_acts_I_to_VI #46)"
+description = ""
+tags = ""
+summary_stats = "Frame 1248250"
+frame = 1248250
+
+[[states]]
+slot = "lockstep_D012_S06_world_acts_I_to_VI"
+parent_slot = "15c_before_serpent"
+title = "D012 BACKGROUND_MISMATCH (S06_world_acts_I_to_VI #63)"
+description = ""
+tags = ""
+summary_stats = "Frame 2617573"
+frame = 2617573
+
+[[states]]
+slot = "lockstep_D013_S06_world_acts_I_to_VI"
+parent_slot = "16b_before_doros"
+title = "D013 BACKGROUND_MISMATCH (S06_world_acts_I_to_VI #72)"
+description = ""
+tags = ""
+summary_stats = "Frame 2903626"
+frame = 2903626
+
+[[states]]
+slot = "lockstep_D014_S06_world_acts_I_to_VI"
+parent_slot = "17a_luze_ground"
+title = "D014 OBJECT_MISSING_OR_EXTRA (S06_world_acts_I_to_VI #73)"
+description = ""
+tags = ""
+summary_stats = "Frame 3643107"
+frame = 3643107
+
+[[states]]
+slot = "lockstep_D015_S07_gorsia_final_battles"
+parent_slot = "19l_gorsia_battle_start"
+title = "D015 OBJECT_MISSING_OR_EXTRA (S07_gorsia_final_battles #1)"
+description = ""
+tags = ""
+summary_stats = "Frame 7659143"
+frame = 7659143
+
+[[states]]
+slot = "lockstep_D008_S04_overworld_lemele"
+parent_slot = "05_overworld_lemele"
+title = "D008 LOGIC_MISMATCH (S04_overworld_lemele #21)"
+description = ""
+tags = ""
+summary_stats = "Frame 8511"
+frame = 8511
+
+[[states]]
+slot = "lockstep_D009_S06_world_acts_I_to_VI"
+parent_slot = "17a_luze_ground"
+title = "D009 OBJECT_MISSING_OR_EXTRA (S06_world_acts_I_to_VI #73)"
+description = ""
+tags = ""
+summary_stats = "Frame 3643107"
+frame = 3643107
+
+[[states]]
+slot = "lockstep_D003_S03_town_lemele"
+parent_slot = "04_town_of_lemele"
+title = "D003 OBJECT_SPRITE_MISMATCH (S03_town_lemele #23)"
+description = ""
+tags = ""
+summary_stats = "Frame 6506"
+frame = 6506
+
+[[states]]
+slot = "lockstep_D004_S03_town_lemele"
+parent_slot = "lockstep_D003_S03_town_lemele"
+title = "D004 OBJECT_MISSING_OR_EXTRA (S03_town_lemele #27)"
+description = ""
+tags = ""
+summary_stats = "Frame 6524"
+frame = 6524
+
+[[states]]
+slot = "lockstep_D001_CH02_lemele_castle_to_overworld"
+parent_slot = "03_castle_lemele_throne"
+title = "D001 OBJECT_SPRITE_MISMATCH (CH02_lemele_castle_to_overworld #88)"
+description = ""
+tags = ""
+summary_stats = "Frame 6344"
+frame = 6344
+
+[[states]]
+slot = "lockstep_D002_CH02_lemele_castle_to_overworld"
+parent_slot = "lockstep_D001_CH02_lemele_castle_to_overworld"
+title = "D002 OBJECT_FLIP_OR_OFFSET (CH02_lemele_castle_to_overworld #95)"
+description = ""
+tags = ""
+summary_stats = "Frame 6372"
+frame = 6372
+
+[[states]]
+slot = "lockstep_D003_CH02_lemele_castle_to_overworld"
+parent_slot = "lockstep_D002_CH02_lemele_castle_to_overworld"
+title = "D003 OBJECT_FLIP_OR_OFFSET (CH02_lemele_castle_to_overworld #98)"
+description = ""
+tags = ""
+summary_stats = "Frame 6384"
+frame = 6384
+
+[[states]]
+slot = "lockstep_D004_CH02_lemele_castle_to_overworld"
+parent_slot = "lockstep_D003_CH02_lemele_castle_to_overworld"
+title = "D004 OBJECT_MISSING_OR_EXTRA (CH02_lemele_castle_to_overworld #107)"
+description = ""
+tags = ""
+summary_stats = "Frame 6422"
+frame = 6422
+
+[[states]]
+slot = "lockstep_D005_CH02_lemele_castle_to_overworld"
+parent_slot = "lockstep_D004_CH02_lemele_castle_to_overworld"
+title = "D005 LOGIC_MISMATCH (CH02_lemele_castle_to_overworld #108)"
+description = ""
+tags = ""
+summary_stats = "Frame 6426"
+frame = 6426
+
+[[states]]
+slot = "lockstep_D006_CH02_lemele_castle_to_overworld"
+parent_slot = "lockstep_D005_CH02_lemele_castle_to_overworld"
+title = "D006 LOGIC_MISMATCH (CH02_lemele_castle_to_overworld #124)"
+description = ""
+tags = ""
+summary_stats = "Frame 6493"
+frame = 6493
+
+[[states]]
+slot = "lockstep_D007_CH03_overworld_rablesk_to_aran"
+parent_slot = "05_overworld_lemele"
+title = "D007 OBJECT_MISSING_OR_EXTRA (CH03_overworld_rablesk_to_aran #194)"
+description = ""
+tags = ""
+summary_stats = "Frame 11568"
+frame = 11568
+
+[[states]]
+slot = "lockstep_D008_CH03_overworld_rablesk_to_aran"
+parent_slot = "lockstep_D007_CH03_overworld_rablesk_to_aran"
+title = "D008 OBJECT_MISSING_OR_EXTRA (CH03_overworld_rablesk_to_aran #195)"
+description = ""
+tags = ""
+summary_stats = "Frame 11572"
+frame = 11572
+
+[[states]]
+slot = "lockstep_D009_CH03_overworld_rablesk_to_aran"
+parent_slot = "lockstep_D008_CH03_overworld_rablesk_to_aran"
+title = "D009 OBJECT_FLIP_OR_OFFSET (CH03_overworld_rablesk_to_aran #210)"
+description = ""
+tags = ""
+summary_stats = "Frame 11636"
+frame = 11636
+
+[[states]]
+slot = "lockstep_D010_CH03_overworld_rablesk_to_aran"
+parent_slot = "lockstep_D009_CH03_overworld_rablesk_to_aran"
+title = "D010 OBJECT_FLIP_OR_OFFSET (CH03_overworld_rablesk_to_aran #211)"
+description = ""
+tags = ""
+summary_stats = "Frame 11640"
+frame = 11640
+
+[[states]]
+slot = "lockstep_D011_CH03_overworld_rablesk_to_aran"
+parent_slot = "lockstep_D010_CH03_overworld_rablesk_to_aran"
+title = "D011 OBJECT_SPRITE_MISMATCH (CH03_overworld_rablesk_to_aran #219)"
+description = ""
+tags = ""
+summary_stats = "Frame 11672"
+frame = 11672
+
+[[states]]
+slot = "lockstep_D012_CH03_overworld_rablesk_to_aran"
+parent_slot = "lockstep_D011_CH03_overworld_rablesk_to_aran"
+title = "D012 OBJECT_MISSING_OR_EXTRA (CH03_overworld_rablesk_to_aran #220)"
+description = ""
+tags = ""
+summary_stats = "Frame 11678"
+frame = 11678
+
+[[states]]
+slot = "lockstep_D013_CH04_aran_4chambers_and_romus"
+parent_slot = "lockstep_D012_CH03_overworld_rablesk_to_aran"
+title = "D013 BACKGROUND_MISMATCH (CH04_aran_4chambers_and_romus #270)"
+description = ""
+tags = ""
+summary_stats = "Frame 16820"
+frame = 16820
+
+[[states]]
+slot = "lockstep_D014_CH04_aran_4chambers_and_romus"
+parent_slot = "lockstep_D013_CH04_aran_4chambers_and_romus"
+title = "D014 BACKGROUND_MISMATCH (CH04_aran_4chambers_and_romus #278)"
+description = ""
+tags = ""
+summary_stats = "Frame 16852"
+frame = 16852
+
+[[states]]
+slot = "lockstep_D015_CH04_aran_4chambers_and_romus"
+parent_slot = "lockstep_D014_CH04_aran_4chambers_and_romus"
+title = "D015 BACKGROUND_MISMATCH (CH04_aran_4chambers_and_romus #97)"
+description = ""
+tags = ""
+summary_stats = "Frame 15044"
+frame = 15044
+
+[[states]]
+slot = "lockstep_D016_CH04_aran_4chambers_and_romus"
+parent_slot = "lockstep_D015_CH04_aran_4chambers_and_romus"
+title = "D016 BACKGROUND_MISMATCH (CH04_aran_4chambers_and_romus #105)"
+description = ""
+tags = ""
+summary_stats = "Frame 15078"
+frame = 15078
+
+[[states]]
+slot = "lockstep_D017_CH04_aran_4chambers_and_romus"
+parent_slot = "lockstep_D016_CH04_aran_4chambers_and_romus"
+title = "D017 BACKGROUND_MISMATCH (CH04_aran_4chambers_and_romus #118)"
+description = ""
+tags = ""
+summary_stats = "Frame 15132"
+frame = 15132
+
+[[states]]
+slot = "lockstep_D018_CH04_aran_4chambers_and_romus"
+parent_slot = "lockstep_D017_CH04_aran_4chambers_and_romus"
+title = "D018 BACKGROUND_MISMATCH (CH04_aran_4chambers_and_romus #129)"
+description = ""
+tags = ""
+summary_stats = "Frame 15176"
+frame = 15176
+
+[[states]]
+slot = "lockstep_D019_CH05_earth_gate_and_pison"
+parent_slot = "08c_earth_gate_entrance"
+title = "D019 BACKGROUND_MISMATCH (CH05_earth_gate_and_pison #13)"
+description = ""
+tags = ""
+summary_stats = "Frame 112732"
+frame = 112732
+
+[[states]]
+slot = "lockstep_D020_CH05_earth_gate_and_pison"
+parent_slot = "08f_before_pison"
+title = "D020 OBJECT_MISSING_OR_EXTRA (CH05_earth_gate_and_pison #21)"
+description = ""
+tags = ""
+summary_stats = "Frame 112984"
+frame = 112984
+
+[[states]]
+slot = "lockstep_D021_CH05_earth_gate_and_pison"
+parent_slot = "lockstep_D020_CH05_earth_gate_and_pison"
+title = "D021 BACKGROUND_MISMATCH (CH05_earth_gate_and_pison #19)"
+description = ""
+tags = ""
+summary_stats = "Frame 112786"
+frame = 112786
+
+[[states]]
+slot = "lockstep_D022_CH06_act2_bonro_zellis_melenam"
+parent_slot = "11_zellis_brantu"
+title = "D022 OBJECT_MISSING_OR_EXTRA (CH06_act2_bonro_zellis_melenam #50)"
+description = ""
+tags = ""
+summary_stats = "Frame 211065"
+frame = 211065
+
+[[states]]
+slot = "lockstep_D023_CH06_act2_bonro_zellis_melenam"
+parent_slot = "11c_melenam_ruins1"
+title = "D023 OBJECT_MISSING_OR_EXTRA (CH06_act2_bonro_zellis_melenam #48)"
+description = ""
+tags = ""
+summary_stats = "Frame 211001"
+frame = 211001
+
+[[states]]
+slot = "lockstep_D024_CH07_act3_patrof_duel_bonecave"
+parent_slot = "13b_continent3_eygus_approach"
+title = "D024 BACKGROUND_MISMATCH (CH07_act3_patrof_duel_bonecave #18)"
+description = ""
+tags = ""
+summary_stats = "Frame 1143955"
+frame = 1143955
+
+[[states]]
+slot = "lockstep_D025_CH07_act3_patrof_duel_bonecave"
+parent_slot = "13c_continent4_pell_approach"
+title = "D025 OBJECT_SPRITE_MISMATCH (CH07_act3_patrof_duel_bonecave #32)"
+description = ""
+tags = ""
+summary_stats = "Frame 1250453"
+frame = 1250453
+
+[[states]]
+slot = "lockstep_D026_CH07_act3_patrof_duel_bonecave"
+parent_slot = "14b_before_patrof_duel"
+title = "D026 OBJECT_SPRITE_MISMATCH (CH07_act3_patrof_duel_bonecave #32)"
+description = ""
+tags = ""
+summary_stats = "Frame 1250453"
+frame = 1250453
+
+[[states]]
+slot = "lockstep_D027_CH07_act3_patrof_duel_bonecave"
+parent_slot = "lockstep_D026_CH07_act3_patrof_duel_bonecave"
+title = "D027 OBJECT_MISSING_OR_EXTRA (CH07_act3_patrof_duel_bonecave #33)"
+description = ""
+tags = ""
+summary_stats = "Frame 1250459"
+frame = 1250459
+
+[[states]]
+slot = "lockstep_D028_CH08_act3_serpent_doros_luze"
+parent_slot = "15b_northern_continent"
+title = "D028 LOGIC_MISMATCH (CH08_act3_serpent_doros_luze #4)"
+description = ""
+tags = ""
+summary_stats = "Frame 1674258"
+frame = 1674258
+
+[[states]]
+slot = "lockstep_D029_CH08_act3_serpent_doros_luze"
+parent_slot = "lockstep_D028_CH08_act3_serpent_doros_luze"
+title = "D029 LOGIC_MISMATCH (CH08_act3_serpent_doros_luze #7)"
+description = ""
+tags = ""
+summary_stats = "Frame 1674272"
+frame = 1674272
+
+[[states]]
+slot = "lockstep_D030_CH08_act3_serpent_doros_luze"
+parent_slot = "lockstep_D029_CH08_act3_serpent_doros_luze"
+title = "D030 LOGIC_MISMATCH (CH08_act3_serpent_doros_luze #4)"
+description = ""
+tags = ""
+summary_stats = "Frame 1674258"
+frame = 1674258
+
+[[states]]
+slot = "lockstep_D031_CH08_act3_serpent_doros_luze"
+parent_slot = "lockstep_D030_CH08_act3_serpent_doros_luze"
+title = "D031 LOGIC_MISMATCH (CH08_act3_serpent_doros_luze #7)"
+description = ""
+tags = ""
+summary_stats = "Frame 1674272"
+frame = 1674272
+
+[[states]]
+slot = "lockstep_D032_CH09_timewarp_past_world"
+parent_slot = "18b_western_continent"
+title = "D032 OBJECT_SPRITE_MISMATCH (CH09_timewarp_past_world #32)"
+description = ""
+tags = ""
+summary_stats = "Frame 4186463"
+frame = 4186463
+
+[[states]]
+slot = "lockstep_D033_CH09_timewarp_past_world"
+parent_slot = "19a_airship_geared"
+title = "D033 LOGIC_MISMATCH (CH09_timewarp_past_world #32)"
+description = ""
+tags = ""
+summary_stats = "Frame 4186463"
+frame = 4186463
+
+[[states]]
+slot = "lockstep_D034_CH09_timewarp_past_world"
+parent_slot = "lockstep_D033_CH09_timewarp_past_world"
+title = "D034 LOGIC_MISMATCH (CH09_timewarp_past_world #33)"
+description = ""
+tags = ""
+summary_stats = "Frame 4186469"
+frame = 4186469
+
+[[states]]
+slot = "lockstep_D021_CH06_act2_bonro_zellis_melenam"
+parent_slot = "11c_melenam_ruins1"
+title = "D021 OBJECT_MISSING_OR_EXTRA (CH06_act2_bonro_zellis_melenam #50)"
+description = ""
+tags = ""
+summary_stats = "Frame 211073"
+frame = 211073
+
+[[states]]
+slot = "lockstep_D022_CH07_act3_patrof_duel_bonecave"
+parent_slot = "13b_continent3_eygus_approach"
+title = "D022 BACKGROUND_MISMATCH (CH07_act3_patrof_duel_bonecave #9)"
+description = ""
+tags = ""
+summary_stats = "Frame 1128746"
+frame = 1128746
+
+[[states]]
+slot = "lockstep_D023_CH07_act3_patrof_duel_bonecave"
+parent_slot = "13c_continent4_pell_approach"
+title = "D023 BACKGROUND_MISMATCH (CH07_act3_patrof_duel_bonecave #9)"
+description = ""
+tags = ""
+summary_stats = "Frame 1128746"
+frame = 1128746
+
+[[states]]
+slot = "lockstep_D025_CH08_act3_serpent_doros_luze"
+parent_slot = "15b_northern_continent"
+title = "D025 OBJECT_MISSING_OR_EXTRA (CH08_act3_serpent_doros_luze #1)"
+description = ""
+tags = ""
+summary_stats = "Frame 1674244"
+frame = 1674244
+
+[[states]]
+slot = "lockstep_D026_CH08_act3_serpent_doros_luze"
+parent_slot = "lockstep_D025_CH08_act3_serpent_doros_luze"
+title = "D026 OBJECT_MISSING_OR_EXTRA (CH08_act3_serpent_doros_luze #1)"
+description = ""
+tags = ""
+summary_stats = "Frame 1674244"
+frame = 1674244
+
+[[states]]
+slot = "lockstep_D027_CH08_act3_serpent_doros_luze"
+parent_slot = "lockstep_D026_CH08_act3_serpent_doros_luze"
+title = "D027 LOGIC_MISMATCH (CH08_act3_serpent_doros_luze #2)"
+description = ""
+tags = ""
+summary_stats = "Frame 1674250"
+frame = 1674250
+
+[[states]]
+slot = "lockstep_D029_CH09_timewarp_past_world"
+parent_slot = "18b_western_continent"
+title = "D029 OBJECT_MISSING_OR_EXTRA (CH09_timewarp_past_world #2)"
+description = ""
+tags = ""
+summary_stats = "Frame 3714422"
+frame = 3714422
+
+[[states]]
+slot = "lockstep_D030_CH09_timewarp_past_world"
+parent_slot = "lockstep_D029_CH09_timewarp_past_world"
+title = "D030 OBJECT_MISSING_OR_EXTRA (CH09_timewarp_past_world #2)"
+description = ""
+tags = ""
+summary_stats = "Frame 3714422"
+frame = 3714422
+
+[[states]]
+slot = "lockstep_D031_CH09_timewarp_past_world"
+parent_slot = "19a_airship_geared"
+title = "D031 OBJECT_FLIP_OR_OFFSET (CH09_timewarp_past_world #4)"
+description = ""
+tags = ""
+summary_stats = "Frame 3714430"
+frame = 3714430
+
+[[states]]
+slot = "_probe_boat_bak"
+parent_slot = "tmp:full_playthrough_restore"
+title = "bak"
+description = ""
+tags = ""
+summary_stats = "Frame 7687917"
+frame = 7687917
+
+[[states]]
+slot = "_probe_boat2_bak"
+parent_slot = "_probe_boat_bak"
+title = "bak"
+description = ""
+tags = ""
+summary_stats = "Frame 7687917"
+frame = 7687917
+
+[[states]]
+slot = "_probe_m7_bak"
+parent_slot = "tmp:full_playthrough_restore"
+title = "bak"
+description = ""
+tags = ""
+summary_stats = "Frame 7687917"
+frame = 7687917
+
+[[states]]
+slot = "_probe_run3_bak"
+parent_slot = "_probe_m7_bak"
+title = "bak"
+description = ""
+tags = ""
+summary_stats = "Frame 7687917"
+frame = 7687917
+
+[[states]]
+slot = "_probe_lat2_bak"
+parent_slot = "_probe_run3_bak"
+title = "bak"
+description = ""
+tags = ""
+summary_stats = "Frame 7687917"
+frame = 7687917
+
+[[states]]
+slot = "_probe_lat3_bak"
+parent_slot = "_probe_lat2_bak"
+title = "bak"
+description = ""
+tags = ""
+summary_stats = "Frame 7687917"
+frame = 7687917
+
+[[states]]
+slot = "_probe_owicon_bak"
+parent_slot = "_probe_lat3_bak"
+title = "bak"
+description = ""
+tags = ""
+summary_stats = "Frame 7687917"
+frame = 7687917
+
+[[states]]
+slot = "_probe_water_bak"
+parent_slot = "_probe_owicon_bak"
+title = "bak"
+description = ""
+tags = ""
+summary_stats = "Frame 7687917"
+frame = 7687917
+
+[[states]]
+slot = "_probe_hud_bak"
+parent_slot = "_probe_water_bak"
+title = "bak"
+description = ""
+tags = ""
+summary_stats = "Frame 7687917"
+frame = 7687917
+
+[[states]]
+slot = "lockstep_D022_CH08_act3_serpent_doros_luze"
+parent_slot = "15b_northern_continent"
+title = "D022 BACKGROUND_MISMATCH (CH08_act3_serpent_doros_luze #1)"
+description = ""
+tags = ""
+summary_stats = "Frame 1674244"
+frame = 1674244
+
+[[states]]
+slot = "lockstep_D023_CH09_timewarp_past_world"
+parent_slot = "18b_western_continent"
+title = "D023 OBJECT_MISSING_OR_EXTRA (CH09_timewarp_past_world #2)"
+description = ""
+tags = ""
+summary_stats = "Frame 3714424"
+frame = 3714424
+
+[[states]]
+slot = "_probe_app7_bak"
+parent_slot = "tmp:full_playthrough_restore"
+title = "bak"
+description = ""
+tags = ""
+summary_stats = "Frame 7687917"
+frame = 7687917
+
+[[states]]
+slot = "_probe_app7b_bak"
+parent_slot = "_probe_app7_bak"
+title = "bak"
+description = ""
+tags = ""
+summary_stats = "Frame 7687917"
+frame = 7687917
+
+[[states]]
+slot = "lockstep_D019_CH06_act2_bonro_zellis_melenam"
+parent_slot = "11c_melenam_ruins1"
+title = "D019 OBJECT_MISSING_OR_EXTRA (CH06_act2_bonro_zellis_melenam #50)"
+description = ""
+tags = ""
+summary_stats = "Frame 211073"
+frame = 211073
+
+[[states]]
+slot = "lockstep_D020_CH08_act3_serpent_doros_luze"
+parent_slot = "15b_northern_continent"
+title = "D020 BACKGROUND_MISMATCH (CH08_act3_serpent_doros_luze #1)"
+description = ""
+tags = ""
+summary_stats = "Frame 1674244"
+frame = 1674244
+
+[[states]]
+slot = "lockstep_D021_CH09_timewarp_past_world"
+parent_slot = "18b_western_continent"
+title = "D021 OBJECT_MISSING_OR_EXTRA (CH09_timewarp_past_world #2)"
+description = ""
+tags = ""
+summary_stats = "Frame 3714424"
+frame = 3714424
+
+[[states]]
+slot = "lockstep_D022_CH12_extra_battles_and_all7"
+parent_slot = "h_battle_start"
+title = "D022 OBJECT_MISSING_OR_EXTRA (CH12_extra_battles_and_all7 #1)"
+description = ""
+tags = ""
+summary_stats = "Frame 8677"
+frame = 8677
+
+[[states]]
+slot = "lockstep_D023_CH12_extra_battles_and_all7"
+parent_slot = "_pison_turn1"
+title = "D023 OBJECT_MISSING_OR_EXTRA (CH12_extra_battles_and_all7 #11)"
+description = ""
+tags = ""
+summary_stats = "Frame 113748"
+frame = 113748
+
+[[states]]
+slot = "_probe_hb_bak"
+parent_slot = "tmp:full_playthrough_restore"
+title = "bak"
+description = ""
+tags = ""
+summary_stats = "Frame 7687917"
+frame = 7687917
+
+[[states]]
+slot = "lockstep_D015_CH06_act2_bonro_zellis_melenam"
+parent_slot = "11c_melenam_ruins1"
+title = "D015 OBJECT_MISSING_OR_EXTRA (CH06_act2_bonro_zellis_melenam #50)"
+description = ""
+tags = ""
+summary_stats = "Frame 211073"
+frame = 211073
+
+[[states]]
+slot = "lockstep_D016_CH08_act3_serpent_doros_luze"
+parent_slot = "15b_northern_continent"
+title = "D016 BACKGROUND_MISMATCH (CH08_act3_serpent_doros_luze #1)"
+description = ""
+tags = ""
+summary_stats = "Frame 1674244"
+frame = 1674244
+
+[[states]]
+slot = "lockstep_D017_CH09_timewarp_past_world"
+parent_slot = "18b_western_continent"
+title = "D017 OBJECT_MISSING_OR_EXTRA (CH09_timewarp_past_world #2)"
+description = ""
+tags = ""
+summary_stats = "Frame 3714424"
+frame = 3714424
+
+[[states]]
+slot = "_probe_gaps_bak"
+parent_slot = "tmp:full_playthrough_restore"
+title = "bak"
+description = ""
+tags = ""
+summary_stats = "Frame 7687917"
+frame = 7687917
+
+[[states]]
+slot = "_probe_anim_bak"
+parent_slot = "_probe_gaps_bak"
+title = "bak"
+description = ""
+tags = ""
+summary_stats = "Frame 7687917"
+frame = 7687917
+
+[[states]]
+slot = "_probe_brantu_bak"
+parent_slot = "_probe_anim_bak"
+title = "bak"
+description = ""
+tags = ""
+summary_stats = "Frame 7687917"
+frame = 7687917
+
+[[states]]
+slot = "_probe_brspr_bak"
+parent_slot = "_probe_brantu_bak"
+title = "bak"
+description = ""
+tags = ""
+summary_stats = "Frame 7687917"
+frame = 7687917
+
+[[states]]
+slot = "_probe_brspr2_bak"
+parent_slot = "_probe_brspr_bak"
+title = "bak"
+description = ""
+tags = ""
+summary_stats = "Frame 7687917"
+frame = 7687917
+
+[[states]]
+slot = "_probe_br3_bak"
+parent_slot = "_probe_brspr2_bak"
+title = "bak"
+description = ""
+tags = ""
+summary_stats = "Frame 7687917"
+frame = 7687917
+
+[[states]]
+slot = "lockstep_D018_CH13_polish_brantu_ui_and_audio"
+parent_slot = "12c6_inside_ruins2_live"
+title = "D018 OBJECT_MISSING_OR_EXTRA (CH13_polish_brantu_ui_and_audio #12)"
+description = ""
+tags = ""
+summary_stats = "Frame 420213"
+frame = 420213
+

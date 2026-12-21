@@ -1,0 +1,22 @@
+# Discovered State Enums
+
+[enums.on_ground_state]
+type = "u8"
+values = { 0 = "airborne", 255 = "grounded" }
+
+[enums.exit_choice]
+type = "u8"
+values = { 0 = "left_door", 1 = "right_door" }
+
+[enums.room_flags_bits]
+type = "u8"
+values = { 0 = "normal", 1 = "unarmored", 2 = "invulnerable_blinking", 3 = "unarmored_and_invulnerable", 4 = "player_life_lost", 8 = "exit_arrows_active", 9 = "unarmored_and_exit_arrows_active", 16 = "left_exit_taken", 24 = "left_exit_with_arrows", 32 = "right_exit_taken", 40 = "right_exit_with_arrows" }
+
+[enums.enemy_type]
+type = "u8"
+values = { 0 = "lobo_wolf_patrol", 1 = "franky_patrol", 2 = "vampiro_bat_patrol", 3 = "fantasma_timeout_homing_ghost", 255 = "inactive" }
+
+[enums.joypad_mapped_bits]
+type = "u8"
+values = { 0 = "none", 1 = "up", 2 = "down", 4 = "left", 8 = "right", 128 = "jump" }
+

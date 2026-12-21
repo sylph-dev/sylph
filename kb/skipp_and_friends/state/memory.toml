@@ -1,0 +1,232 @@
+# Discovered WRAM Symbols
+
+[[symbols]]
+address = "wram:000082"
+name = "current_level"
+type = "u8"
+role = "game_state"
+status = "confirmed"
+confidence = 1.00
+description = "Active stage index (0..8)"
+evidence = ["exp-0001"]
+
+[[symbols]]
+address = "wram:000052"
+name = "active_hero"
+type = "u8"
+role = "player_id"
+status = "confirmed"
+confidence = 1.00
+description = "Selected friend (0=Skipp, 1=Wedge, 2=Apple)"
+evidence = ["exp-0002"]
+
+[[symbols]]
+address = "wram:000069"
+name = "level_won"
+type = "u8"
+role = "game_state"
+status = "confirmed"
+confidence = 1.00
+description = "1 when all 3 friends reach exit"
+evidence = ["exp-0003"]
+
+[[symbols]]
+address = "wram:00008b"
+name = "skipp.hp"
+type = "u8"
+role = "health"
+status = "confirmed"
+confidence = 1.00
+description = "Skipp hearts"
+evidence = ["exp-0004"]
+
+[[symbols]]
+address = "wram:00008c"
+name = "wedge.hp"
+type = "u8"
+role = "health"
+status = "confirmed"
+confidence = 1.00
+description = "Wedge hearts"
+evidence = ["exp-0005"]
+
+[[symbols]]
+address = "wram:00008d"
+name = "apple.hp"
+type = "u8"
+role = "health"
+status = "confirmed"
+confidence = 1.00
+description = "Apple hearts"
+evidence = ["exp-0006"]
+
+[[symbols]]
+address = "wram:00008e"
+name = "skipp.rocket"
+type = "u8"
+role = "ammo"
+status = "confirmed"
+confidence = 1.00
+description = "Skipp Rocket ammo (A/X)"
+evidence = ["exp-0007"]
+
+[[symbols]]
+address = "wram:00008f"
+name = "wedge.laser"
+type = "u8"
+role = "ammo"
+status = "confirmed"
+confidence = 1.00
+description = "Wedge Laser ammo (A/X)"
+evidence = ["exp-0008"]
+
+[[symbols]]
+address = "wram:000090"
+name = "apple.cardkey"
+type = "u8"
+role = "ammo"
+status = "confirmed"
+confidence = 1.00
+description = "Apple Cardkey count (A/X)"
+evidence = ["exp-0009"]
+
+[[symbols]]
+address = "wram:000091"
+name = "skipp.explode"
+type = "u8"
+role = "ammo"
+status = "confirmed"
+confidence = 1.00
+description = "Skipp Explode ammo (B/Y)"
+evidence = ["exp-0010"]
+
+[[symbols]]
+address = "wram:000092"
+name = "wedge.barrier"
+type = "u8"
+role = "ammo"
+status = "confirmed"
+confidence = 1.00
+description = "Wedge Barrier ammo (B/Y)"
+evidence = ["exp-0011"]
+
+[[symbols]]
+address = "wram:000093"
+name = "apple.scream"
+type = "u8"
+role = "ammo"
+status = "confirmed"
+confidence = 1.00
+description = "Apple Scream ammo (B/Y)"
+evidence = ["exp-0012"]
+
+[[symbols]]
+address = "wram:00009d"
+name = "skipp.x"
+type = "u8"
+role = "coord_x"
+status = "confirmed"
+confidence = 1.00
+description = "Skipp tile X"
+evidence = ["exp-0013"]
+
+[[symbols]]
+address = "wram:00009e"
+name = "wedge.x"
+type = "u8"
+role = "coord_x"
+status = "confirmed"
+confidence = 1.00
+description = "Wedge tile X"
+evidence = ["exp-0014"]
+
+[[symbols]]
+address = "wram:00009f"
+name = "apple.x"
+type = "u8"
+role = "coord_x"
+status = "confirmed"
+confidence = 1.00
+description = "Apple tile X"
+evidence = ["exp-0015"]
+
+[[symbols]]
+address = "wram:0000a3"
+name = "skipp.y"
+type = "u8"
+role = "coord_y"
+status = "confirmed"
+confidence = 1.00
+description = "Skipp tile Y"
+evidence = ["exp-0016"]
+
+[[symbols]]
+address = "wram:0000a4"
+name = "wedge.y"
+type = "u8"
+role = "coord_y"
+status = "confirmed"
+confidence = 1.00
+description = "Wedge tile Y"
+evidence = ["exp-0017"]
+
+[[symbols]]
+address = "wram:0000a5"
+name = "apple.y"
+type = "u8"
+role = "coord_y"
+status = "confirmed"
+confidence = 1.00
+description = "Apple tile Y"
+evidence = ["exp-0018"]
+
+[[symbols]]
+address = "wram:000d5a"
+name = "skipp.escaped"
+type = "u8"
+role = "goal_flag"
+status = "confirmed"
+confidence = 1.00
+description = "1 when Skipp exited level"
+evidence = ["exp-0019"]
+
+[[symbols]]
+address = "wram:000d5b"
+name = "wedge.escaped"
+type = "u8"
+role = "goal_flag"
+status = "confirmed"
+confidence = 1.00
+description = "1 when Wedge exited level"
+evidence = ["exp-0020"]
+
+[[symbols]]
+address = "wram:000d5c"
+name = "apple.escaped"
+type = "u8"
+role = "goal_flag"
+status = "confirmed"
+confidence = 1.00
+description = "1 when Apple exited level"
+evidence = ["exp-0021"]
+
+[[symbols]]
+address = "wram:00070f"
+name = "map.width"
+type = "u8"
+role = "dimension"
+status = "confirmed"
+confidence = 1.00
+description = "Level map width in 16x16 tiles"
+evidence = ["exp-0022"]
+
+[[symbols]]
+address = "wram:000710"
+name = "map.height"
+type = "u8"
+role = "dimension"
+status = "confirmed"
+confidence = 1.00
+description = "Level map height in 16x16 tiles"
+evidence = ["exp-0023"]
+

@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build and verify (--release 17)
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(tr -d '[:space:]' < VERSION)"
+          ./build.sh
+          major="$(javap -v -cp build/sylph.jar sylph.core.Snes | awk '/major version:/ {print $3; exit}')"
+          test "${major}" = "61"
+          api_major="$(javap -v -cp build/sylph-plugin-api.jar sylph.plugin.SylphPlugin | awk '/major version:/ {print $3; exit}')"
+          test "${api_major}" = "61"
+          if [[ -n "$(jar tf build/sylph.jar | grep '^sylph/test/' || true)" ]]; then
+            echo "build/sylph.jar unexpectedly contains sylph/test/ classes" >&2
+            exit 1
+          fi
+          test "$(./sylph version)" = "Sylph ${version}"
+          ./sylph test

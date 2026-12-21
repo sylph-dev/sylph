@@ -1,0 +1,1011 @@
+# Discovered 65816 Routines
+
+[[routines]]
+address = "rom:c08000"
+name = "reset_boot_entry"
+role = "vector_entry"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware interrupt / reset vector entry point (reset_boot_entry)"
+
+[[routines]]
+address = "rom:c0800b"
+name = "vblank_nmi_handler"
+role = "vector_entry"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware interrupt / reset vector entry point (vblank_nmi_handler)"
+
+[[routines]]
+address = "rom:c0800f"
+name = "irq_handler"
+role = "vector_entry"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware interrupt / reset vector entry point (irq_handler)"
+
+[[routines]]
+address = "rom:c29de2"
+name = "nmi_cgram_coldata_dma"
+role = "nmi"
+status = "confirmed"
+confidence = 1.00
+summary = "NMI-time DMA of 512-byte CGRAM shadow ($7F:0A00) to $2122 plus color-math COLDATA register update."
+evidence = ["exp-0035"]
+
+[[routines]]
+address = "rom:c3f1d0"
+name = "nmi_async_vram_dma_flush"
+role = "nmi"
+status = "confirmed"
+confidence = 1.00
+summary = "Performs pending COP #$4F async VRAM DMA transfer queued in $7F:0C03..$0C0A during NMI."
+evidence = ["exp-0075"]
+
+[[routines]]
+address = "rom:c082f8"
+name = "nmi_vblank_handler"
+role = "nmi"
+status = "confirmed"
+confidence = 1.00
+summary = "Master NMI VBlank ISR: increments frame counter $0094, reads joypad $4218 into $0656/$0660, flushes OAM ($82:9E1D), CGRAM ($82:9DE2), BG scroll mirrors, BG3 HUD tilemap, dynamic sprite tiles ($83:D881), and async VRAM DMA ($83:F1D0)."
+evidence = ["exp-0005"]
+
+[[routines]]
+address = "rom:c2b000"
+name = "dma_transfer_helper_b000"
+role = "dma_helper"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware DMA transfer routine ($43x0..$420B)"
+
+[[routines]]
+address = "rom:c29e1d"
+name = "nmi_oam_dma"
+role = "nmi"
+status = "confirmed"
+confidence = 1.00
+summary = "NMI-time DMA of 544-byte OAM shadow ($0422..$0641) to PPU OAM ($2104)."
+evidence = ["exp-0036"]
+
+[[routines]]
+address = "rom:c2a310"
+name = "vram_stream_loader_a310"
+role = "decompressor"
+status = "hypothesis"
+confidence = 0.90
+summary = "Direct CPU-to-VRAM ($2118/$2119) stream / decompressor routine"
+
+[[routines]]
+address = "rom:c08411"
+name = "dma_transfer_helper_8411"
+role = "dma_helper"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware DMA transfer routine ($43x0..$420B)"
+
+[[routines]]
+address = "rom:c2909b"
+name = "spc700_upload_song_and_brr"
+role = "audio"
+status = "confirmed"
+confidence = 1.00
+summary = "Uploads a song pack (sequence + instruments + BRR samples from $C5:0000 base) to SPC700 RAM via $82:919B."
+evidence = ["exp-0033"]
+
+[[routines]]
+address = "rom:c29f0f"
+name = "dma_wram_transfer_9f0f"
+role = "dma_helper"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware DMA transfer helper targeting WRAM ($2180 WMDATA)"
+
+[[routines]]
+address = "rom:c283a2"
+name = "vram_dma_transfer"
+role = "dma"
+status = "confirmed"
+confidence = 1.00
+summary = "Synchronous DMA channel 0 ROM/WRAM-to-VRAM uploader ($4300..$4307, $2116/$2118)."
+evidence = ["exp-0030"]
+
+[[routines]]
+address = "rom:c3f1a2"
+name = "dma_transfer_helper_f1a2"
+role = "dma_helper"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware DMA transfer routine ($43x0..$420B)"
+
+[[routines]]
+address = "rom:c3e1a4"
+name = "apu_spc_upload_e1a4"
+role = "audio_driver"
+status = "hypothesis"
+confidence = 0.90
+summary = "SPC700 APU port ($2140..$2143) driver / soundbank transfer routine"
+
+[[routines]]
+address = "rom:d5c6e0"
+name = "vram_stream_loader_c6e0"
+role = "decompressor"
+status = "hypothesis"
+confidence = 0.90
+summary = "Direct CPU-to-VRAM ($2118/$2119) stream / decompressor routine"
+
+[[routines]]
+address = "rom:c28580"
+name = "dma_transfer_helper_8580"
+role = "dma_helper"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware DMA transfer routine ($43x0..$420B)"
+
+[[routines]]
+address = "rom:c3e1be"
+name = "apu_spc_upload_e1be"
+role = "audio_driver"
+status = "hypothesis"
+confidence = 0.90
+summary = "SPC700 APU port ($2140..$2143) driver / soundbank transfer routine"
+
+[[routines]]
+address = "rom:c3e200"
+name = "apu_spc_upload_e200"
+role = "audio_driver"
+status = "hypothesis"
+confidence = 0.90
+summary = "SPC700 APU port ($2140..$2143) driver / soundbank transfer routine"
+
+[[routines]]
+address = "rom:d5c6e1"
+name = "vram_stream_loader_c6e1"
+role = "decompressor"
+status = "hypothesis"
+confidence = 0.90
+summary = "Direct CPU-to-VRAM ($2118/$2119) stream / decompressor routine"
+
+[[routines]]
+address = "rom:ce0808"
+name = "apu_spc_upload_0808"
+role = "audio_driver"
+status = "hypothesis"
+confidence = 0.90
+summary = "SPC700 APU port ($2140..$2143) driver / soundbank transfer routine"
+
+[[routines]]
+address = "rom:ce1f00"
+name = "apu_spc_upload_1f00"
+role = "audio_driver"
+status = "hypothesis"
+confidence = 0.90
+summary = "SPC700 APU port ($2140..$2143) driver / soundbank transfer routine"
+
+[[routines]]
+address = "rom:dd44e0"
+name = "dma_transfer_helper_44e0"
+role = "dma_helper"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware DMA transfer routine ($43x0..$420B)"
+
+[[routines]]
+address = "rom:dd44cb"
+name = "dma_transfer_helper_44cb"
+role = "dma_helper"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware DMA transfer routine ($43x0..$420B)"
+
+[[routines]]
+address = "rom:dd44da"
+name = "dma_transfer_helper_44da"
+role = "dma_helper"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware DMA transfer routine ($43x0..$420B)"
+
+[[routines]]
+address = "rom:dd44c0"
+name = "dma_transfer_helper_44c0"
+role = "dma_helper"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware DMA transfer routine ($43x0..$420B)"
+
+[[routines]]
+address = "rom:c283a7"
+name = "dma_transfer_helper_83a7"
+role = "dma_helper"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware DMA transfer routine ($43x0..$420B)"
+
+[[routines]]
+address = "rom:c29e2b"
+name = "dma_transfer_helper_9e2b"
+role = "dma_helper"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware DMA transfer routine ($43x0..$420B)"
+
+[[routines]]
+address = "rom:ce080f"
+name = "apu_spc_upload_080f"
+role = "audio_driver"
+status = "hypothesis"
+confidence = 0.90
+summary = "SPC700 APU port ($2140..$2143) driver / soundbank transfer routine"
+
+[[routines]]
+address = "rom:dd44e8"
+name = "dma_transfer_helper_44e8"
+role = "dma_helper"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware DMA transfer routine ($43x0..$420B)"
+
+[[routines]]
+address = "rom:d88ab7"
+name = "apu_spc_upload_8ab7"
+role = "audio_driver"
+status = "hypothesis"
+confidence = 0.90
+summary = "SPC700 APU port ($2140..$2143) driver / soundbank transfer routine"
+
+[[routines]]
+address = "rom:c08332"
+name = "poll_joypad_8332"
+role = "input_poller"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware joypad register ($4016 / $4218) polling subroutine"
+
+[[routines]]
+address = "rom:c08014"
+name = "reset_boot_init"
+role = "boot"
+status = "confirmed"
+confidence = 1.00
+summary = "Cold-boot RESET entry: switches to native 65C816 mode, enables FastROM ($420D), zeroes WRAM/PPU, initializes player starting stats (HP=8, STR=1, DEF=0), boots SPC700, and enters main loop."
+evidence = ["exp-0001"]
+
+[[routines]]
+address = "rom:c080c4"
+name = "main_game_loop"
+role = "main_loop"
+status = "confirmed"
+confidence = 1.00
+summary = "Top-level per-frame loop: runs entity/aux coroutine schedulers, updates camera/HUD/warps, waits for NMI VBlank sync, and handles map transitions and pause/item menus."
+evidence = ["exp-0002"]
+
+[[routines]]
+address = "rom:c0817d"
+name = "subframe_freeze_tick"
+role = "main_loop"
+status = "confirmed"
+confidence = 1.00
+summary = "Executes a single frozen/modal presentation frame (used by COP #$BF dialogue and menus) keeping OAM/HUD/NMI alive while pausing world actors."
+evidence = ["exp-0003"]
+
+[[routines]]
+address = "rom:c08225"
+name = "hud_stats_update"
+role = "hud"
+status = "confirmed"
+confidence = 1.00
+summary = "Per-frame HUD updater: ticks HP regen counter ($0B22), syncs HP/MaxHP ($0ACE/$0ACA) to HUD mirrors, computes Life Vessels $0AD8 = DP($0AD6)/100, and manages enemy HP bar display timer ($0AE4)."
+evidence = ["exp-0004"]
+
+[[routines]]
+address = "rom:c0846d"
+name = "cop_vm_dispatcher"
+role = "cop_vm"
+status = "confirmed"
+confidence = 1.00
+summary = "COP interrupt dispatcher: extracts inline opcode byte at [return_PC-1], stores arg ptr in DP $0A/$0C, and indirect-jumps via $80:8485,X."
+evidence = ["exp-0006"]
+
+[[routines]]
+address = "rom:c0adcf"
+name = "hdma_sine_wave_build"
+role = "hdma"
+status = "confirmed"
+confidence = 1.00
+summary = "Rebuilds double-buffered scanline HDMA horizontal-wave table ($7E:8800/$7E:8900) from $81:C455 sine table."
+evidence = ["exp-0007"]
+
+[[routines]]
+address = "rom:c0af6d"
+name = "player_form_anim_lookup"
+role = "animation"
+status = "confirmed"
+confidence = 1.00
+summary = "Offsets base animation ID according to current player form $0AD4 (Will/Freedan/Shadow) before applying via $80:9F5F."
+evidence = ["exp-0008"]
+
+[[routines]]
+address = "rom:c0af8f"
+name = "coll_read_rel_tile_args"
+role = "collision"
+status = "confirmed"
+confidence = 1.00
+summary = "Reads 2 signed tile-offset bytes from COP stream [$0A], adds to entity tile coords, and returns $7F:C000 collision map offset."
+evidence = ["exp-0009"]
+
+[[routines]]
+address = "rom:c0afce"
+name = "calc_dir8_to_point"
+role = "math"
+status = "confirmed"
+confidence = 1.00
+summary = "Computes 8-way octant direction (0..7) from entity position to target (X,Y) using dx/dy ratios."
+evidence = ["exp-0010"]
+
+[[routines]]
+address = "rom:c0b074"
+name = "room_flag_set"
+role = "flags"
+status = "confirmed"
+confidence = 1.00
+summary = "Marks an entity's local room clear/defeated flag bit in WRAM $0A80..$0A9F (used by COP #$D8)."
+evidence = ["exp-0011"]
+
+[[routines]]
+address = "rom:c0b0b7"
+name = "event_flag_set"
+role = "flags"
+status = "confirmed"
+confidence = 1.00
+summary = "Sets global story/event flag bit (0..1023) in SRAM-backed WRAM $0A00..$0A7F (used by COP #$CC/#$CD)."
+evidence = ["exp-0012"]
+
+[[routines]]
+address = "rom:c0b0d8"
+name = "event_flag_clear"
+role = "flags"
+status = "confirmed"
+confidence = 1.00
+summary = "Clears global story/event flag bit in WRAM $0A00..$0A7F (used by COP #$CE/#$CF)."
+evidence = ["exp-0013"]
+
+[[routines]]
+address = "rom:c0b0fb"
+name = "event_flag_test"
+role = "flags"
+status = "confirmed"
+confidence = 1.00
+summary = "Tests global story/event flag bit in WRAM $0A00..$0A7F, returning bit state in Carry (used by COP #$D0..$D3)."
+evidence = ["exp-0014"]
+
+[[routines]]
+address = "rom:c0b136"
+name = "camera_scroll_step"
+role = "camera"
+status = "confirmed"
+confidence = 1.00
+summary = "Applies scripted camera scroll delta ($06E0/$06E2) and clamps to active room bounds $06D6..$06DC."
+evidence = ["exp-0015"]
+
+[[routines]]
+address = "rom:c0b157"
+name = "velocity_ring_lookup"
+role = "physics"
+status = "confirmed"
+confidence = 1.00
+summary = "Maps an 8-bit velocity index to its 16-bit fractional displacement ring address in $81:B086."
+evidence = ["exp-0016"]
+
+[[routines]]
+address = "rom:c0b15d"
+name = "entity_spawn_before"
+role = "entity"
+status = "confirmed"
+confidence = 1.00
+summary = "Allocates an entity slot from $0E00 pool and inserts it immediately before the caller in the active doubly-linked list."
+evidence = ["exp-0017"]
+
+[[routines]]
+address = "rom:c0b189"
+name = "entity_spawn_after"
+role = "entity"
+status = "confirmed"
+confidence = 1.00
+summary = "Allocates an entity slot from $0E00 pool and inserts it immediately after the caller in the active doubly-linked list."
+evidence = ["exp-0018"]
+
+[[routines]]
+address = "rom:c0b1cb"
+name = "entity_link_child"
+role = "entity"
+status = "confirmed"
+confidence = 1.00
+summary = "Links a newly spawned child entity to its parent via $7F:001C chain and sets $12 bit $0040 for cascade destruction."
+evidence = ["exp-0019"]
+
+[[routines]]
+address = "rom:c0b29f"
+name = "coll_mark_entity_footprint"
+role = "collision"
+status = "confirmed"
+confidence = 1.00
+summary = "Writes entity collision footprint bits into the $7F:C000 room collision grid."
+evidence = ["exp-0020"]
+
+[[routines]]
+address = "rom:c0b345"
+name = "coll_clear_entity_footprint"
+role = "collision"
+status = "confirmed"
+confidence = 1.00
+summary = "Clears entity collision footprint bits from the $7F:C000 room collision grid."
+evidence = ["exp-0021"]
+
+[[routines]]
+address = "rom:c0b43b"
+name = "coll_check_directional"
+role = "collision"
+status = "confirmed"
+confidence = 1.00
+summary = "Checks tile collision in the entity's movement direction for tile-aligned movement (COP #$96..#$98)."
+evidence = ["exp-0022"]
+
+[[routines]]
+address = "rom:c0b501"
+name = "entity_alloc_slot"
+role = "entity"
+status = "confirmed"
+confidence = 1.00
+summary = "Pops a free 48-byte entity slot ($1000..$1F90) from the $0E00 free-slot stack; returns Carry set if pool exhausted."
+evidence = ["exp-0023"]
+
+[[routines]]
+address = "rom:c0d68c"
+name = "player_death_respawn"
+role = "combat"
+status = "confirmed"
+confidence = 1.00
+summary = "Handles player 0-HP death: if DP ($0AD6) >= 100, deducts 100 DP, restores HP to MaxHP/2, and warps to saved checkpoint $0AF4/$0AF6; else triggers game-over/Dark Space return."
+evidence = ["exp-0024"]
+
+[[routines]]
+address = "rom:c0f3c9"
+name = "orbit_calc_circular"
+role = "math"
+status = "confirmed"
+confidence = 1.00
+summary = "Computes (X,Y) offset on a circular orbit of radius $7F:0012 and angle $7F:0010 using $81:C455 sin/cos table."
+evidence = ["exp-0025"]
+
+[[routines]]
+address = "rom:c0f428"
+name = "orbit_calc_elliptical"
+role = "math"
+status = "confirmed"
+confidence = 1.00
+summary = "Computes (X,Y) offset on an elliptical orbit with independent X/Y radii using $81:C455 sin/cos table."
+evidence = ["exp-0026"]
+
+[[routines]]
+address = "rom:c28000"
+name = "hw_mul_div_helpers"
+role = "math"
+status = "confirmed"
+confidence = 1.00
+summary = "SNES hardware 8x8 multiply ($4202/$4203) and 16/8 divide ($4204/$4206) utility wrappers."
+evidence = ["exp-0027"]
+
+[[routines]]
+address = "rom:c28043"
+name = "ppu_force_blank_sync"
+role = "ppu"
+status = "confirmed"
+confidence = 1.00
+summary = "Safely synchronizes with VBlank and enters forced blank ($2100 = $80) for bulk VRAM/CGRAM transfers."
+evidence = ["exp-0028"]
+
+[[routines]]
+address = "rom:c28270"
+name = "quintet_lzss_decompress"
+role = "compression"
+status = "confirmed"
+confidence = 1.00
+summary = "Quintet LZSS decompressor (256-byte sliding window ring, 8-bit flag bytes, 2-byte length+offset backrefs) used for all compressed tilesets, maps, and sprites."
+evidence = ["exp-0029"]
+
+[[routines]]
+address = "rom:c283bb"
+name = "map_resource_script_exec"
+role = "map_load"
+status = "confirmed"
+confidence = 1.00
+summary = "Executes the current map's resource script from $8D:8000 via 24-entry jump table $82:8416 (loads tilesets, palettes, metatiles, tilemaps, sprites, and music)."
+evidence = ["exp-0031"]
+
+[[routines]]
+address = "rom:c2908e"
+name = "spc700_cold_boot"
+role = "audio"
+status = "confirmed"
+confidence = 1.00
+summary = "Cold-boots the SPC700 audio coprocessor by uploading the $C2:9210..9DE1 sound driver via $82:919B."
+evidence = ["exp-0032"]
+
+[[routines]]
+address = "rom:c2919b"
+name = "spc700_ipl_transfer"
+role = "audio"
+status = "confirmed"
+confidence = 1.00
+summary = "Standard SNES SPC700 IPL handshake protocol ($2140..$2143) transferring block-prefixed payloads and jumping to entry address."
+evidence = ["exp-0034"]
+
+[[routines]]
+address = "rom:c29e44"
+name = "wram_boot_clear_and_init"
+role = "boot"
+status = "confirmed"
+confidence = 1.00
+summary = "Zeroes WRAM via fixed-source DMA ($82:9F0F) and applies the $82:9E85 cold-boot address/value initialization table."
+evidence = ["exp-0037"]
+
+[[routines]]
+address = "rom:c29f31"
+name = "ppu_boot_register_init"
+role = "boot"
+status = "confirmed"
+confidence = 1.00
+summary = "Initializes PPU hardware registers from the $82:9F5A..$82:A03F boot table."
+evidence = ["exp-0038"]
+
+[[routines]]
+address = "rom:c2a363"
+name = "map_tile_swap_start"
+role = "map_events"
+status = "confirmed"
+confidence = 1.00
+summary = "Starts a dynamic map metatile-swap/door/bridge event from $81:D3CE (invoked by COP #$32/#$34)."
+evidence = ["exp-0039"]
+
+[[routines]]
+address = "rom:c2a5f0"
+name = "map_chest_pickup_check"
+role = "map_events"
+status = "confirmed"
+confidence = 1.00
+summary = "Checks player proximity/interaction against current map's $81:ADA8 chest & Red Jewel collectible list."
+evidence = ["exp-0040"]
+
+[[routines]]
+address = "rom:c2a957"
+name = "map_warp_exit_check"
+role = "map_load"
+status = "confirmed"
+confidence = 1.00
+summary = "Scans current map's $81:8234 12-byte warp/exit bounding boxes against player coordinates and triggers room transition."
+evidence = ["exp-0041"]
+
+[[routines]]
+address = "rom:c2ab8a"
+name = "bg_tilemap_stream_update"
+role = "camera"
+status = "confirmed"
+confidence = 1.00
+summary = "Streams BG1/BG2 metatile rows and columns into VRAM scroll ring buffers as the camera moves across the room."
+evidence = ["exp-0042"]
+
+[[routines]]
+address = "rom:c2c38f"
+name = "player_main_controller"
+role = "player"
+status = "confirmed"
+confidence = 1.00
+summary = "Primary player actor coroutine (3-byte entity descriptor header at $82:C38C; sets $09AA player ptr) handling Will, Freedan, and Shadow movement, attacks, guarding, ledges, and Dark Powers ($0AA2)."
+evidence = ["exp-0043"]
+
+[[routines]]
+address = "rom:c2e399"
+name = "inventory_menu_ui_loop"
+role = "menu"
+status = "confirmed"
+confidence = 1.00
+summary = "Coroutine UI controller for the pause inventory/equipment/status screen (3-byte entity descriptor header at $82:E396; loads $90:8000 cursor GFX & draws $81:E869 HUD window)."
+evidence = ["exp-0044"]
+
+[[routines]]
+address = "rom:c2ed02"
+name = "inventory_menu_open_close"
+role = "menu"
+status = "confirmed"
+confidence = 1.00
+summary = "Context-switches into/out of the pause inventory screen, backing up and restoring WRAM entity/OAM/palette state ($82:EF1D/$82:EFB2)."
+evidence = ["exp-0045"]
+
+[[routines]]
+address = "rom:c38000"
+name = "pause_radar_item_input"
+role = "menu"
+status = "confirmed"
+confidence = 1.00
+summary = "Dispatches Start (inventory menu), Select (dungeon radar map), and Y (use equipped item) button presses during gameplay."
+evidence = ["exp-0046"]
+
+[[routines]]
+address = "rom:c38055"
+name = "dungeon_radar_overlay"
+role = "menu"
+status = "confirmed"
+confidence = 1.00
+summary = "Renders the dungeon radar map overlay showing room layout ($C0:1C00/$C0:1E00), player dot, remaining enemies ($0AEC/$0AEE), and unopened chests."
+evidence = ["exp-0047"]
+
+[[routines]]
+address = "rom:c38410"
+name = "equipped_item_use_dispatch"
+role = "inventory"
+status = "confirmed"
+confidence = 1.00
+summary = "Looks up currently equipped item ($0AB4[$0AC4]) and dispatches to its handler via 64-entry table $83:843F."
+evidence = ["exp-0048"]
+
+[[routines]]
+address = "rom:c3a0ad"
+name = "mode7_world_map_controller"
+role = "world_map"
+status = "confirmed"
+confidence = 1.00
+summary = "Mode 7 overworld/raft travel screen controller (3-byte entity descriptor header at $83:A0AA; configures $211A M7SEL/$212D TS, $81:C595 trig rotation/scaling, and destination selection)."
+evidence = ["exp-0049"]
+
+[[routines]]
+address = "rom:c3bb85"
+name = "npc_talk_interact_check"
+role = "dialogue"
+status = "confirmed"
+confidence = 1.00
+summary = "Triggered by B button: scans nearby entities for talk hitboxes and invokes their $7F:1002 callback registered via COP #$59."
+evidence = ["exp-0050"]
+
+[[routines]]
+address = "rom:c3bbe4"
+name = "combat_player_attack_check"
+role = "combat"
+status = "confirmed"
+confidence = 1.00
+summary = "Tests player weapon/Dark Power hitboxes against active enemy entities, computing damage from STR ($0ADE) vs enemy DEF and spawning drops/DP."
+evidence = ["exp-0051"]
+
+[[routines]]
+address = "rom:c3c25e"
+name = "combat_enemy_hit_player"
+role = "combat"
+status = "confirmed"
+confidence = 1.00
+summary = "Tests enemy contact/projectile hitboxes against player, triggers $7F:1008 touch callbacks (COP #$5A), computes damage vs DEF ($0ADC), and applies invulnerability & knockback."
+evidence = ["exp-0052"]
+
+[[routines]]
+address = "rom:c3c58f"
+name = "math_bin16_to_bcd"
+role = "math"
+status = "confirmed"
+confidence = 1.00
+summary = "Converts a 16-bit binary integer into unpacked/packed BCD digits for HUD and menu numeric rendering."
+evidence = ["exp-0053"]
+
+[[routines]]
+address = "rom:c3c5ff"
+name = "entity_ysort_list"
+role = "rendering"
+status = "confirmed"
+confidence = 1.00
+summary = "Sorts active entities by Y coordinate (with COP #$B2..#$B5 front/back priority overrides in $10 bits 0-1) for painter's-algorithm OAM ordering."
+evidence = ["exp-0054"]
+
+[[routines]]
+address = "rom:c3c714"
+name = "oam_metasprite_builder"
+role = "rendering"
+status = "confirmed"
+confidence = 1.00
+summary = "Iterates sorted entities and emits hardware OAM entries (x, y, tile, attr, high-size bits) into WRAM OAM shadow $0422..$0641."
+evidence = ["exp-0055"]
+
+[[routines]]
+address = "rom:c3ca55"
+name = "sprite_anim_step"
+role = "animation"
+status = "confirmed"
+confidence = 1.00
+summary = "Advances an entity's metasprite animation frame timer ($2A) and frame pointer from its $7F:0006/$7F:0008 sprite table."
+evidence = ["exp-0056"]
+
+[[routines]]
+address = "rom:c3caf5"
+name = "entity_coroutine_scheduler"
+role = "scheduler"
+status = "confirmed"
+confidence = 1.00
+summary = "Walks the active doubly-linked entity list ($0056..$0058), sets Direct Page D = entity_ptr ($1000..$1F90), decrements sleep timer $08, and resumes each coroutine."
+evidence = ["exp-0057"]
+
+[[routines]]
+address = "rom:c3cddc"
+name = "entity_pools_init"
+role = "entity"
+status = "confirmed"
+confidence = 1.00
+summary = "Initializes the 84-slot main entity free stack ($0E00 -> $1000..$1FBF, stride $30, 3 parallel banks) and 16-slot auxiliary task pool ($7E:3000 -> $0F00..$0FFF, stride $10)."
+evidence = ["exp-0058"]
+
+[[routines]]
+address = "rom:c3cea1"
+name = "map_entity_spawner"
+role = "entity"
+status = "confirmed"
+confidence = 1.00
+summary = "Reads current map's entity spawn list from $8C:8000, skips cleared room flags ($0A80..$0A9F), allocates entities, and tallies room enemies ($0AEC/$0AEE)."
+evidence = ["exp-0059"]
+
+[[routines]]
+address = "rom:c3d7e7"
+name = "map_bg_task_loader"
+role = "map_load"
+status = "confirmed"
+confidence = 1.00
+summary = "Reads current map's auxiliary BG/palette animation task list from $8C:E5E5 and spawns tasks into the $0F00 aux pool."
+evidence = ["exp-0060"]
+
+[[routines]]
+address = "rom:c3d881"
+name = "nmi_dynamic_sprite_dma"
+role = "nmi"
+status = "confirmed"
+confidence = 1.00
+summary = "Uploads queued dynamic sprite character tiles into VRAM during NMI VBlank using the sprite tile cache."
+evidence = ["exp-0061"]
+
+[[routines]]
+address = "rom:c3d916"
+name = "sram_save_slot"
+role = "sram"
+status = "confirmed"
+confidence = 1.00
+summary = "Writes the 508-byte WRAM save block ($0A00..$0BFB) plus 4-byte dual checksum ($83:D9B8) to SRAM $30:6200 slot 0..2."
+evidence = ["exp-0062"]
+
+[[routines]]
+address = "rom:c3d954"
+name = "sram_load_slot"
+role = "sram"
+status = "confirmed"
+confidence = 1.00
+summary = "Verifies SRAM $30:6200 slot checksum via $83:D9B8 and restores WRAM $0A00..$0BFB; returns Carry set if corrupt/empty."
+evidence = ["exp-0063"]
+
+[[routines]]
+address = "rom:c3d994"
+name = "sram_erase_slot"
+role = "sram"
+status = "confirmed"
+confidence = 1.00
+summary = "Zero-fills a 512-byte SRAM save slot in $30:6200."
+evidence = ["exp-0064"]
+
+[[routines]]
+address = "rom:c3d9b8"
+name = "sram_dual_checksum"
+role = "sram"
+status = "confirmed"
+confidence = 1.00
+summary = "Computes dual 16-bit additive sum + XOR checksum over the 508-byte save block ($0A00..$0BFB)."
+evidence = ["exp-0065"]
+
+[[routines]]
+address = "rom:c3d9f6"
+name = "map_transition_execute"
+role = "map_load"
+status = "confirmed"
+confidence = 1.00
+summary = "Orchestrates complete room transitions: fade/mosaic out ($83:DABB), reset pools & room ($83:DD56), run $8D:8000 map script ($82:83BB), spawn entities ($83:CEA1) & BG tasks ($83:D7E7), draw HUD ($83:DECD), and fade in."
+evidence = ["exp-0066"]
+
+[[routines]]
+address = "rom:c3e0b0"
+name = "palette_cycle_init"
+role = "palette"
+status = "confirmed"
+confidence = 1.00
+summary = "Initializes a palette-cycling animation task from the $96:8000 pointer table (invoked by COP #$36..#$38)."
+evidence = ["exp-0067"]
+
+[[routines]]
+address = "rom:c3e146"
+name = "hdma_channel_manager"
+role = "hdma"
+status = "confirmed"
+confidence = 1.00
+summary = "Allocates and configures SNES HDMA channels 1..7 ($E146 reset, $E157 indirect, $E173 direct) for COP #$01/#$02."
+evidence = ["exp-0068"]
+
+[[routines]]
+address = "rom:c3e255"
+name = "dialogue_text_renderer"
+role = "dialogue"
+status = "confirmed"
+confidence = 1.00
+summary = "Renders variable-width dialogue strings to BG3 window buffer $7F:0200, dispatching control codes $C0..$DF ($83:E2C3) and dictionary banks $D6/$D7 ($83:E743/$83:E769)."
+evidence = ["exp-0069"]
+
+[[routines]]
+address = "rom:c3e849"
+name = "dialogue_choice_menu"
+role = "dialogue"
+status = "confirmed"
+confidence = 1.00
+summary = "Runs interactive cursor choice menu inside the dialogue box and returns selected option index (invoked by COP #$BE)."
+evidence = ["exp-0070"]
+
+[[routines]]
+address = "rom:c3ea62"
+name = "hud_window_script_exec"
+role = "hud"
+status = "confirmed"
+confidence = 1.00
+summary = "Executes BG3 HUD/menu formatting scripts into $7F:0200 via 18-entry control jump table $83:EA8C (invoked by COP #$BD)."
+evidence = ["exp-0071"]
+
+[[routines]]
+address = "rom:c3ef97"
+name = "inventory_give_item_or_stat"
+role = "inventory"
+status = "confirmed"
+confidence = 1.00
+summary = "Awards an item into first free slot of $0AB4..$0AC3 or applies instant stat upgrades (HP/STR/DEF) (invoked by COP #$D4)."
+evidence = ["exp-0072"]
+
+[[routines]]
+address = "rom:c3f08d"
+name = "inventory_remove_item"
+role = "inventory"
+status = "confirmed"
+confidence = 1.00
+summary = "Removes first occurrence of item ID from $0AB4..$0AC3 and clears equipped slot if matched (invoked by COP #$D5)."
+evidence = ["exp-0073"]
+
+[[routines]]
+address = "rom:c3f0b3"
+name = "inventory_has_item"
+role = "inventory"
+status = "confirmed"
+confidence = 1.00
+summary = "Searches 16-slot inventory $0AB4..$0AC3 for item ID; returns Carry clear if found (invoked by COP #$D6)."
+evidence = ["exp-0074"]
+
+[[routines]]
+address = "rom:c9ec23"
+name = "end_credits_text_printer"
+role = "credits"
+status = "confirmed"
+confidence = 1.00
+summary = "Dedicated 2-tile-tall BG3 credits line renderer in Bank $C9:HI reading encoded staff-roll text and dispatching via $89:EC74."
+evidence = ["exp-0076"]
+
+[[routines]]
+address = "rom:c08032"
+name = "boot_call_spc_driver_init"
+role = "boot_init_callsite"
+status = "confirmed"
+confidence = 1.00
+summary = "Cold boot sequence calls JSL $82:908E to upload the SPC700 sound driver via SNES IPL ROM."
+evidence = ["exp-0077"]
+
+[[routines]]
+address = "rom:c08113"
+name = "main_loop_call_load_song_by_id"
+role = "song_loader_callsite"
+status = "confirmed"
+confidence = 1.00
+summary = "Frame/scene update calls JSL $83:E21E to process pending song upload requests in $06FA."
+evidence = ["exp-0078"]
+
+[[routines]]
+address = "rom:c08361"
+name = "nmi_audio_dispatch_hook"
+role = "nmi_sfx_and_song_poll"
+status = "confirmed"
+confidence = 1.00
+summary = "Inside NMI handler ($80:82F8): checks $06FA for pending song load (calls JSL $80:81BC if >0); when $06FA==0, alternates every even/odd frame ($36 bit 0) writing queued 16-bit SFX triggers ($06F8/$06F9, cleared after send) and $0000 to APUIO"
+evidence = ["exp-0079"]
+
+[[routines]]
+address = "rom:c08749"
+name = "cop_05_spawn_async_song_change"
+role = "cop_song_trigger"
+status = "confirmed"
+confidence = 1.00
+summary = "COP #$05 handler (table entry $80:848F): spawns an async task executing $83:E1AA with 1-byte immediate song_id (0x01..0x1E) stored into $7F:000A,X."
+evidence = ["exp-0080"]
+
+[[routines]]
+address = "rom:c0877e"
+name = "cop_06_queue_sfx_ch2"
+role = "sfx_trigger"
+status = "confirmed"
+confidence = 1.00
+summary = "COP #$06 handler (table entry $80:8491): reads 1-byte immediate SFX ID and stores to $06F9 (dispatched to APUIO3 $2143 on next even NMI frame)."
+evidence = ["exp-0081"]
+
+[[routines]]
+address = "rom:c08792"
+name = "cop_07_queue_sfx_ch1"
+role = "sfx_trigger"
+status = "confirmed"
+confidence = 1.00
+summary = "COP #$07 handler (table entry $80:8493): reads 1-byte immediate SFX ID and stores to $06F8 (dispatched to APUIO2 $2142 on next even NMI frame)."
+evidence = ["exp-0082"]
+
+[[routines]]
+address = "rom:c087a6"
+name = "cop_08_queue_sfx_word"
+role = "sfx_trigger"
+status = "confirmed"
+confidence = 1.00
+summary = "COP #$08 handler (table entry $80:8495): reads 2-byte immediate SFX word and stores to $06F8..$06F9 (dispatched to APUIO2/3 $2142..$2143 on next even NMI frame)."
+evidence = ["exp-0083"]
+
+[[routines]]
+address = "rom:c087b5"
+name = "cop_09_write_apuio1"
+role = "apu_port_write"
+status = "confirmed"
+confidence = 1.00
+summary = "COP #$09 handler (table entry $80:8497): reads 1-byte immediate and writes directly to APUIO1 ($2141)."
+evidence = ["exp-0084"]
+
+[[routines]]
+address = "rom:c087c9"
+name = "cop_0a_write_apuio0"
+role = "apu_command_write"
+status = "confirmed"
+confidence = 1.00
+summary = "COP #$0A handler (table entry $80:8499): reads 1-byte immediate music control command ($01 play, $F0 stop, $F1/$F2 fade, $FF IPL) and writes directly to APUIO0 ($2140)."
+evidence = ["exp-0085"]
+
+[[routines]]
+address = "rom:c28b6d"
+name = "map_resource_op11_load_music"
+role = "map_song_loader"
+status = "confirmed"
+confidence = 1.00
+summary = "Map resource opcode $11 handler (dispatch table $82:8416+$22=$82:8438): parses [song_id/play_flag -> $06F2, cond -> $06F4, ptr24 -> $3E..$40], skips if $06F6 != $06F4 or ptr already cached in $0687..$0689 (via $82:8DC1); otherwise fades ($F"
+evidence = ["exp-0086"]
+
+[[routines]]
+address = "rom:c3e1aa"
+name = "async_song_switch_task"
+role = "async_song_switcher"
+status = "confirmed"
+confidence = 1.00
+summary = "Coroutine task spawned by COP #$05: sends $F1/$01/$F0/$FF handshake to $2140 across frames, copies song_id from $7F:000A,X into $06FA, waits for $06FA==$FFFF (upload done by $83:E21E), sends $01 to $2140 to start playback, and clears $06F8/"
+evidence = ["exp-0087"]
+
+[[routines]]
+address = "rom:c3e21e"
+name = "apu_load_song_by_id"
+role = "master_table_song_loader"
+status = "confirmed"
+confidence = 1.00
+summary = "Loads song_id from $06FA (exits if <=0), computes X = song_id * 3, fetches 24-bit pointer from Master Song Pointer Table $81:CBA3,X into $46..$48 and current-song cache $0687..$0689, wraps JSL $82:909B with $82:8191/$82:81A2, and marks comp"
+evidence = ["exp-0088"]
+
+[[routines]]
+address = "rom:c2a09b"
+name = "fanfare_end_wait_callsites"
+role = "jingle_completion_poll"
+status = "confirmed"
+confidence = 1.00
+summary = "Four script/event routines ($82:A09B, $82:A831, $83:A02D, $84:999C) poll APUIO1 ($2141) == $FF (written by SPC driver at SPC $0768 when a non-looping fanfare/jingle completes) before resuming previous BGM."
+evidence = ["exp-0089"]
+

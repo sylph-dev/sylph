@@ -1,0 +1,8 @@
+schema_version = 1
+
+[rom]
+slug = "seventh_saga"
+title = "THE 7TH SAGA"
+sha256 = "4dd631433c867ba920997fd3add2c838b62e70e06e0ef55c53884b8b68b0dd27"
+crc32 = "b3abdde6"
+mapper = "HiROM"

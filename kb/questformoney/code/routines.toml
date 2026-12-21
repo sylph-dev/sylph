@@ -1,0 +1,691 @@
+# Discovered & Annotated 65816 Routines (with Modern Java & Human Descriptions)
+
+[[routines]]
+address = "rom:018320"
+name = "update_player_physics_and_input"
+role = "player_update"
+category = "Player Physics"
+signature = "public void updatePlayerPhysicsAndInput(int joypadMapped)"
+status = "confirmed"
+confidence = 1.00
+summary = "Integrates gravity, 6-frame variable jump boost, horizontal acceleration/friction, 4-way 8x8 tile collision, screen-wrap tunnels, and exit arrow input."
+human_description = "Core per-frame player physics and control state machine ($01:8320). First adds `gravity` (+18 subpx/frame²) to `player_vy` (clamped at terminal fall speed +256) and advances `player_y_subpx`. Resolves ceiling collisions (`player_vy < 0`) and floor landings (`player_vy > 0`) via `check_platform_collision`, snapping `player_y_subpx` to `(tile_y << 9)` and setting `on_ground = 0xFF`. Next evaluates the Jump button (`joypad_mapped & 0xF0`): pressing Jump on solid ground with `jump_btn_latch == 0` sets `is_jumping = 1` and `jump_frames = 0`, while the subsequent 6 frames subtract `(63 - (jump_frames >> 1))` from `player_vy`. Then applies horizontal `accel_x` (13) or `friction_x` (18) to `player_vx` (clamped to ±128), resolves horizontal wall collisions via `check_vertical_wall_collision`, wraps across screen-edge tunnels (`0x0440 <-> 0x37BE`), and delegates to `check_exit_arrow_input`."
+java_code = "public void updatePlayerPhysicsAndInput() {\n  // 1. Apply vertical gravity ($7E:375F = 18) and clamp terminal falling velocity at +256\n  if (player_vy < 256) {\n    player_vy += gravity;\n  } else {\n    player_vy = 256;\n  }\n  player_y_subpx = Math.max(0, player_y_subpx + player_vy);\n\n  int lPx = player_x_subpx >> 6;\n  int lPy = player_y_subpx >> 6;\n  int lTy = lPy >> 3;\n\n  // 2. Vertical ceiling & floor platform collision ($01:839B..$01:8538)\n  if (player_vy < 0) {\n    if (player_y_subpx >= 0x0400 && check_platform_collision(lPx + 2, 12, lPy + 4)) {\n      player_y_subpx -= player_vy;\n      player_vy = 0;\n    }\n    on_ground = 0;\n  } else if (player_vy > 0) {\n    if (check_platform_collision(lPx + 2, 12, lPy + 16)) {\n      player_vy = 0;\n      player_y_subpx = ((lTy + 1) << 9);\n      on_ground = 0xFF;\n      if ((joypad_mapped & 0xF0) == 0) {\n        jump_btn_latch = 0;\n      }\n    } else {\n      on_ground = 0;\n    }\n  }\n\n  // 3. 6-frame variable jump impulse machine ($01:8539..$01:8676)\n  if ((joypad_mapped & 0xF0) != 0) {\n    if (jump_btn_latch == 0 && player_vy == 0 && is_jumping == 0 && on_ground != 0) {\n      is_jumping = 1;\n      jump_frames = 0;\n      spc_play_sound_effect(4, 2);\n    } else if (is_jumping != 0) {\n      player_vy -= (jump_impulse + 27) - (jump_frames >> 1);\n      if (player_vy < -256) {\n        player_vy = -256;\n      }\n      jump_frames++;\n      if (jump_frames == 6) {\n        is_jumping = 0;\n        jump_btn_latch = 0xFF;\n      }\n    }\n  } else {\n    jump_btn_latch = 0;\n    is_jumping = 0;\n  }\n\n  // 4. Horizontal acceleration, friction & wall collision ($01:8677..$01:8B33)\n  boolean moveLeft = (joypad_mapped & 0x04) != 0;\n  boolean moveRight = (joypad_mapped & 0x08) != 0;\n  if (!moveLeft && !moveRight) {\n    if (player_vx > 0) player_vx = Math.max(0, player_vx - friction_x);\n    else if (player_vx < 0) player_vx = Math.min(0, player_vx + friction_x);\n  }\n  if (moveLeft) {\n    player_vx = Math.max(-128, player_vx - accel_x);\n  }\n  if (moveRight) {\n    player_vx = Math.min(128, player_vx + accel_x);\n  }\n\n  player_x_subpx += player_vx;\n  lPx = player_x_subpx >> 6;\n  if (lPx >= 8 && lPx <= 232) {\n    if (player_vx < 0 && check_vertical_wall_collision(lPx + 2, lPy + 4, 12)) {\n      player_x_subpx -= player_vx;\n      player_vx = 0;\n    } else if (player_vx > 0 && check_vertical_wall_collision(lPx + 14, lPy + 4, 12)) {\n      player_x_subpx -= player_vx;\n      player_vx = 0;\n    }\n  }\n\n  // Horizontal tunnel wrap-around\n  if (player_x_subpx <= 0x0440) player_x_subpx = 0x37BE;\n  else if (player_x_subpx > 0x37C0) player_x_subpx = 0x0442;\n\n  check_exit_arrow_input();\n}"
+reads = ["player_vy", "gravity", "player_y_subpx", "player_x_subpx", "on_ground", "joypad_mapped", "player_vx", "room_flags", "jump_btn_latch", "is_jumping", "jump_frames", "accel_x", "friction_x", "jump_impulse"]
+writes = ["player_vy", "player_y_subpx", "is_jumping", "jump_btn_latch", "player_x_subpx", "jump_frames", "player_vx", "on_ground", "room_flags", "exit_choice"]
+evidence = ["exp-0001"]
+
+[[routines]]
+address = "rom:00bc32"
+name = "update_room_entities"
+role = "room_loop"
+category = "Room Loop"
+signature = "public void updateRoomEntities()"
+status = "confirmed"
+confidence = 1.00
+summary = "Main per-frame room entity dispatcher: updates player physics, syncs pixel coordinates, ticks invulnerability, updates enemies, and tests enemy/shirt/coin collisions."
+human_description = "Executed once per iteration of `run_room_main_loop` ($00:BC32). If the player has not lost a life (`(room_flags & 0x04) == 0`), calls `update_player_physics_and_input` ($01:8320). Next calls `update_room_enemies` ($00:E25F), converts 10.6 subpixel positions into integer pixel coordinates `player_x = player_x_subpx >> 6` and `player_y = player_y_subpx >> 6`, decrements `invuln_timer` (clearing `room_flags` bit `0x02` when it hits 0), and runs `check_enemy_collision_and_knockback`, `check_recovery_shirt_pickup`, and `check_coin_collection_loop`."
+java_code = "public void updateRoomEntities() {\n  if ((room_flags & 0x04) == 0) {\n    update_player_physics_and_input();\n  }\n  update_room_enemies();\n\n  // Convert 10.6 fixed-point subpixels to screen pixel coordinates\n  player_x = player_x_subpx >> 6;\n  player_y = player_y_subpx >> 6;\n\n  // Tick post-hit / post-pickup blinking invulnerability timer\n  if ((room_flags & 0x02) != 0) {\n    invuln_timer = (invuln_timer - 1) & 0xFF;\n    if (invuln_timer == 0) {\n      room_flags &= ~0x02;\n    }\n  }\n\n  check_enemy_collision_and_knockback();\n  check_recovery_shirt_pickup();\n  check_coin_collection_loop();\n}"
+reads = ["room_flags", "player_x_subpx", "player_y_subpx", "invuln_timer"]
+writes = ["player_x", "player_y", "invuln_timer", "room_flags"]
+evidence = ["exp-0002"]
+
+[[routines]]
+address = "rom:00b751"
+name = "run_room_main_loop"
+role = "room_loop"
+category = "Room Loop"
+signature = "public void runRoomMainLoop()"
+status = "confirmed"
+confidence = 1.00
+summary = "Outer room gameplay loop ($00:B751..$00:DCEF): steps entities, increments room_frame_counter, polls joypad_mapped, ticks room timer every 32 frames, and waits for VBlank."
+human_description = "Outer per-frame room loop ($00:B751). On each iteration, invokes `update_room_entities` ($00:BC32) using the `joypad_mapped` mask latched at the end of the previous iteration. If no room-ending flag (`0x04` life lost, `0x10` left exit, `0x20` right exit) is set, increments `room_frame_counter` ($7E:3884), calls `poll_and_map_joypad` ($00:83AD) to latch the next frame's `joypad_mapped`, and when `(room_frame_counter & 0x1F) == 0` (every 32 frames) calls `update_room_timer` ($00:B852). Finally syncs OAM sprites and calls `wait_for_vblank`."
+java_code = "public void runRoomMainLoop() {\n  while ((room_flags & 0x34) == 0) {\n    update_room_entities();\n    if ((room_flags & 0x34) == 0) {\n      room_frame_counter = (room_frame_counter + 1) & 0xFF;\n      poll_and_map_joypad();\n      if ((room_frame_counter & 0x1F) == 0) {\n        update_room_timer();\n      }\n    }\n    spc_process_audio_frame();\n    wait_for_vblank();\n  }\n}"
+reads = ["room_flags", "room_frame_counter", "joypad_mapped"]
+writes = ["room_frame_counter", "joypad_mapped"]
+evidence = ["exp-0003"]
+
+[[routines]]
+address = "rom:00e25f"
+name = "update_room_enemies"
+role = "enemy_ai"
+category = "Enemy AI"
+signature = "public void updateRoomEnemies()"
+status = "confirmed"
+confidence = 1.00
+summary = "Updates all 3 room enemy slots ($7E:37AA..$7E:37E5): linear subpixel patrol with boundary bounce for Wolf/Franky/Vampiro, and ±2 subpx/frame² homing pursuit for Fantasma."
+human_description = "Iterates over the 3 enemy descriptor slots at `$7E:37AA` (`enemy_0_x`..`enemy_2_x`). For standard patrolling monsters (`enemy_0_type` 0=Wolf, 1=Franky, 2=Vampiro), adds `(vx, vy)` to the enemy's 10.6 subpixel position, updates pixel `(x, y) = (subX >> 6, subY >> 6)`, and negates `vx`/`vy` when reaching the slot's patrol bounds `[minX, maxX]` or `[minY, maxY]`. When a slot has `type == 3` (`Fantasma` timeout ghost), accelerates `enemy_2_vx` and `enemy_2_vy` by ±2 subpx/frame² (clamped to ±64) toward `player_x_subpx` and `player_y_subpx`."
+java_code = "public void updateRoomEnemies() {\n  // Slot 0 & Slot 1: Linear subpixel patrol with boundary bounce\n  enemy_0_x = stepPatrolEnemyX(0, enemy_0_x, enemy_0_vx);\n  enemy_1_x = stepPatrolEnemyX(1, enemy_1_x, enemy_1_vx);\n\n  // Slot 2: Either standard patrol (type 0..2) or Fantasma homing ghost (type == 3)\n  if (enemy_2_type == 3) {\n    if (player_x_subpx > (enemy_2_x << 6) && enemy_2_vx < 64) enemy_2_vx += 2;\n    else if (player_x_subpx < (enemy_2_x << 6) && enemy_2_vx > -64) enemy_2_vx -= 2;\n\n    if (player_y_subpx > (enemy_2_y << 6) && enemy_2_vy < 64) enemy_2_vy += 2;\n    else if (player_y_subpx < (enemy_2_y << 6) && enemy_2_vy > -64) enemy_2_vy -= 2;\n\n    enemy_2_x = ((enemy_2_x << 6) + enemy_2_vx) >> 6;\n    enemy_2_y = ((enemy_2_y << 6) + enemy_2_vy) >> 6;\n  } else if (enemy_2_type != 255) {\n    enemy_2_x = stepPatrolEnemyX(2, enemy_2_x, enemy_2_vx);\n  }\n}"
+reads = ["enemy_0_type", "enemy_0_x", "enemy_0_y", "enemy_0_vx", "enemy_0_vy", "enemy_1_type", "enemy_1_x", "enemy_1_y", "enemy_1_vx", "enemy_1_vy", "enemy_2_type", "enemy_2_x", "enemy_2_y", "enemy_2_vx", "enemy_2_vy", "player_x_subpx", "player_y_subpx"]
+writes = ["enemy_0_x", "enemy_0_y", "enemy_0_vx", "enemy_0_vy", "enemy_1_x", "enemy_1_y", "enemy_1_vx", "enemy_1_vy", "enemy_2_x", "enemy_2_y", "enemy_2_vx", "enemy_2_vy"]
+evidence = ["exp-0004"]
+
+[[routines]]
+address = "rom:00bec0"
+name = "check_enemy_collision_and_knockback"
+role = "enemy_collision"
+category = "Combat & Items"
+signature = "public void checkEnemyCollisionAndKnockback()"
+status = "confirmed"
+confidence = 1.00
+summary = "Tests 14x14 hitbox overlap between UWOL and active enemies; strips armor, applies knockback (vy=-72, vx=dx*9), and spawns recovery shirt via LFSR PRNG, or costs a life if unarmored."
+human_description = "Checks whether UWOL (`player_x`, `player_y`) overlaps any active enemy slot (`|player_x - enemy_x| <= 14 && |player_y - enemy_y| <= 14`) while not blinking invulnerable (`(room_flags & 0x02) == 0`). On a first hit while armored (`(room_flags & 0x01) == 0`), sets `room_flags |= 0x03` (`UNARMORED | INVULNERABLE`), starts a 48-frame `invuln_timer`, launches UWOL upward (`player_vy = -72`) and horizontally away from the enemy (`player_vx = (player_x - enemy_x) * 9`), reverses the enemy's horizontal velocity, and calls `next_random_lfsr16` ($00:99B0) to place the recovery T-shirt at `(item_x, item_y)`. If hit again while already unarmored, sets `room_flags |= 0x04` (`LIFE_LOST`) and decrements `lives`."
+java_code = "public void checkEnemyCollisionAndKnockback() {\n  if ((room_flags & 0x06) != 0) return; // Skip if invulnerable or life already lost\n\n  for (int i = 0; i < 3; i++) {\n    if (isEnemyHit(i, player_x, player_y)) {\n      if ((room_flags & 0x01) == 0) {\n        // First hit: strip armor, grant 48 frames invulnerability, apply knockback\n        room_flags |= 0x03;\n        invuln_timer = 48;\n        player_vy = -(jump_impulse * 2); // -72 subpx/frame\n        player_vx = ((player_x_subpx >> 6) - getEnemyX(i)) * 9;\n        reverseEnemyVx(i);\n\n        // Spawn recovery shirt at pseudo-random unoccupied tile via 16-bit LFSR\n        do {\n          item_x = (1 + (next_random_lfsr16() % 14)) << 4;\n          item_y = (1 + (next_random_lfsr16() % 10)) << 4;\n        } while (get_collision_tile(item_x >> 3, item_y >> 3) >= 0x40);\n      } else {\n        // Second hit while unarmored: lose a life\n        room_flags |= 0x04;\n        if (lives > 0) lives--;\n      }\n      break;\n    }\n  }\n}"
+reads = ["room_flags", "player_x", "player_y", "player_x_subpx", "jump_impulse", "enemy_0_x", "enemy_0_y", "enemy_1_x", "enemy_1_y", "enemy_2_x", "enemy_2_y", "lives"]
+writes = ["room_flags", "invuln_timer", "player_vx", "player_vy", "item_x", "item_y", "lives", "enemy_0_vx", "enemy_1_vx", "enemy_2_vx"]
+evidence = ["exp-0005"]
+
+[[routines]]
+address = "rom:00c2c5"
+name = "check_recovery_shirt_pickup"
+role = "item_collision"
+category = "Combat & Items"
+signature = "public void checkRecoveryShirtPickup()"
+status = "confirmed"
+confidence = 1.00
+summary = "Checks if unarmored UWOL touches the spawned recovery T-shirt at (item_x, item_y); restores armor, awards +15 score, and grants 48 frames of invulnerability."
+human_description = "When UWOL is unarmored (`(room_flags & 0x01) != 0`) and not currently in post-hit blinking invulnerability (`(room_flags & 0x02) == 0`), tests whether `|player_x - item_x| <= 12` and `|player_y - item_y| <= 12` ($00:C2C5). On pickup, clears the `UNARMORED` bit (`0x01`), sets `INVULNERABLE` (`0x02`) with `invuln_timer = 48`, adds `+15` points to `score`, and plays the pickup sound effect."
+java_code = "public void checkRecoveryShirtPickup() {\n  if ((room_flags & 0x01) != 0 && (room_flags & 0x02) == 0) {\n    if (Math.abs(player_x - item_x) <= 12 && Math.abs(player_y - item_y) <= 12) {\n      score += 15;\n      room_flags = (room_flags & ~0x01) | 0x02;\n      invuln_timer = 48;\n      spc_play_sound_effect(5, 2);\n    }\n  }\n}"
+reads = ["room_flags", "player_x", "player_y", "item_x", "item_y", "score"]
+writes = ["room_flags", "invuln_timer", "score"]
+evidence = ["exp-0006"]
+
+[[routines]]
+address = "rom:00c480"
+name = "check_coin_collection_loop"
+role = "item_collision"
+category = "Combat & Items"
+signature = "public void checkCoinCollectionLoop()"
+status = "confirmed"
+confidence = 1.00
+summary = "Iterates over all 10 room coins in coin_table ($7E:37E6), advances spin animation every 4 frames, collects coins within 10px of UWOL, and unlocks exit arrows when coins_remaining == 0."
+human_description = "Loops through the 10 room coin descriptors in `coin_table` ($7E:37E6, stride 12 bytes). Every 4 frames (`(room_frame_counter & 3) == 0`), advances each active coin's spin animation frame (`0..7`). Tests whether `|player_x - coin.x| <= 10` and `|player_y - coin.y| <= 10`; when touched, marks `coin.active = 0`, decrements `coins_remaining`, and increments `total_coins` and `score`. Once `coins_remaining == 0`, sets `room_flags |= 0x08` (`FLAG_ALL_COINS`) to reveal the Left and Right Exit Arrows."
+java_code = "public void checkCoinCollectionLoop() {\n  for (int i = 0; i < 10; i++) {\n    if (coin_table[i].active == 0) continue;\n    if ((room_frame_counter & 3) == 0) {\n      coin_table[i].anim = (coin_table[i].anim + 1) & 7;\n    }\n    if (Math.abs(player_x - coin_table[i].x) <= 10 && Math.abs(player_y - coin_table[i].y) <= 10) {\n      coin_table[i].active = 0;\n      coins_remaining--;\n      total_coins++;\n      score++;\n      spc_play_sound_effect(2, 2);\n    }\n  }\n  if (coins_remaining == 0 && (room_flags & 0x08) == 0) {\n    room_flags |= 0x08; // Unlock Left & Right Exit Arrows\n  }\n}"
+reads = ["coin_table", "room_frame_counter", "player_x", "player_y", "coins_remaining", "total_coins", "score", "room_flags"]
+writes = ["coin_table", "coins_remaining", "total_coins", "score", "room_flags"]
+evidence = ["exp-0007"]
+
+[[routines]]
+address = "rom:018b34"
+name = "check_exit_arrow_input"
+role = "progression"
+category = "Room Loop"
+signature = "public void checkExitArrowInput()"
+status = "confirmed"
+confidence = 1.00
+summary = "Checks if Down is pressed while all coins are collected (room_flags & 0x08) and player_x_subpx overlaps the Left (0x089C..0x0B40) or Right (0x30C0..0x3340) Exit Arrow."
+human_description = "Called at the end of `update_player_physics_and_input` ($01:8B34). Verifies that Down is held on the D-Pad (`(joypad_mapped & 0x02) != 0`) and all coins in the room have been collected (`(room_flags & 0x08) != 0`). If `player_x_subpx` is within `(0x089C, 0x0B40)` (pixel X 34..45), sets `room_flags |= 0x10` (`LEFT_EXIT`) and `exit_choice = 0`. If `player_x_subpx` is within `(0x30C0, 0x3340)` (pixel X 195..205), sets `room_flags |= 0x20` (`RIGHT_EXIT`) and `exit_choice = 1`."
+java_code = "public void checkExitArrowInput() {\n  if ((joypad_mapped & 0x02) != 0 && (room_flags & 0x08) != 0) {\n    if (player_x_subpx > 0x089C && player_x_subpx < 0x0B40) {\n      room_flags |= 0x10; // Left Exit Arrow taken\n      exit_choice = 0;\n    } else if (player_x_subpx > 0x30C0 && player_x_subpx < 0x3340) {\n      room_flags |= 0x20; // Right Exit Arrow taken\n      exit_choice = 1;\n    }\n  }\n}"
+reads = ["joypad_mapped", "room_flags", "player_x_subpx"]
+writes = ["room_flags", "exit_choice"]
+evidence = ["exp-0008"]
+
+[[routines]]
+address = "rom:018d85"
+name = "check_platform_collision"
+role = "collision"
+category = "Collision"
+signature = "public boolean checkPlatformCollision(int xStart, int width, int y)"
+status = "confirmed"
+confidence = 1.00
+summary = "Tests all 8x8 tiles overlapping horizontal span [xStart .. xStart + width - 1] at vertical pixel y via get_collision_tile ($00:A8CF)."
+human_description = "Horizontal span tile collision query ($01:8D85). Converts pixel span `[xStart .. xStart + width - 1]` at vertical pixel `y` into 8x8 tile coordinates `tx1 = xStart >> 3`, `tx2 = (xStart + width - 1) >> 3`, and `ty = y >> 3`, then queries `get_collision_tile(tx, ty)` across the horizontal span. Returns `true` (1) if any tile in `collision_map` has value `>= 0x40` (solid platform or wall)."
+java_code = "public boolean checkPlatformCollision(int xStart, int width, int y) {\n  int ty = y >> 3;\n  int tx1 = xStart >> 3;\n  int tx2 = (xStart + width - 1) >> 3;\n  for (int tx = tx1; tx <= tx2; tx++) {\n    if (get_collision_tile(tx, ty) >= 0x40) {\n      return true;\n    }\n  }\n  return false;\n}"
+reads = ["collision_map"]
+writes = []
+evidence = ["exp-0009"]
+
+[[routines]]
+address = "rom:018eea"
+name = "check_vertical_wall_collision"
+role = "collision"
+category = "Collision"
+signature = "public boolean checkVerticalWallCollision(int x, int yStart, int height)"
+status = "confirmed"
+confidence = 1.00
+summary = "Tests all 8x8 tiles overlapping vertical span [yStart .. yStart + height - 1] at horizontal pixel x via get_collision_tile ($00:A8CF)."
+human_description = "Vertical wall collision query ($01:8EEA). Given a left or right hitbox edge `x` (`lPx + 2` when moving left, `lPx + 14` when moving right) and vertical span `[yStart .. yStart + height - 1]` (`lPy + 4 .. lPy + 15`), converts to tile coordinates `tx = x >> 3` and `ty1..ty2 = (yStart >> 3)..((yStart + height - 1) >> 3)` and calls `get_collision_tile(tx, ty)`. Returns `true` if any tile is solid (`>= 0x40`)."
+java_code = "public boolean checkVerticalWallCollision(int x, int yStart, int height) {\n  int tx = x >> 3;\n  int ty1 = yStart >> 3;\n  int ty2 = (yStart + height - 1) >> 3;\n  for (int ty = ty1; ty <= ty2; ty++) {\n    if (get_collision_tile(tx, ty) >= 0x40) {\n      return true;\n    }\n  }\n  return false;\n}"
+reads = ["collision_map"]
+writes = []
+evidence = ["exp-0010"]
+
+[[routines]]
+address = "rom:00a8cf"
+name = "get_collision_tile"
+role = "collision"
+category = "Collision"
+signature = "public int getCollisionTile(int tileX, int tileY)"
+status = "confirmed"
+confidence = 1.00
+summary = "Reads the 8-bit tile attribute from the 32x28 room collision_map at $7E:2401 + (tileY << 5) + tileX; values >= 0x40 are solid."
+human_description = "Low-level room collision lookup ($00:A8CF). Computes linear index `(tileY << 5) + tileX` into the 32x28 `collision_map` array at `$7E:2401` and returns the unsigned byte (`0x00` = empty air, `>= 0x40` = solid wall/floor block)."
+java_code = "public int getCollisionTile(int tileX, int tileY) {\n  if (tileX < 0 || tileX >= 32 || tileY < 0 || tileY >= 28) {\n    return 0;\n  }\n  return collision_map[(tileY << 5) + tileX] & 0xFF;\n}"
+reads = ["collision_map"]
+writes = []
+evidence = ["exp-0011"]
+
+[[routines]]
+address = "rom:00b852"
+name = "update_room_timer"
+role = "timer_update"
+category = "Timer & HUD"
+signature = "public void updateRoomTimer()"
+status = "confirmed"
+confidence = 1.00
+summary = "Called every 32 room frames: decrements time_remaining ($7E:3868), updates HUD digits ($01:9344), and triggers spawn_fantasma_timeout_ghost ($00:B960) when wrapping 0 -> 255."
+human_description = "Room countdown timer handler ($00:B852), invoked whenever `(room_frame_counter & 0x1F) == 0`. While `time_remaining` is positive (`1..127`), decrements `time_remaining` and calls `render_hud_two_digits` ($01:9344) to redraw the clock on the BG1 HUD. When `time_remaining` reaches 0, wraps it to `255` (`0xFF`) and calls `spawn_fantasma_timeout_ghost` ($00:B960) to unleash the homing ghost."
+java_code = "public void updateRoomTimer() {\n  if (time_remaining > 0 && time_remaining < 128) {\n    time_remaining--;\n    render_hud_two_digits(time_remaining);\n  } else if (time_remaining == 0) {\n    time_remaining = 255;\n    spawn_fantasma_timeout_ghost();\n  }\n}"
+reads = ["time_remaining"]
+writes = ["time_remaining"]
+evidence = ["exp-0012"]
+
+[[routines]]
+address = "rom:00b960"
+name = "spawn_fantasma_timeout_ghost"
+role = "enemy_spawn"
+category = "Enemy AI"
+signature = "public void spawnFantasmaTimeoutGhost()"
+status = "confirmed"
+confidence = 1.00
+summary = "Transforms an enemy slot into the Fantasma homing ghost (enemy_2_type = 3); initializes position to (127, 87) if the slot was inactive (type == 255)."
+human_description = "Triggered when `time_remaining` wraps from `0` to `255` ($00:B960). Loops across enemy slots `0..2`: for any inactive slot (`type == 255`), sets its initial spawn coordinate to screen center `(127, 87)`. Finally converts the selected slot (Slot 2) into `Fantasma` (`enemy_2_type = 3`) and initializes its 10.6 fixed-point subpixel coordinates (`subX = enemy_2_x << 6`, `subY = enemy_2_y << 6`)."
+java_code = "public void spawnFantasmaTimeoutGhost() {\n  if (enemy_2_type == 255) {\n    enemy_2_x = 127;\n    enemy_2_y = 87;\n  }\n  enemy_2_type = 3; // Activate Fantasma homing pursuit AI\n  spc_play_sound_effect(7, 2);\n}"
+reads = ["enemy_0_type", "enemy_1_type", "enemy_2_type", "enemy_2_x", "enemy_2_y"]
+writes = ["enemy_2_type", "enemy_2_x", "enemy_2_y"]
+evidence = ["exp-0013"]
+
+[[routines]]
+address = "rom:0099b0"
+name = "next_random_lfsr16"
+role = "prng"
+category = "Math & PRNG"
+signature = "public int nextRandomLfsr16()"
+status = "confirmed"
+confidence = 1.00
+summary = "16-bit LFSR pseudo-random number generator updating prng_seed1 ($7E:415B) and prng_seed2 ($7E:415D)."
+human_description = "Hardware-deterministic 16-bit pseudo-random number generator (`rand()` at $00:99B0). Shifts `prng_seed2` right by 1 bit, adds it to `prng_seed1`, then subtracts `(prng_seed1 ^ 0x000F)` from `prng_seed2` and returns the new 16-bit `prng_seed1`. Used to randomize `item_x` and `item_y` when spawning the recovery T-shirt after an armored enemy hit."
+java_code = "public int nextRandomLfsr16() {\n  int t0 = (prng_seed2 & 0xFFFF) >>> 1;\n  prng_seed1 = (prng_seed1 + t0) & 0xFFFF;\n  prng_seed2 = (prng_seed2 - (prng_seed1 ^ 0x000F)) & 0xFFFF;\n  return prng_seed1;\n}"
+reads = ["prng_seed1", "prng_seed2"]
+writes = ["prng_seed1", "prng_seed2"]
+evidence = ["exp-0014"]
+
+[[routines]]
+address = "rom:0083ad"
+name = "poll_and_map_joypad"
+role = "input_handler"
+category = "Input & Hardware"
+signature = "public void pollAndMapJoypad()"
+status = "confirmed"
+confidence = 1.00
+summary = "Reads raw 16-bit SNES Joypad 1 from $7F:01C3 into joypad_raw ($7E:38AA) and maps D-Pad and Jump buttons into joypad_mapped ($7E:38AE)."
+human_description = "Reads the 16-bit hardware joypad word captured by `scan_hardware_joypads` into `joypad_raw` ($7E:38AA) and translates SNES button bits into the compact 8-bit gameplay input mask `joypad_mapped` ($7E:38AE): `0x01`=Up, `0x02`=Down, `0x04`=Left, `0x08`=Right, and `0x80`/`0x40`/`0x20`/`0x10`=Jump."
+java_code = "public void pollAndMapJoypad() {\n  scan_hardware_joypads();\n  int mask = 0;\n  if ((joypad_raw & 0x0800) != 0) mask |= 0x01; // Up\n  if ((joypad_raw & 0x0400) != 0) mask |= 0x02; // Down\n  if ((joypad_raw & 0x0200) != 0) mask |= 0x04; // Left\n  if ((joypad_raw & 0x0100) != 0) mask |= 0x08; // Right\n  if ((joypad_raw & 0x8000) != 0) mask |= 0x80; // B (Jump)\n  if ((joypad_raw & 0x0080) != 0) mask |= 0x40; // A (Jump)\n  if ((joypad_raw & 0x4000) != 0) mask |= 0x20; // Y (Jump)\n  if ((joypad_raw & 0x0040) != 0) mask |= 0x10; // X (Jump)\n  joypad_mapped = mask;\n}"
+reads = ["joypad_raw"]
+writes = ["joypad_raw", "joypad_mapped"]
+evidence = ["exp-0015"]
+
+[[routines]]
+address = "rom:00959e"
+name = "scan_hardware_joypads"
+role = "input_handler"
+category = "Input & Hardware"
+signature = "public void scanHardwareJoypads()"
+status = "confirmed"
+confidence = 1.00
+summary = "PVSnesLib scanPads(): waits for SNES auto-joypad read ($4212 bit 0 == 0) and latches $4218/$421A controller registers into $7F:01C3."
+human_description = "Low-level PVSnesLib controller polling routine ($00:959E). Polls `HVBJOY` (`$4212 & 0x01`) until the SNES hardware finishes its automatic VBlank serial controller read, then copies `$4218` (Joypad 1) into `$7F:01C3` and computes newly pressed button edges."
+java_code = "public void scanHardwareJoypads() {\n  while ((readHwReg8(0x4212) & 0x01) != 0) {\n    // Wait for SNES auto-joypad read to complete\n  }\n  joypad_raw = readHwReg16(0x4218);\n}"
+reads = ["joypad_raw"]
+writes = ["joypad_raw"]
+evidence = ["exp-0016"]
+
+[[routines]]
+address = "rom:0090cc"
+name = "oam_set_sprite_slot"
+role = "rendering"
+category = "Collision, PRNG & PPU"
+signature = "public void oamSetSpriteSlot(int oamByteOffset, int x, int y, int tile, int attr, int sizeBit)"
+status = "confirmed"
+confidence = 1.00
+summary = "Writes a sprite's X, Y, tile, palette/priority attributes, and 9th X/size bit into oam_shadow_buffer ($7E:415F)."
+human_description = "PVSnesLib `oamSet()` implementation ($00:90CC, called >1,700 times during gameplay). Writes `(x & 0xFF)`, `y`, `tile`, and `(priority << 4) | (palette << 1) | flip` into the 512-byte low OAM table in `oam_shadow_buffer` (`$7E:415F + oamByteOffset`), and updates the packed 2-bit high X/size bit in `$7E:435F`."
+java_code = "public void oamSetSpriteSlot(int oamByteOffset, int x, int y, int tile, int attr, int sizeBit) {\n  int slot = oamByteOffset & 0x1FC;\n  oam_shadow_buffer[slot] = (byte) (x & 0xFF);\n  oam_shadow_buffer[slot + 1] = (byte) (y & 0xFF);\n  oam_shadow_buffer[slot + 2] = (byte) (tile & 0xFF);\n  oam_shadow_buffer[slot + 3] = (byte) (attr & 0xFF);\n\n  int highIdx = 0x200 + (slot >> 4);\n  int shift = (slot >> 1) & 6;\n  int highBits = ((sizeBit & 1) << 1) | ((x >> 8) & 1);\n  oam_shadow_buffer[highIdx] = (byte) ((oam_shadow_buffer[highIdx] & ~(3 << shift)) | (highBits << shift));\n}"
+reads = ["oam_shadow_buffer", "player_x", "player_y"]
+writes = ["oam_shadow_buffer"]
+evidence = ["exp-0017"]
+
+[[routines]]
+address = "rom:00979b"
+name = "oam_hide_remaining_sprites"
+role = "rendering"
+category = "Collision, PRNG & PPU"
+signature = "public void oamHideRemainingSprites(int startSlotOffset)"
+status = "confirmed"
+confidence = 1.00
+summary = "Moves unused OAM sprite slots off-screen (Y = 0xF0) in oam_shadow_buffer ($7E:415F) so stale sprites do not render."
+human_description = "Iterates over unused OAM slots in `oam_shadow_buffer` (`$7E:415F`) and sets their vertical coordinate to `0xF0` (240, below the 224-line visible scanline area) so inactive coins, recovery shirts, or enemies are hidden cleanly."
+java_code = "public void oamHideRemainingSprites(int startByteOffset, int count) {\n  for (int i = 0; i < count; i++) {\n    int off = (startByteOffset + (i << 2)) & 0x1FC;\n    oam_shadow_buffer[off + 1] = (byte) 0xF0; // Y = 240 (off-screen)\n  }\n}"
+reads = ["oam_shadow_buffer"]
+writes = ["oam_shadow_buffer"]
+evidence = ["exp-0018"]
+
+[[routines]]
+address = "rom:008091"
+name = "nmi_vblank_isr"
+role = "vblank_isr"
+category = "Input & Hardware"
+signature = "public void nmiVblankIsr()"
+status = "confirmed"
+confidence = 1.00
+summary = "NMI VBlank interrupt handler ($00:8091): transfers oam_shadow_buffer ($7E:415F) and dirty BG tilemaps to PPU OAM/VRAM via DMA."
+human_description = "Hardware Non-Maskable Interrupt (NMI) handler triggered at scanline 225 (VBlank) every 60 Hz frame ($00:8091). Transfers the 544-byte `oam_shadow_buffer` (`$7E:415F`) to PPU OAM via DMA Channel 0, flushes any pending HUD/room tilemap updates to VRAM, and increments the VBlank frame counter."
+java_code = "public void nmiVblankIsr() {\n  dmaCopyOam(oam_shadow_buffer, 0, 544);\n  flushPendingVramTilemapTransfers();\n  acknowledgeNmiFlag(); // Read $4210 RDNMI\n}"
+reads = ["oam_shadow_buffer"]
+writes = []
+evidence = ["exp-0019"]
+
+[[routines]]
+address = "rom:00ff9c"
+name = "wait_for_vblank"
+role = "system_sync"
+category = "Input & Hardware"
+signature = "public void waitForVblank()"
+status = "confirmed"
+confidence = 1.00
+summary = "Executes WAI instruction ($00:FF9C) to suspend the 65C816 CPU until the next 60 Hz NMI VBlank interrupt fires."
+human_description = "Paces the main game loop to 60.0988 Hz by executing the 65C816 `WAI` (Wait for Interrupt) opcode ($00:FF9C), halting the CPU until `nmi_vblank_isr` completes OAM/VRAM DMA transfers."
+java_code = "public void waitForVblank() {\n  cpuWaitForInterrupt(); // WAI until next 60 Hz NMI VBlank\n}"
+reads = []
+writes = []
+evidence = ["exp-0020"]
+
+[[routines]]
+address = "rom:019344"
+name = "render_hud_two_digits"
+role = "hud_render"
+category = "Timer & HUD"
+signature = "public void renderHudTwoDigits(int tileX, int tileY, int value)"
+status = "confirmed"
+confidence = 1.00
+summary = "Formats an 8-bit counter (0..99, e.g. time_remaining, lives, coins_remaining) into tens and ones decimal tiles on the BG1 HUD."
+human_description = "Divides a 2-digit HUD value (such as `time_remaining`, `lives`, or `coins_remaining`) by 10 using `math_sdiv16` ($00:8180) and writes the tens and ones digit tile entries into the BG1 HUD tilemap buffer via `write_bg_tile_entry` ($00:928F)."
+java_code = "public void renderHudTwoDigits(int tileX, int tileY, int value) {\n  int clamped = Math.max(0, Math.min(99, value));\n  int tens = clamped / 10;\n  int ones = clamped % 10;\n  write_bg_tile_entry(tileX, tileY, 0x2010 + tens);\n  write_bg_tile_entry(tileX + 1, tileY, 0x2010 + ones);\n}"
+reads = ["time_remaining", "lives", "coins_remaining"]
+writes = []
+evidence = ["exp-0021"]
+
+[[routines]]
+address = "rom:019467"
+name = "render_hud_three_digits"
+role = "hud_render"
+category = "Timer & HUD"
+signature = "public void renderHudThreeDigits(int tileX, int tileY, int value)"
+status = "confirmed"
+confidence = 1.00
+summary = "Formats a 3-digit counter (0..999, e.g. total_coins or rooms_visited_count) into hundreds, tens, and ones tiles on the BG1 HUD."
+human_description = "Formats a 3-digit integer (such as `total_coins` or `rooms_visited_count`) into three decimal digit tiles on the top HUD bar ($01:9467)."
+java_code = "public void renderHudThreeDigits(int tileX, int tileY, int value) {\n  int v = Math.max(0, Math.min(999, value));\n  write_bg_tile_entry(tileX, tileY, 0x2010 + (v / 100));\n  write_bg_tile_entry(tileX + 1, tileY, 0x2010 + ((v / 10) % 10));\n  write_bg_tile_entry(tileX + 2, tileY, 0x2010 + (v % 10));\n}"
+reads = ["total_coins", "rooms_visited_count"]
+writes = []
+evidence = ["exp-0022"]
+
+[[routines]]
+address = "rom:0197e7"
+name = "render_hud_five_digits"
+role = "hud_render"
+category = "Timer & HUD"
+signature = "public void renderHudFiveDigits(int tileX, int tileY, int scoreValue)"
+status = "confirmed"
+confidence = 1.00
+summary = "Formats the 16-bit player score ($7E:4155) into 5 decimal digit tiles on the BG1 HUD bar."
+human_description = "Decomposes the 16-bit `score` (`0..65535`) into five base-10 digits and writes them to the BG1 HUD tilemap via `write_bg_tile_entry` ($00:928F)."
+java_code = "public void renderHudFiveDigits(int tileX, int tileY, int scoreValue) {\n  int v = scoreValue & 0xFFFF;\n  for (int d = 4; d >= 0; d--) {\n    write_bg_tile_entry(tileX + d, tileY, 0x2010 + (v % 10));\n    v /= 10;\n  }\n}"
+reads = ["score"]
+writes = []
+evidence = ["exp-0023"]
+
+[[routines]]
+address = "rom:00928f"
+name = "write_bg_tile_entry"
+role = "rendering"
+category = "Collision, PRNG & PPU"
+signature = "public void writeBgTileEntry(int tileX, int tileY, int tileWord)"
+status = "confirmed"
+confidence = 1.00
+summary = "Writes a 16-bit BG tilemap word into the WRAM BG1 nametable staging buffer at ((tileY << 5) + tileX)."
+human_description = "Computes the nametable index `(tileY << 5) + tileX` and writes the 16-bit tile attribute word (`palette | priority | tile_id`) into the WRAM tilemap staging buffer for transfer to VRAM during VBlank ($00:928F)."
+java_code = "public void writeBgTileEntry(int tileX, int tileY, int tileWord) {\n  int idx = ((tileY & 0x1F) << 5) | (tileX & 0x1F);\n  bgTilemapStaging[idx] = (short) tileWord;\n}"
+reads = []
+writes = []
+evidence = ["exp-0024"]
+
+[[routines]]
+address = "rom:00964a"
+name = "draw_metatile_16x16"
+role = "room_loader"
+category = "Collision, PRNG & PPU"
+signature = "public void drawMetatile16x16(int metaX, int metaY, int metatileId)"
+status = "confirmed"
+confidence = 1.00
+summary = "Expands a 16x16 room metatile into four 8x8 BG1 tiles and populates the corresponding 2x2 cells in collision_map ($7E:2401)."
+human_description = "Used during room construction ($00:964A) to stamp a 16x16 platform/wall block at `(metaX * 2, metaY * 2)` into both the visual BG1 tilemap and the 32x28 `collision_map` (`$7E:2401`)."
+java_code = "public void drawMetatile16x16(int metaX, int metaY, int metatileId) {\n  int tx = metaX << 1;\n  int ty = metaY << 1;\n  byte attr = (byte) (metatileId >= 16 ? 0x40 : 0x00);\n  collision_map[(ty << 5) + tx] = attr;\n  collision_map[(ty << 5) + tx + 1] = attr;\n  collision_map[((ty + 1) << 5) + tx] = attr;\n  collision_map[((ty + 1) << 5) + tx + 1] = attr;\n}"
+reads = ["collision_map"]
+writes = ["collision_map"]
+evidence = ["exp-0025"]
+
+[[routines]]
+address = "rom:019f2c"
+name = "spc_process_audio_frame"
+role = "audio_driver"
+category = "Audio & DMA"
+signature = "public void spcProcessAudioFrame()"
+status = "confirmed"
+confidence = 1.00
+summary = "PVSnesLib spcProcess(): pumps queued sound effects and music stream blocks to the SPC700 over APU ports $2140..$2143."
+human_description = "Per-frame audio driver handshake ($01:9F2C). Synchronizes with the Sony SPC700 sound CPU over I/O ports `$2140..$2143` to dispatch queued sound effects (`spc_play_sound_effect`) and stream tracker music blocks."
+java_code = "public void spcProcessAudioFrame() {\n  if (pendingSfxCount > 0) {\n    sendSpcCommandOnPort0(pendingSfxQueue[0]);\n    pendingSfxCount--;\n  }\n}"
+reads = []
+writes = []
+evidence = ["exp-0026"]
+
+[[routines]]
+address = "rom:01a042"
+name = "spc_play_sound_effect"
+role = "audio_driver"
+category = "Audio & DMA"
+signature = "public void spcPlaySoundEffect(int sfxIndex, int channel)"
+status = "confirmed"
+confidence = 1.00
+summary = "PVSnesLib spcEffect(): queues a BRR sound effect (jump, coin pickup, enemy hit, exit door) for playback on the SPC700."
+human_description = "Enqueues a sound effect ID (`sfxIndex`) into the SPC700 command ring buffer ($01:A042), which is transmitted on the next frame by `spc_process_audio_frame`."
+java_code = "public void spcPlaySoundEffect(int sfxIndex, int channel) {\n  pendingSfxQueue[pendingSfxCount++] = ((channel & 0xFF) << 8) | (sfxIndex & 0xFF);\n}"
+reads = []
+writes = []
+evidence = ["exp-0027"]
+
+[[routines]]
+address = "rom:01d980"
+name = "dma_copy_vram"
+role = "dma_transfer"
+category = "Audio & DMA"
+signature = "public void dmaCopyVram(int srcAddr24, int vramWordDest, int byteCount)"
+status = "confirmed"
+confidence = 1.00
+summary = "Configures DMA Channel 0 ($4300..$4305) and VRAM pointer ($2116) to transfer tile or tilemap bytes into PPU VRAM."
+human_description = "PVSnesLib `dmaCopyVram()` ($01:D980). Sets `VMADDL/H` (`$2116`) to `vramWordDest`, configures `VMAIN` (`$2115 = 0x80`) for word-increment mode, loads `srcAddr24` and `byteCount` into DMA Channel 0 (`$4302..$4305`), and triggers `MDMAEN` (`$420B = 0x01`)."
+java_code = "public void dmaCopyVram(int srcAddr24, int vramWordDest, int byteCount) {\n  writeHwReg16(0x2116, vramWordDest);\n  writeHwReg8(0x2115, 0x80);\n  writeHwReg16(0x4300, 0x1801); // 2-register write to $2118/$2119\n  writeHwReg24(0x4302, srcAddr24);\n  writeHwReg16(0x4305, byteCount);\n  writeHwReg8(0x420B, 0x01);   // Trigger DMA Channel 0\n}"
+reads = []
+writes = []
+evidence = ["exp-0028"]
+
+[[routines]]
+address = "rom:008161"
+name = "math_udiv16"
+role = "math_runtime"
+category = "Math & PRNG"
+signature = "public int mathUdiv16(int dividend, int divisor)"
+status = "confirmed"
+confidence = 1.00
+summary = "16-bit unsigned integer division and modulo runtime helper ($00:8161) used by PRNG modulo (%) and HUD digit formatting."
+human_description = "Compiler runtime helper ($00:8161) performing 16-bit unsigned shift-and-subtract division (`dividend / divisor` and `dividend % divisor`). Called by `check_enemy_collision_and_knockback` (`rand() % 14`, `rand() % 10`) and HUD decimal digit routines."
+java_code = "public int mathUdiv16(int dividend, int divisor) {\n  if (divisor == 0) return 0;\n  return (dividend & 0xFFFF) / (divisor & 0xFFFF);\n}"
+reads = []
+writes = []
+evidence = ["exp-0029"]
+
+[[routines]]
+address = "rom:008180"
+name = "math_sdiv16"
+role = "math_runtime"
+category = "Math & PRNG"
+signature = "public int mathSdiv16(short dividend, short divisor)"
+status = "confirmed"
+confidence = 1.00
+summary = "16-bit signed integer division and modulo runtime helper ($00:8180): normalizes signs, calls math_udiv16 ($00:8161), and restores sign."
+human_description = "Signed 16-bit division wrapper ($00:8180) around `math_udiv16` ($00:8161). Takes the absolute values of `dividend` and `divisor`, performs unsigned 16-bit division, and negates the quotient/remainder if the signs differed."
+java_code = "public int mathSdiv16(short dividend, short divisor) {\n  if (divisor == 0) return 0;\n  return dividend / divisor;\n}"
+reads = []
+writes = []
+evidence = ["exp-0030"]
+
+[[routines]]
+address = "rom:00812c"
+name = "math_mul16"
+role = "math_runtime"
+category = "Math & PRNG"
+signature = "public int mathMul16(int a, int b)"
+status = "confirmed"
+confidence = 1.00
+summary = "16-bit integer multiplication runtime helper ($00:812C) using shift-and-add."
+human_description = "Compiler 16-bit multiplication routine ($00:812C). Multiplies two 16-bit values in direct page `$18` and `$1C` via shift-and-add. Used when computing knockback velocity (`dx * 9`) and time bonus (`time_remaining * 5`)."
+java_code = "public int mathMul16(int a, int b) {\n  return (short) (a * b);\n}"
+reads = []
+writes = []
+evidence = ["exp-0031"]
+
+[[routines]]
+address = "rom:019a4d"
+name = "main"
+role = "game_loop"
+category = "Room Loop"
+signature = "public void main()"
+status = "confirmed"
+confidence = 1.00
+summary = "C main() entry ($01:9A4D): boots SPC700 audio ($01:9BAD), calls console_init ($00:9850), runs title screen, pyramid map, and run_room_main_loop."
+human_description = "Top-level C `main()` entry point ($01:9A4D). Uploads the SPC700 audio driver (`spc_boot_upload`), initializes the PPU (`console_init`), and orchestrates transitions between the Title Screen, Pyramid Map Screen, Room Loader, and `run_room_main_loop` ($00:B751)."
+java_code = "public void main() {\n  spc_boot_upload();\n  console_init();\n  while (true) {\n    runTitleScreen();\n    lives = 3;\n    total_coins = 0;\n    score = 0;\n    pyramid_row = 1;\n    while (lives > 0 && pyramid_row <= 5) {\n      loadRoom(pyramid_row, pyramidCol);\n      run_room_main_loop();\n      if ((room_flags & 0x30) != 0) {\n        score += time_remaining * 5;\n        pyramid_row++;\n        if (exit_choice != 0) pyramidCol++;\n      }\n    }\n  }\n}"
+reads = ["lives", "total_coins", "score", "pyramid_row", "exit_choice", "room_flags"]
+writes = ["lives", "total_coins", "score", "pyramid_row", "rooms_visited_count"]
+evidence = ["exp-0032"]
+
+[[routines]]
+address = "rom:0080b7"
+name = "reset_vector"
+role = "boot_init"
+category = "Input & Hardware"
+signature = "public void resetVector()"
+status = "confirmed"
+confidence = 1.00
+summary = "SNES hardware RESET vector ($00:80B7): switches 65C816 to native 16-bit mode, clears WRAM via DMA, sets stack to $1FFF, and jumps to main ($01:9A4D)."
+human_description = "Hardware power-on/reset entry point ($00:80B7). Executes `CLC; XCE` to enter 65C816 native mode, initializes the stack pointer to `$1FFF`, clears WRAM banks `$7E` and `$7F`, and jumps to `main` ($01:9A4D)."
+java_code = "public void resetVector() {\n  enterNative65816Mode();\n  clearWramBanks();\n  main();\n}"
+reads = []
+writes = []
+evidence = ["exp-0033"]
+
+[[routines]]
+address = "rom:019bad"
+name = "spc_boot_upload"
+role = "audio_init"
+category = "Audio & DMA"
+signature = "public void spcBootUpload()"
+status = "confirmed"
+confidence = 1.00
+summary = "Uploads 0x15AA bytes of SPC700 audio driver and music bank over APU ports $2140..$2143 at boot ($01:9BAD)."
+human_description = "Performs the standard IPL ROM handshake (`$AA/$BB` on `$2140/$2141`) with the Sony SPC700 sound processor and transfers the sound driver and tracker music data into 64 KB ARAM ($01:9BAD)."
+java_code = "public void spcBootUpload() {\n  waitSpcIplReady(0xBBAA);\n  uploadAramBlock(spcDriverRomData, 0x0200, 0x15AA);\n}"
+reads = []
+writes = []
+evidence = ["exp-0034"]
+
+[[routines]]
+address = "rom:009850"
+name = "console_init"
+role = "system_init"
+category = "Input & Hardware"
+signature = "public void consoleInit()"
+status = "confirmed"
+confidence = 1.00
+summary = "PVSnesLib consoleInit() ($00:9850): initializes PPU registers, DMA channels, oam_shadow_buffer ($7E:415F), and enables VBlank NMI + auto-joypad read."
+human_description = "Initializes all SNES PPU registers, clears `oam_shadow_buffer` ($7E:415F), sets up BG Mode 1 tilemap/character base addresses, and writes `$4200 = 0x81` (`NMITIMEN`) to enable 60 Hz VBlank interrupts and automatic hardware controller polling."
+java_code = "public void consoleInit() {\n  resetPpuRegisters();\n  oam_hide_remaining_sprites(0, 128);\n  prng_seed1 = 0x0159;\n  prng_seed2 = 0x524D;\n  writeHwReg8(0x4200, 0x81); // Enable NMI + Auto-Joypad Read\n}"
+reads = []
+writes = ["oam_shadow_buffer", "prng_seed1", "prng_seed2"]
+evidence = ["exp-0035"]
+
+[[routines]]
+address = "rom:008b5e"
+name = "load_room_layout_and_entities"
+role = "room_loader"
+category = "Room Loop"
+signature = "public void loadRoomLayoutAndEntities(int pyramidRow, int pyramidCol)"
+status = "confirmed"
+confidence = 1.00
+summary = "Loads the selected pyramid room layout, builds the 32x28 collision_map ($7E:2401), spawns 10 coins in coin_table ($7E:37E6) and 3 enemies ($7E:37AA), and resets UWOL to (32, 144)."
+human_description = "Room initializer ($00:8B5E). Given `pyramid_row` and column, unpacks the room's metatile layout into BG1 and `collision_map` ($7E:2401), initializes up to 10 Euro coins in `coin_table` ($7E:37E6) and `coins_remaining`, populates the 3 enemy slots (`enemy_0_x`..`enemy_2_x`), resets `time_remaining = 24`, clears `room_flags = 0`, and places UWOL at `(player_x_subpx = 0x0800, player_y_subpx = 0x2400)` -> pixel `(32, 144)`."
+java_code = "public void loadRoomLayoutAndEntities(int row, int col) {\n  unpackRoomMetatilesToCollisionMap(row, col, collision_map);\n  initRoomCoins(row, col, coin_table);\n  initRoomEnemies(row, col);\n  player_x_subpx = 32 << 6;  // 0x0800 (32 px)\n  player_y_subpx = 144 << 6; // 0x2400 (144 px)\n  player_vx = 0;\n  player_vy = 0;\n  on_ground = 0xFF;\n  room_flags = 0;\n  time_remaining = 24;\n}"
+reads = ["pyramid_row"]
+writes = ["collision_map", "coin_table", "coins_remaining", "enemy_0_x", "enemy_0_y", "enemy_0_type", "enemy_1_x", "enemy_1_y", "enemy_1_type", "enemy_2_x", "enemy_2_y", "enemy_2_type", "player_x_subpx", "player_y_subpx", "player_vx", "player_vy", "room_flags", "time_remaining"]
+evidence = ["exp-0026"]
+
+[[routines]]
+address = "rom:00830a"
+name = "indirect_long_call_trampoline"
+role = "system_runtime"
+category = "Input & Hardware"
+signature = "public void indirectLongCallTrampoline(int targetAddr24)"
+status = "confirmed"
+confidence = 1.00
+summary = "65C816 compiler runtime trampoline ($00:830A): pushes 24-bit function pointer from direct page $1C..$1E onto the stack and executes RTL."
+human_description = "Compiler runtime helper ($00:830A) used to invoke 24-bit far function pointers stored in direct page `$1C..$1E` by pushing `(bank, addr - 1)` onto the hardware stack and executing `RTL`."
+java_code = "public void indirectLongCallTrampoline(Runnable callback) {\n  if (callback != null) {\n    callback.run();\n  }\n}"
+reads = []
+writes = []
+evidence = ["exp-0027"]
+
+[[routines]]
+address = "rom:00fe2c"
+name = "fade_screen_brightness"
+role = "rendering"
+category = "Collision, PRNG & PPU"
+signature = "public void fadeScreenBrightness(int targetBrightness)"
+status = "confirmed"
+confidence = 1.00
+summary = "Smoothly fades PPU master brightness ($2100 INIDISP) between 0 (black) and 15 (full brightness) across VBlank frames during room transitions."
+human_description = "Screen transition effect ($00:FE2C). Steps the PPU master brightness register (`$2100`) up or down once per VBlank frame (`wait_for_vblank`) when entering or leaving a pyramid room."
+java_code = "public void fadeScreenBrightness(int targetBrightness) {\n  while (currentBrightness != targetBrightness) {\n    currentBrightness += (currentBrightness < targetBrightness) ? 1 : -1;\n    writeHwReg8(0x2100, currentBrightness & 0x0F);\n    wait_for_vblank();\n  }\n}"
+reads = []
+writes = []
+evidence = ["exp-0028"]
+
+[[routines]]
+address = "rom:00906f"
+name = "set_screen_display_mode"
+role = "rendering"
+category = "Collision, PRNG & PPU"
+signature = "public void setScreenDisplayMode(boolean forcedBlank, int brightness)"
+status = "confirmed"
+confidence = 1.00
+summary = "Configures PPU INIDISP ($2100) to enable forced blanking during VRAM uploads or restore active display brightness."
+human_description = "Sets or clears bit 7 (`0x80` forced blank) and bits `0..3` (brightness `0..15`) of PPU `INIDISP` (`$2100`) before and after bulk room VRAM DMA transfers ($00:906F)."
+java_code = "public void setScreenDisplayMode(boolean forcedBlank, int brightness) {\n  int val = (forcedBlank ? 0x80 : 0x00) | (brightness & 0x0F);\n  writeHwReg8(0x2100, val);\n}"
+reads = []
+writes = []
+evidence = ["exp-0029"]
+
+[[routines]]
+address = "rom:008d18"
+name = "decompress_rle_nametable"
+role = "decompression"
+category = "Audio & DMA"
+signature = "public void decompressRleNametable(int romSrc24, int wramDest)"
+status = "confirmed"
+confidence = 1.00
+summary = "Decompresses RLE-encoded BG tilemap nametables from ROM into WRAM staging memory ($00:8D18)."
+human_description = "Unpacks Run-Length Encoded (RLE) background tilemaps from ROM into WRAM staging buffers prior to calling `dma_copy_vram` ($01:D980)."
+java_code = "public void decompressRleNametable(byte[] romSrc, short[] wramDest) {\n  // Unpack RLE runs of 16-bit BG tilemap words into WRAM staging buffer\n  unpackRleStream(romSrc, wramDest);\n}"
+reads = []
+writes = []
+evidence = ["exp-0030"]
+
+[[routines]]
+address = "rom:018000"
+name = "decompress_lzss_tiles"
+role = "decompression"
+category = "Audio & DMA"
+signature = "public void decompressLzssTiles(int romSrc24, int wramDest)"
+status = "confirmed"
+confidence = 1.00
+summary = "Decompresses LZSS-compressed 4bpp sprite and background tilesets from ROM into WRAM prior to VRAM DMA ($01:8000)."
+human_description = "LZSS sliding-window decompressor ($01:8000). Reads compressed 4bpp graphics streams from Bank `$01`/`$02` and reconstructs raw 4bpp tiles in WRAM before DMA upload to VRAM."
+java_code = "public void decompressLzssTiles(byte[] romSrc, byte[] wramDest) {\n  unpackLzssSlidingWindow(romSrc, wramDest);\n}"
+reads = []
+writes = []
+evidence = ["exp-0031"]
+
+[[routines]]
+address = "rom:008a4c"
+name = "decompression_clear_buffer"
+role = "decompression"
+category = "Audio & DMA"
+signature = "public void decompressionClearBuffer(int wramDestPtr)"
+status = "confirmed"
+confidence = 1.00
+summary = "Initializes and zeroes the destination WRAM buffer state prior to tile/nametable decompression ($00:8A4C)."
+human_description = "Clears the decompression state header in WRAM before `decompress_rle_nametable` or `decompress_lzss_tiles` runs ($00:8A4C)."
+java_code = "public void decompressionClearBuffer(byte[] wramBuffer, int offset) {\n  wramBuffer[offset] = 0;\n}"
+reads = []
+writes = []
+evidence = ["exp-0032"]
+
+[[routines]]
+address = "rom:01d6ec"
+name = "set_screen_fade_effect"
+role = "rendering"
+category = "Collision, PRNG & PPU"
+signature = "public void setScreenFadeEffect(int fadeDirection)"
+status = "confirmed"
+confidence = 1.00
+summary = "PVSnesLib setFadeEffect() ($01:D6EC..$01:D70F): steps PPU INIDISP ($2100) brightness 0..15 or 15..0 across 16 VBlank frames via wait_vblank_poll_4210 ($01:D746)."
+human_description = "Hardware screen brightness fade routine ($01:D6EC). Loops `X` across 16 brightness levels (`0..15` for fade-in, `15..0` at `$01:D701` for fade-out), calling `wait_vblank_poll_4210` ($01:D746) on each step and writing `X` to PPU `INIDISP` (`$002100`)."
+java_code = "public void setScreenFadeEffect(int fadeDirection) {\n  if (fadeDirection == 0) {\n    for (int x = 0; x <= 15; x++) {\n      wait_vblank_poll_4210();\n      writeHwReg8(0x2100, x);\n    }\n  } else {\n    for (int x = 15; x >= 0; x--) {\n      wait_vblank_poll_4210();\n      writeHwReg8(0x2100, x);\n    }\n  }\n}"
+reads = []
+writes = []
+evidence = ["exp-0040"]
+
+[[routines]]
+address = "rom:01d710"
+name = "set_mosaic_transition"
+role = "rendering"
+category = "Collision, PRNG & PPU"
+signature = "public void setMosaicTransition(int mosaicDirection)"
+status = "confirmed"
+confidence = 1.00
+summary = "PVSnesLib setMosaicEffect() ($01:D710..$01:D745): animates a 15-frame pixelation mosaic transition on BG1 ($2106 MOSAIC) when entering or exiting a pyramid room."
+human_description = "Room entry/exit mosaic pixelation effect ($01:D710). When `mosaicDirection == 0` (fade out), increments `X` from `0` to `15`; when `mosaicDirection == 1` (room entry fade-in at `$01:D731`), decrements `X` from `14` down to `0`. On each frame, calls `wait_vblank_poll_4210` ($01:D746) and writes `(X << 4) | 0x01` to the PPU `MOSAIC` register (`$002106`)."
+java_code = "public void setMosaicTransition(int mosaicDirection) {\n  if (mosaicDirection != 1) {\n    for (int x = 0; x < 16; x++) {\n      wait_vblank_poll_4210();\n      writeHwReg8(0x2106, (x << 4) | 0x01);\n    }\n  } else {\n    for (int x = 14; x >= 0; x--) {\n      wait_vblank_poll_4210();\n      writeHwReg8(0x2106, (x << 4) | 0x01);\n    }\n  }\n}"
+reads = []
+writes = []
+evidence = ["exp-0040"]
+
+[[routines]]
+address = "rom:01d746"
+name = "wait_vblank_poll_4210"
+role = "system_sync"
+category = "Input & Hardware"
+signature = "public void waitVblankPoll4210()"
+status = "confirmed"
+confidence = 1.00
+summary = "Polls hardware RDNMI register ($004210 bit 7) at $01:D746..$01:D756 (including inner loop $01:D74F..$01:D753) to synchronize fade/mosaic effects with VBlank."
+human_description = "Synchronous VBlank spin-wait helper ($01:D746..$01:D756) called by `set_screen_fade_effect` ($01:D6EC) and `set_mosaic_transition` ($01:D710). First spins at `$01:D749` (`BMI $D749`) until any currently active VBlank ends (`$4210` bit 7 == 0), then spins at `$01:D74F..$01:D753` (`LDA $004210; BPL $D74F`) until the next VBlank interval begins (`$4210` bit 7 == 1)."
+java_code = "public void waitVblankPoll4210() {\n  // 1. Wait until current VBlank ends ($01:D749..$01:D74D)\n  while ((readHwReg8(0x4210) & 0x80) != 0) {\n    // spin while bit 7 is high\n  }\n  // 2. Spin at $01:D74F..$01:D753 until next VBlank starts\n  while ((readHwReg8(0x4210) & 0x80) == 0) {\n    // spin while bit 7 is low\n  }\n}"
+reads = []
+writes = []
+evidence = ["exp-0040"]
+
+[[routines]]
+address = "rom:01d757"
+name = "dma_copy_cgram"
+role = "dma_transfer"
+category = "Audio & DMA"
+signature = "public void dmaCopyCgram(int srcAddr24, int cgramColorIndex, int byteCount)"
+status = "confirmed"
+confidence = 1.00
+summary = "PVSnesLib dmaCopyCGram() ($01:D757..$01:D774): transfers BGR555 palette colors from ROM/WRAM into PPU CGRAM ($2121/$2122) via DMA."
+human_description = "Palette DMA transfer routine ($01:D757). Sets the destination CGRAM color index (`$2121`) and triggers a DMA transfer into `CGDATA` (`$2122`) to load room or sprite palettes."
+java_code = "public void dmaCopyCgram(int srcAddr24, int cgramColorIndex, int byteCount) {\n  writeHwReg8(0x2121, cgramColorIndex & 0xFF);\n  triggerCgramDma(srcAddr24, byteCount);\n}"
+reads = []
+writes = []
+evidence = ["exp-0040"]

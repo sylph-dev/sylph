@@ -1,0 +1,758 @@
+# Discovered WRAM Symbols
+
+[[symbols]]
+address = "wram:00000a"
+name = "cop_arg_ptr"
+type = "u24"
+status = "confirmed"
+confidence = 1.00
+description = "COP VM active operand stream pointer ($0A=addr16, $0C=bank8) set by $80:846D dispatcher."
+evidence = ["exp-0090"]
+
+[[symbols]]
+address = "wram:00003a"
+name = "map_resource_table_ptr"
+type = "u24"
+status = "confirmed"
+confidence = 1.00
+description = "24-bit pointer to Master Map Resource Script Table (initialized to $8D:8000 by $82:9E85)."
+evidence = ["exp-0091"]
+
+[[symbols]]
+address = "wram:00004e"
+name = "entity_free_stack_ptr"
+type = "u24"
+status = "confirmed"
+confidence = 1.00
+description = "Pointer to next free 48-byte main entity slot on the $0E00 free stack (84 slots max)."
+evidence = ["exp-0092"]
+
+[[symbols]]
+address = "wram:000052"
+name = "aux_task_free_stack_ptr"
+type = "u24"
+status = "confirmed"
+confidence = 1.00
+description = "Pointer to next free 16-byte auxiliary BG task slot on the $7E:3000 free stack (16 slots max)."
+evidence = ["exp-0093"]
+
+[[symbols]]
+address = "wram:000056"
+name = "entity_list_head"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Head WRAM pointer ($1000..$1F90) of the active doubly-linked entity coroutine list."
+evidence = ["exp-0094"]
+
+[[symbols]]
+address = "wram:000058"
+name = "entity_list_tail"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Tail WRAM pointer ($1000..$1F90) of the active doubly-linked entity coroutine list."
+evidence = ["exp-0095"]
+
+[[symbols]]
+address = "wram:00005a"
+name = "aux_task_list_head"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Head WRAM pointer ($0F00..$0FF0) of the active auxiliary/BG task list."
+evidence = ["exp-0096"]
+
+[[symbols]]
+address = "wram:00005c"
+name = "aux_task_list_tail"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Tail WRAM pointer ($0F00..$0FF0) of the active auxiliary/BG task list."
+evidence = ["exp-0097"]
+
+[[symbols]]
+address = "wram:000094"
+name = "frame_counter"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Global VBlank frame counter incremented every NMI at $80:82F8."
+evidence = ["exp-0098"]
+
+[[symbols]]
+address = "wram:0000ac"
+name = "vram_stream_desc"
+type = "u8[7]"
+status = "confirmed"
+confidence = 1.00
+description = "Animated VRAM tile streaming descriptor ($AC..$AE src24, $AF..$B2 count/VRAM addr) used by COP #$54..#$56."
+evidence = ["exp-0099"]
+
+[[symbols]]
+address = "wram:0000e4"
+name = "global_script_counter"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Global timing/synchronization counter polled by COP #$69."
+evidence = ["exp-0100"]
+
+[[symbols]]
+address = "wram:000402"
+name = "wram_mvn_trampoline"
+type = "u8[5]"
+status = "confirmed"
+confidence = 1.00
+description = "Self-modifying WRAM MVN block-move stub (`MVN dst,src; RTL`) patched at runtime by COP #$50 palette copy and loaders."
+evidence = ["exp-0101"]
+
+[[symbols]]
+address = "wram:000410"
+name = "prng_state"
+type = "u8[16]"
+status = "confirmed"
+confidence = 1.00
+description = "16-byte additive lagged-Fibonacci PRNG state buffer advanced by COP #$23/#$24."
+evidence = ["exp-0102"]
+
+[[symbols]]
+address = "wram:000420"
+name = "prng_mod_result"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Last modulo random result written by COP #$24."
+evidence = ["exp-0103"]
+
+[[symbols]]
+address = "wram:000422"
+name = "oam_shadow_table"
+type = "u8[544]"
+status = "confirmed"
+confidence = 1.00
+description = "544-byte OAM shadow buffer (512B low table + 32B high table) built by $83:C714 and DMA'd to $2104 by $82:9E1D."
+evidence = ["exp-0104"]
+
+[[symbols]]
+address = "wram:000642"
+name = "next_map_id"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Pending destination map ID written by COP #$26 and warp scanner $82:A957."
+evidence = ["exp-0105"]
+
+[[symbols]]
+address = "wram:000644"
+name = "current_map_id"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Currently loaded map ID (0x00..0xFE; 0xFF = special/preserved pool flag in $83:CDDC)."
+evidence = ["exp-0106"]
+
+[[symbols]]
+address = "wram:00064c"
+name = "warp_dest_x"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Pending map-warp destination player pixel X coordinate (COP #$26)."
+evidence = ["exp-0107"]
+
+[[symbols]]
+address = "wram:00064e"
+name = "warp_dest_y"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Pending map-warp destination player pixel Y coordinate (COP #$26)."
+evidence = ["exp-0108"]
+
+[[symbols]]
+address = "wram:000650"
+name = "warp_dest_flags"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Pending map-warp arrival facing & transition flags (bit 7 = save respawn checkpoint $0AF0)."
+evidence = ["exp-0109"]
+
+[[symbols]]
+address = "wram:000652"
+name = "warp_dest_bounds"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Pending map-warp room bounds / sub-area parameter (COP #$26)."
+evidence = ["exp-0110"]
+
+[[symbols]]
+address = "wram:000654"
+name = "screen_brightness"
+type = "u8"
+status = "confirmed"
+confidence = 1.00
+description = "Mirror of PPU INIDISP ($2100) brightness (0x00..0x0F; polled by COP #$BE)."
+evidence = ["exp-0111"]
+
+[[symbols]]
+address = "wram:000656"
+name = "joy1_held"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Controller 1 currently held button bitmask read from $4218 during NMI."
+evidence = ["exp-0112"]
+
+[[symbols]]
+address = "wram:000658"
+name = "joy1_input_lock_mask"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Joypad button inhibit/mask bits suppressing actions during Dark Power charges and transitions."
+evidence = ["exp-0113"]
+
+[[symbols]]
+address = "wram:00065a"
+name = "dialogue_freeze_flags"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Active cutscene/dialogue modal flags saved/zeroed around inline dialogue calls."
+evidence = ["exp-0114"]
+
+[[symbols]]
+address = "wram:000660"
+name = "joy1_pressed"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Controller 1 newly-pressed (rising-edge) button bitmask computed during NMI."
+evidence = ["exp-0115"]
+
+[[symbols]]
+address = "wram:0006be"
+name = "bg_scroll_x_mirrors"
+type = "u16[2]"
+status = "confirmed"
+confidence = 1.00
+description = "BG1/BG2 horizontal scroll mirrors ($06BE=BG1_X, $06C0=BG2_X) flushed to $210D/$210F during NMI."
+evidence = ["exp-0116"]
+
+[[symbols]]
+address = "wram:0006c2"
+name = "bg_scroll_y_mirrors"
+type = "u16[2]"
+status = "confirmed"
+confidence = 1.00
+description = "BG1/BG2 vertical scroll mirrors ($06C2=BG1_Y, $06C4=BG2_Y) flushed to $210E/$2110 during NMI."
+evidence = ["exp-0117"]
+
+[[symbols]]
+address = "wram:0006d6"
+name = "camera_bound_left"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Active room camera/entity minimum X pixel boundary (clamped by $83:E050 & COP #$68/#$DF)."
+evidence = ["exp-0118"]
+
+[[symbols]]
+address = "wram:0006d8"
+name = "camera_bound_right"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Active room camera/entity maximum X pixel boundary."
+evidence = ["exp-0119"]
+
+[[symbols]]
+address = "wram:0006da"
+name = "camera_bound_top"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Active room camera/entity minimum Y pixel boundary."
+evidence = ["exp-0120"]
+
+[[symbols]]
+address = "wram:0006dc"
+name = "camera_bound_bottom"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Active room camera/entity maximum Y pixel boundary."
+evidence = ["exp-0121"]
+
+[[symbols]]
+address = "wram:0006e0"
+name = "camera_scroll_speed_x"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Scripted horizontal camera scroll step size used by COP #$DE/#$DF."
+evidence = ["exp-0122"]
+
+[[symbols]]
+address = "wram:0006e2"
+name = "camera_scroll_speed_y"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Scripted vertical camera scroll step size used by COP #$DC/#$DD."
+evidence = ["exp-0123"]
+
+[[symbols]]
+address = "wram:0006f8"
+name = "audio_cmd_queue"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Pending SPC700 sound command byte/word queued by COP #$07/#$08."
+evidence = ["exp-0124"]
+
+[[symbols]]
+address = "wram:0006f9"
+name = "sfx_queue_id"
+type = "u8"
+status = "hypothesis"
+confidence = 1.00
+description = "Pending sound effect ID queued by COP #$06 (high byte of $06F8 word)."
+evidence = ["exp-0125"]
+
+[[symbols]]
+address = "wram:0009aa"
+name = "player_entity_ptr"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "WRAM address ($1000..$1F90) of the active player entity struct."
+evidence = ["exp-0126"]
+
+[[symbols]]
+address = "wram:0009ae"
+name = "player_control_flags"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Player control/state bitfield (bit 0 = charging/action lock, bit 15 = facing override)."
+evidence = ["exp-0127"]
+
+[[symbols]]
+address = "wram:0009b0"
+name = "player_action_state"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Current player form-specific action/attack state (set/cleared by COP #$94/#$95)."
+evidence = ["exp-0128"]
+
+[[symbols]]
+address = "wram:0009e4"
+name = "hud_enemy_hp_cur"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Current HP of the last-hit enemy shown in the HUD enemy health bar."
+evidence = ["exp-0129"]
+
+[[symbols]]
+address = "wram:0009e6"
+name = "hud_enemy_hp_max"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Max HP of the last-hit enemy shown in the HUD enemy health bar."
+evidence = ["exp-0130"]
+
+[[symbols]]
+address = "wram:0009ec"
+name = "hud_bg3_dirty_flags"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "BG3/HUD transfer dirty bitflags (bit 0 = flush $7F:0200 BG3 tilemap during NMI; bit 7 = dialogue/stat update lock)."
+evidence = ["exp-0131"]
+
+[[symbols]]
+address = "wram:000a00"
+name = "event_flags_bitmap"
+type = "u8[128]"
+status = "confirmed"
+confidence = 1.00
+description = "1,024-bit global story, boss, chest, and progression event flag bitmap (accessed via COP #$CC..#$D3 -> $80:B0B7..B0FB)."
+evidence = ["exp-0132"]
+
+[[symbols]]
+address = "wram:000a80"
+name = "room_clear_flags_bitmap"
+type = "u8[32]"
+status = "confirmed"
+confidence = 1.00
+description = "256-bit local room enemy/object defeated bitmap cleared on map load (accessed via COP #$D8 -> $80:B074)."
+evidence = ["exp-0133"]
+
+[[symbols]]
+address = "wram:000aa2"
+name = "dark_powers_unlocked"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Bitmask of unlocked Dark Powers / special abilities for Will, Freedan, and Shadow (tested at $82:B7F2..B8AA)."
+evidence = ["exp-0134"]
+
+[[symbols]]
+address = "wram:000aa6"
+name = "mystic_statue_item_idx"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Currently selected Mystic Statue index (item_id - $1E) during pedestal placement ($83:9B1C)."
+evidence = ["exp-0135"]
+
+[[symbols]]
+address = "wram:000aac"
+name = "mystic_statue_pedestal_idx"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Active Mystic Statue pedestal slot index (0..5) indexing $0B28..$0B33 ($83:9AE2)."
+evidence = ["exp-0136"]
+
+[[symbols]]
+address = "wram:000ab0"
+name = "red_jewels_collected_bcd"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "BCD count of Red Jewels delivered/collected (incremented in decimal mode at $83:84DC)."
+evidence = ["exp-0137"]
+
+[[symbols]]
+address = "wram:000ab4"
+name = "inventory_slots"
+type = "u8[16]"
+status = "confirmed"
+confidence = 1.00
+description = "16-slot player inventory array storing item IDs (0 = empty; searched/modified by $83:EF97/$F08D/$F0B3)."
+evidence = ["exp-0138"]
+
+[[symbols]]
+address = "wram:000ac4"
+name = "equipped_item_slot"
+type = "i16"
+status = "confirmed"
+confidence = 1.00
+description = "Currently equipped inventory slot index (0..15, or -1 / $FFFF when nothing is equipped)."
+evidence = ["exp-0139"]
+
+[[symbols]]
+address = "wram:000ac6"
+name = "equipped_item_active"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Active equipped-item state/ID mirror cleared alongside $0AC4 when item is consumed ($83:F0AA)."
+evidence = ["exp-0140"]
+
+[[symbols]]
+address = "wram:000ac8"
+name = "player_form_gfx_id"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Active player sprite-sheet index loaded from $81:D971 via COP #$8E."
+evidence = ["exp-0141"]
+
+[[symbols]]
+address = "wram:000aca"
+name = "player_max_hp"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Player maximum HP (initialized to 8 at $80:806A; upgraded via room clear rewards)."
+evidence = ["exp-0142"]
+
+[[symbols]]
+address = "wram:000acc"
+name = "hud_displayed_max_hp"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Cached Max HP last drawn to the BG3 HUD bar ($80:824F)."
+evidence = ["exp-0143"]
+
+[[symbols]]
+address = "wram:000ace"
+name = "player_current_hp"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Player current HP (initialized to 8 at $80:806D)."
+evidence = ["exp-0144"]
+
+[[symbols]]
+address = "wram:000ad0"
+name = "hud_displayed_hp"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Cached current HP last drawn to the BG3 HUD bar ($80:8247)."
+evidence = ["exp-0145"]
+
+[[symbols]]
+address = "wram:000ad4"
+name = "player_form"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Current playable form: 0 = Will, 1 = Freedan, 2 = Shadow (checked by COP #$49 and $80:AF6D)."
+evidence = ["exp-0146"]
+
+[[symbols]]
+address = "wram:000ad6"
+name = "player_dark_points"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Player accumulated Dark Points (DP); every 100 DP grants 1 Life Vessel / continue ($80:D68C)."
+evidence = ["exp-0147"]
+
+[[symbols]]
+address = "wram:000ad8"
+name = "player_life_vessels"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Computed extra lives / Life Vessels (= floor($0AD6 / 100)), recalculated every frame at $80:8263."
+evidence = ["exp-0148"]
+
+[[symbols]]
+address = "wram:000ada"
+name = "hud_displayed_dp"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Cached Dark Points value last drawn to the HUD ($80:8257)."
+evidence = ["exp-0149"]
+
+[[symbols]]
+address = "wram:000adc"
+name = "player_def"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Player Defense (DEF) stat (initialized to 0 at $80:8079; subtracted from incoming damage at $83:C464)."
+evidence = ["exp-0150"]
+
+[[symbols]]
+address = "wram:000ade"
+name = "player_str"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Player Strength (STR) stat (initialized to 1 at $80:8073; used in attack damage calc at $83:BFA7)."
+evidence = ["exp-0151"]
+
+[[symbols]]
+address = "wram:000ae4"
+name = "hud_enemy_bar_timer"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Countdown timer (frames) before clearing the HUD enemy HP bar ($80:8283..$80:82A6)."
+evidence = ["exp-0152"]
+
+[[symbols]]
+address = "wram:000aec"
+name = "room_enemies_remaining"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Count of undefeated enemies remaining in the current room (triggers room-clear stat reward at 0)."
+evidence = ["exp-0153"]
+
+[[symbols]]
+address = "wram:000aee"
+name = "room_enemies_total"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Total count of reward-eligible enemies spawned in the current room (used by dungeon radar $83:819A)."
+evidence = ["exp-0154"]
+
+[[symbols]]
+address = "wram:000af0"
+name = "checkpoint_warp_ptr_a"
+type = "u24"
+status = "confirmed"
+confidence = 1.00
+description = "Saved respawn warp COP script pointer ($0AF0=addr16, $0AF2=bank8) recorded by COP #$26 bit 7."
+evidence = ["exp-0155"]
+
+[[symbols]]
+address = "wram:000af4"
+name = "checkpoint_warp_ptr_b"
+type = "u24"
+status = "confirmed"
+confidence = 1.00
+description = "Active death-respawn COP warp pointer ($0AF4=addr16, $0AF6=bank8) executed on continue at $80:D6A3."
+evidence = ["exp-0156"]
+
+[[symbols]]
+address = "wram:000b04"
+name = "dialogue_text_speed"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Dialogue text rendering speed/mode setting read by $83:E301."
+evidence = ["exp-0157"]
+
+[[symbols]]
+address = "wram:000b06"
+name = "active_sram_slot"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Currently selected SRAM save diary slot index (0..2) written by $83:D925."
+evidence = ["exp-0158"]
+
+[[symbols]]
+address = "wram:000b22"
+name = "hp_regen_counter"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Pending HP regeneration ticks (e.g., from Herbs/healing) gradually incrementing $0ACE toward $0ACA at $80:8228."
+evidence = ["exp-0159"]
+
+[[symbols]]
+address = "wram:000b28"
+name = "mystic_statue_pedestals"
+type = "i16[6]"
+status = "confirmed"
+confidence = 1.00
+description = "6 Mystic Statue pedestal slots ($0B28..$0B33, initialized to $FFFF at boot $80:8094) storing placed statue IDs."
+evidence = ["exp-0160"]
+
+[[symbols]]
+address = "wram:000d52"
+name = "subevent_state_block"
+type = "u8[14]"
+status = "confirmed"
+confidence = 1.00
+description = "Cutscene/sub-event parameter block ($0D52..$0D5F) configured by COP #$65..#$67."
+evidence = ["exp-0161"]
+
+[[symbols]]
+address = "wram:000e00"
+name = "entity_free_pool_stack"
+type = "u16[85]"
+status = "confirmed"
+confidence = 1.00
+description = "Stack of 84 free 48-byte main entity pointers ($1000..$1F90, stride $30) terminated by $FFFF ($83:CDDC)."
+evidence = ["exp-0162"]
+
+[[symbols]]
+address = "wram:000f00"
+name = "aux_task_pool_base"
+type = "u8[256]"
+status = "confirmed"
+confidence = 1.00
+description = "16 auxiliary/BG task structs x 16 bytes ($0F00..$0FFF, stride $10; parallel ext banks at $7F:0E00 & $7F:3000)."
+evidence = ["exp-0163"]
+
+[[symbols]]
+address = "wram:001000"
+name = "entity_pool_base"
+type = "u8[4032]"
+status = "confirmed"
+confidence = 1.00
+description = "84 main entity structs x 48 bytes ($1000..$1FBF, stride $30). Accessed via Direct Page D=entity_ptr: +$00=PC, +$02=bank, +$04=prev, +$06=next, +$08=sleep_timer, +$0E=OAM_attr, +$10=flags, +$12=state_flags, +$14=pos_x, +$16=pos_y, +$24=count"
+evidence = ["exp-0164"]
+
+[[symbols]]
+address = "wram:003000"
+name = "aux_task_free_pool_stack"
+type = "u16[17]"
+status = "confirmed"
+confidence = 1.00
+description = "Stack of 16 free auxiliary task pointers ($0F00..$0FF0, stride $10) terminated by $FFFF ($83:CE3F)."
+evidence = ["exp-0165"]
+
+[[symbols]]
+address = "wram:008800"
+name = "hdma_wave_buf_a"
+type = "u8[256]"
+status = "confirmed"
+confidence = 1.00
+description = "HDMA horizontal sine-wave scanline scroll table buffer A (double-buffered with $7E:8900)."
+evidence = ["exp-0166"]
+
+[[symbols]]
+address = "wram:008900"
+name = "hdma_wave_buf_b"
+type = "u8[256]"
+status = "confirmed"
+confidence = 1.00
+description = "HDMA horizontal sine-wave scanline scroll table buffer B (updated by COP #$00/#$60 -> $80:ADCF)."
+evidence = ["exp-0167"]
+
+[[symbols]]
+address = "wram:010200"
+name = "bg3_hud_tilemap_buf"
+type = "u8[2048]"
+status = "confirmed"
+confidence = 1.00
+description = "BG3 dialogue box / HUD / menu tilemap shadow buffer ($7F:0200..$7F:09FF) written by $83:E255/$83:EA62 and flushed during NMI."
+evidence = ["exp-0168"]
+
+[[symbols]]
+address = "wram:010a00"
+name = "cgram_palette_shadow"
+type = "u16[256]"
+status = "confirmed"
+confidence = 1.00
+description = "512-byte CGRAM palette shadow buffer ($7F:0A00..$7F:0BFF) modified by COP #$50 & palette cycles, DMA'd to $2122 by $82:9DE2."
+evidence = ["exp-0169"]
+
+[[symbols]]
+address = "wram:010c03"
+name = "async_vram_dma_queue"
+type = "u8[8]"
+status = "confirmed"
+confidence = 1.00
+description = "Async VRAM DMA descriptor ($7F:0C03=src24, $0C07=vram_word16, $0C09=size16) queued by COP #$4F and executed by $83:F1D0."
+evidence = ["exp-0170"]
+
+[[symbols]]
+address = "wram:011000"
+name = "entity_ext1_pool_base"
+type = "u8[4032]"
+status = "confirmed"
+confidence = 1.00
+description = "Extended entity fields bank #1 ($7F:1000..$7F:1FBF, 84 x 48B, indexed via $7F:00xx,X): +$04=ret_addr, +$06/$08=sprite_ptr24, +$0A=param, +$10/$12=orbit_angle/radius, +$14/$1E=loop, +$16=anim_loops, +$18/$1A=target_xy/vel, +$1C=child_ptr, +$"
+evidence = ["exp-0171"]
+
+[[symbols]]
+address = "wram:012000"
+name = "entity_ext2_pool_base"
+type = "u8[4032]"
+status = "confirmed"
+confidence = 1.00
+description = "Extended entity fields bank #2 ($7F:2000..$7F:2FBF, 84 x 48B, indexed via $7F:10xx,X): +$00=cb_1000, +$02=talk_cb(COP #$59), +$04/$06=hit_cb24(COP #$57), +$08=touch_cb(COP #$5A), +$10..$14=gravity_jump, +$16=cb_1016, +$18/$1A=grid_snap_ret."
+evidence = ["exp-0172"]
+
+[[symbols]]
+address = "wram:01c000"
+name = "room_collision_map"
+type = "u8[16384]"
+status = "confirmed"
+confidence = 1.00
+description = "Active room 16x16 tile collision & attribute grid ($7F:C000..$7F:FFFF); low nibble = solid/terrain attr, high nibble = dynamic entity footprint (COP #$0B..#$1E, #$42)."
+evidence = ["exp-0173"]
+

@@ -1,0 +1,320 @@
+# Discovered WRAM Symbols
+
+[[symbols]]
+address = "wram:000052"
+name = "cam.x"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Camera / Scroll X pixel"
+evidence = ["exp-0001"]
+
+[[symbols]]
+address = "wram:000056"
+name = "cam.y"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Camera / Scroll Y pixel"
+evidence = ["exp-0002"]
+
+[[symbols]]
+address = "wram:00c3ae"
+name = "room.width_tiles"
+type = "u8"
+status = "confirmed"
+confidence = 1.00
+description = "Active room width in tiles"
+evidence = ["exp-0003"]
+
+[[symbols]]
+address = "wram:00c3af"
+name = "room.height_tiles"
+type = "u8"
+status = "confirmed"
+confidence = 1.00
+description = "Active room height in tiles"
+evidence = ["exp-0004"]
+
+[[symbols]]
+address = "wram:00c3d4"
+name = "lang.offset"
+type = "u16"
+status = "confirmed"
+confidence = 1.00
+description = "Localization language offset (0=Deutsch, 1=English)"
+evidence = ["exp-0005"]
+
+[[symbols]]
+address = "wram:011650"
+name = "hero.x"
+type = "u16"
+role = "coord_x"
+status = "confirmed"
+confidence = 1.00
+description = "Carbuncle world X pixel ($7F:1650)"
+evidence = ["exp-0010"]
+
+[[symbols]]
+address = "wram:011652"
+name = "hero.y"
+type = "u16"
+role = "coord_y"
+status = "confirmed"
+confidence = 1.00
+description = "Carbuncle world Y pixel ($7F:1652)"
+evidence = ["exp-0011"]
+
+[[symbols]]
+address = "wram:01167e"
+name = "hero.max_hp"
+type = "u8"
+role = "max_health"
+category = "Player State"
+status = "confirmed"
+confidence = 1.00
+description = "Carbuncle max HP (100 Slow day / 50 Rush hour)"
+evidence = ["exp-0012"]
+
+[[symbols]]
+address = "wram:011680"
+name = "hero.hp"
+type = "u8"
+role = "health"
+category = "Player State"
+status = "confirmed"
+confidence = 1.00
+description = "Carbuncle current HP"
+evidence = ["exp-0013"]
+
+[[symbols]]
+address = "wram:010896"
+name = "inv.fairydust"
+type = "u8"
+role = "inventory"
+category = "Inventory"
+status = "confirmed"
+confidence = 1.00
+description = "Fairydust count (max 50)"
+evidence = ["exp-0014"]
+
+[[symbols]]
+address = "wram:010897"
+name = "inv.magirock"
+type = "u8"
+role = "inventory"
+category = "Inventory"
+status = "confirmed"
+confidence = 1.00
+description = "Magirock count (max 50)"
+evidence = ["exp-0015"]
+
+[[symbols]]
+address = "wram:010898"
+name = "inv.goldthread"
+type = "u8"
+role = "inventory"
+category = "Inventory"
+status = "confirmed"
+confidence = 1.00
+description = "Goldthread count (max 50)"
+evidence = ["exp-0016"]
+
+[[symbols]]
+address = "wram:010899"
+name = "inv.moon_prism"
+type = "u8"
+role = "inventory"
+category = "Inventory"
+status = "confirmed"
+confidence = 1.00
+description = "Moon Prism count (max 1, bought at DHL counter)"
+evidence = ["exp-0017"]
+
+[[symbols]]
+address = "wram:01089a"
+name = "inv.healing_potion"
+type = "u8"
+role = "inventory"
+category = "Inventory"
+status = "confirmed"
+confidence = 1.00
+description = "Healing Potion count (max 1, recipe 8F/6M/1G)"
+evidence = ["exp-0018"]
+
+[[symbols]]
+address = "wram:01089b"
+name = "inv.invincible"
+type = "u8"
+role = "inventory"
+category = "Inventory"
+status = "confirmed"
+confidence = 1.00
+description = "Invincibility Potion count (max 1, recipe 6F/1M/8G)"
+evidence = ["exp-0019"]
+
+[[symbols]]
+address = "wram:01089c"
+name = "inv.cooldown"
+type = "u8"
+role = "inventory"
+category = "Inventory"
+status = "confirmed"
+confidence = 1.00
+description = "Cooldown item count (max 1, recipe 1F/8M/6G)"
+evidence = ["exp-0020"]
+
+[[symbols]]
+address = "wram:01089d"
+name = "inv.ichor"
+type = "u8"
+role = "inventory"
+category = "Inventory"
+status = "confirmed"
+confidence = 1.00
+description = "Lost Ichor quest item count (max 1)"
+evidence = ["exp-0021"]
+
+[[symbols]]
+address = "wram:01095f"
+name = "cauldron.recipe_hash"
+type = "u16"
+role = "crafting_state"
+category = "Crafting"
+status = "confirmed"
+confidence = 1.00
+description = "Nibble-packed Cauldron recipe (0x1555=ManaCrystal, 0x0168=Heal, 0x0681=Cooldown, 0x0816=Invincible)"
+evidence = ["exp-0022"]
+
+[[symbols]]
+address = "wram:00c50d"
+name = "difficulty.flags"
+type = "u8"
+role = "config"
+category = "System"
+status = "confirmed"
+confidence = 1.00
+description = "Difficulty bitmask (bit0=Slow day 100HP, else Rush hour 50HP)"
+evidence = ["exp-0023"]
+
+[[symbols]]
+address = "wram:00c3e6"
+name = "ui.lock_flags"
+type = "u16"
+role = "state_flags"
+category = "UI"
+status = "confirmed"
+confidence = 1.00
+description = "Global UI / menu unlock & state bitmask"
+evidence = ["exp-0024"]
+
+[[symbols]]
+address = "wram:01096f"
+name = "crystal.timer"
+type = "u16"
+role = "timer"
+category = "Quest State"
+status = "confirmed"
+confidence = 1.00
+description = "Mana Crystal shelf-life countdown frames (0x8000 = expired)"
+evidence = ["exp-0032"]
+
+[[symbols]]
+address = "wram:010971"
+name = "cooldown.timer"
+type = "u16"
+role = "timer"
+category = "Player State"
+status = "confirmed"
+confidence = 1.00
+description = "Cooldown slow-timer buff frames (halves Mana Crystal decay rate)"
+evidence = ["exp-0033"]
+
+[[symbols]]
+address = "wram:01090f"
+name = "timer.frames"
+type = "u8"
+role = "timer"
+category = "Speedrun Clock"
+status = "confirmed"
+confidence = 1.00
+description = "In-game clock sub-second tick counter (0..49)"
+evidence = ["exp-0034"]
+
+[[symbols]]
+address = "wram:010910"
+name = "timer.seconds"
+type = "u8"
+role = "timer"
+category = "Speedrun Clock"
+status = "confirmed"
+confidence = 1.00
+description = "In-game clock seconds (0..59)"
+evidence = ["exp-0035"]
+
+[[symbols]]
+address = "wram:010911"
+name = "timer.minutes"
+type = "u8"
+role = "timer"
+category = "Speedrun Clock"
+status = "confirmed"
+confidence = 1.00
+description = "In-game clock minutes (0..99)"
+evidence = ["exp-0036"]
+
+[[symbols]]
+address = "wram:00c3e8"
+name = "stage_select.floor"
+type = "u16"
+role = "config"
+category = "System"
+status = "confirmed"
+confidence = 1.00
+description = "Konami-code Stage Select target floor (0 = normal, 1..4 = jump to floor)"
+evidence = ["exp-0038"]
+
+[[symbols]]
+address = "wram:00c50c"
+name = "spike.phase_flags"
+type = "u8"
+role = "state_flags"
+category = "Dungeon Hazards"
+status = "confirmed"
+confidence = 1.00
+description = "Retractable spike group active bitmask (bits 0..2 correspond to collision types 0x10/0x20/0x30)"
+evidence = ["exp-0039"]
+
+[[symbols]]
+address = "wram:010975"
+name = "quest.hero_kills"
+type = "u16"
+role = "counter"
+category = "Quest State"
+status = "confirmed"
+confidence = 1.00
+description = "Total dungeon heroes defeated across Days 1-3 (0 = Pacifist Happy Ending, >0 = Legendary Hero Boss Fight)"
+evidence = ["exp-0040"]
+
+[[symbols]]
+address = "wram:01095b"
+name = "quest.total_chests_restocked"
+type = "u16"
+role = "counter"
+category = "Quest State"
+status = "confirmed"
+confidence = 1.00
+description = "Cumulative chests restocked across the campaign (0..9)"
+evidence = ["exp-0041"]
+
+[[symbols]]
+address = "wram:010965"
+name = "quest.floor_chests_left"
+type = "u16"
+role = "counter"
+category = "Quest State"
+status = "confirmed"
+confidence = 1.00
+description = "Remaining empty chests on current floor"
+evidence = ["exp-0042"]
+

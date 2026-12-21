@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sylph Live SNES Reverse-Engineering Workbench: Cartridge Boot Vector Tracer, Static 8/16-Bit 65C816 Disassembler, Java Decompiler, 3D PPU Layer Stack, and Extensible Game UI Protocol.">
+  <title>Sylph — SNES Reverse-Engineering, Boot Vector &amp; 65C816 Workbench</title>
+  <style>
+/*{{WORKBENCH_CSS}}*/
+  </style>
+</head>
+<body>
+  <!-- Universal Hover Documentation & Live Data Tooltip -->
+  <div id="richTooltip" role="tooltip"></div>
+
+  <header class="top-bar">
+    <div class="brand-wrap">
+      <h1 class="brand-title" data-help-title="Sylph SNES Reverse-Engineering Workbench" data-help="Deterministic SNES emulator, static/dynamic 65C816 analyzer, causal VRAM/WRAM provenance tracker, and modern Java lifter.">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="6"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="10.5" r="1.2" fill="#3fb950"/><circle cx="17.8" cy="12.8" r="1.2" fill="#f85149"/></svg>
+        SYLPH WORKBENCH
+      </h1>
+      <span class="brand-sub" id="gameSubtitleBanner">SNES Hardware &bull; 65C816 Static Widths &bull; Boot Vectors &bull; Java Lifter</span>
+    </div>
+    <div class="badges">
+      <span id="cartTitleBadge" class="badge amber" data-help-title="Loaded SNES Cartridge" data-help="Internal 21-byte SNES ROM header title, memory mapper (LoROM/HiROM), and CPU bus clock.">ROM: --</span>
+      <span id="sessionBadge" class="badge" data-help-title="Active Agent Session" data-help="Deterministic emulator session ID. Forked sessions allow non-destructive A/B experiments.">session: main</span>
+      <span id="activeSlotBadge" class="badge blue" data-help-title="Current Save-State Branch" data-help="Most recently loaded or saved .state checkpoint in the branching Save State Tree.">branch: live</span>
+      <span id="modeBadge" class="badge green" data-help-title="Session Integrity Mode" data-help="'play' = pure controller input progression; '[TAINTED]' = WRAM was manually poked/frozen for what-if testing.">mode: play</span>
+      <span id="frameBadge" class="badge" data-help-title="Master Frame Counter" data-help="Total emulated 60 Hz NTSC / 50 Hz PAL video frames since power-on.">frame: 0</span>
+      <span id="turboBadge" class="badge" data-help-title="Fast-Forward (Turbo)" data-help="render=auto skips pixel composition for frames nobody sees (the final frame of every step is regenerated exactly). Shows emulated fps of the last agent step. Change with sylph_perf.">⚡ --</span>
+      <button id="btnStopRun" class="btn" onclick="cancelRunningCall()" data-help-title="Stop Running Call" data-help="Cooperatively cancels the agent's running sylph_step / run_until / sim / plugin call at its next frame (POST /api/cancel).">⏹ Stop</button>
+      <span class="panels-menu-wrap">
+        <button id="btnPanelsMenu" class="btn teal" onclick="togglePanelsMenu(event)" data-help-title="Game Panels" data-help="Choose which game panels (from plugins: HUD, stats, items, maps...) and optional built-in views to show. Hidden panels cost nothing - they are never rendered.">🧩 Panels ▾</button>
+        <div id="panelsMenu" class="panels-menu" hidden></div>
+      </span>
+      <button id="btnPlayModeToggle" class="btn green" onclick="togglePlayMode()" data-help-title="Human Play Mode (60 FPS + Keyboard)" data-help="Switch to a clean 60 FPS playable emulator view with real SNES audio and ESDF / IJKL / A ; / V N keyboard controls.">🕹 Play Mode</button>
+      <button id="btnViewToggle" class="btn" onclick="toggleWorkbenchView()" data-help-title="Lean Game View / Full Workbench" data-help="Lean view shows just the game, its HUD and the panels you pick. Workbench view restores every reverse-engineering tool (disassembler, ROM map, sprites, audio...).">🔬 Workbench</button>
+      <button id="btnOpenPluginModal" class="btn teal" onclick="openGamePluginModal()" data-help-title="Game-Specific UI Protocol (ui/workbench.json)" data-help="Inspect, edit, or author custom HUD gauges, joypad tooltips, what-if mod buttons, and live WRAM entity tables for this specific game!">🧩 Game UI Plugin</button>
+      <button id="btnOpenIsaModal" class="btn" onclick="openIsaGuideModal()" data-help-title="65C816 Assembly &amp; SNES Hardware Reference" data-help="Searchable encyclopedia of all 92 WDC 65C816 instructions, 8/16-bit M/X flag rules, addressing modes, and SNES PPU/DMA/APU registers.">📚 65C816 &amp; SNES Guide</button>
+      <button id="btnExportJava" class="btn green" onclick="exportJavaEngineFromUi()" data-help-title="Export Compilable Java Engine" data-help="Generates a standalone Java class combining all confirmed WRAM symbols in state/memory.toml and decompiled routines in code/routines.toml.">☕ Export Java</button>
+      <button id="btnExportAssets" class="btn" onclick="exportAllAssets()" data-help-title="Extract Graphics, Tilemaps &amp; Palettes" data-help="Dumps all DMA-observed uncompressed and decompressed tilesheets, tilemaps, and CGRAM palettes to disk.">⬇ Assets</button>
+      <button id="btnSyncWorkbench" class="btn" onclick="refreshInspect()" data-help-title="Force Full Workbench Sync" data-help="Re-fetches PPU layers, OAM thumbnails, ROM coverage, CPU registers, and live KB annotations.">↻ Sync</button>
+    </div>
+  </header>
+
+  <!-- NEW: WHERE THE SNES BOOTS INTO THE ROM (CARTRIDGE HEADER & HARDWARE INTERRUPT VECTOR CHAIN) -->
+  <section class="boot-strip" id="bootVectorStrip" aria-label="SNES Cartridge Boot &amp; Interrupt Vectors">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;" id="bootVectorsLeft">
+      <b style="color:var(--accent-amber);font-size:11px;" data-help-title="SNES Hardware Entry Vectors ($00:FFE4..$00:FFFF)" data-help="On power-on, the 65C816 CPU starts in 8-bit 6502 Emulation Mode (E=1) and reads the 16-bit RESET address from $00:FFFC. Every VBlank (~60 Hz) it jumps via Native NMI ($00:FFEA), and scanline timers jump via Native IRQ ($00:FFEE). Click any vector chip to disassemble its entry routine!">⚡ ROM Entry &amp; Hardware Vectors:</b>
+      <span style="color:var(--txt-muted);">Loading cartridge vectors...</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;" id="bootCartMetaRight"></div>
+  </section>
+
+  <!-- BRANCHING SAVE-STATE TREE, VISUAL TWO-STATE DIFF & TIMELINE STEPPER -->
+  <section class="panel" id="saveStatePanel" style="padding:9px 12px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button class="btn active" onclick="toggleStateTreePanel()" id="btnToggleTree" data-help-title="Toggle Hierarchical Save-State Tree" data-help="Expand or collapse the tree of saved emulator checkpoints stored in kb/<slug>/states/.">🌳 Save States (<span id="slotCountLabel">0</span>)</button>
+        <input id="newSlotInput" class="input-txt" type="text" placeholder="slot_id (e.g. stage1_mid)" style="width:130px;" data-help-title="Checkpoint Slot ID" data-help="Short identifier for saving a new .state file or updating an existing checkpoint's metadata.">
+        <select id="parentSlotSelect" class="input-txt" style="width:145px;" data-help-title="Parent Checkpoint in State Tree" data-help="Select which parent state this checkpoint branches from to organize exploration paths."></select>
+        <input id="newSlotTitleInput" class="input-txt" type="text" placeholder="Checkpoint title..." style="width:190px;" data-help-title="Human-Readable Checkpoint Title" data-help="Title shown in the Save State Tree (persisted to states/state_tree.toml).">
+        <input id="newSlotDescInput" class="input-txt" type="text" placeholder="Notes..." style="width:135px;" data-help-title="Checkpoint Notes" data-help="Optional notes about enemy spawns, memory state, or test purpose at this frame.">
+        <button class="btn green" onclick="saveSlotFromUi()" data-help-title="Save Emulator Snapshot" data-help="Captures exact CPU, WRAM (128 KB), VRAM (64 KB), OAM, CGRAM, and SPC700 audio state into a deterministic .state file.">+ Save</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <select id="diffSlotASelect" class="input-txt" style="width:115px;" data-help-title="Diff Baseline (State A)" data-help="First save state for side-by-side screenshot and WRAM symbol comparison."></select>
+        <span style="color:var(--txt-muted);">vs</span>
+        <select id="diffSlotBSelect" class="input-txt" style="width:115px;" data-help-title="Diff Target (State B)" data-help="Second save state to compare against State A (computes B - A deltas and writer PCs)."></select>
+        <button class="btn" onclick="runBranchDiffFromUi()" data-help-title="Compare Two Save States (sylph_diff)" data-help="Renders side-by-side screenshots and lists every WRAM symbol that changed between State A and State B, along with the 65C816 routine that wrote it.">⚖️ Diff</button>
+        <input id="timelineInput" class="input-txt" type="text" placeholder="e.g. Right*20, Up+A*8" style="width:165px;" data-help-title="Controller Input Timeline DSL" data-help="Deterministic frame-accurate input script. Examples: 'Right*24' (hold Right 24 frames), 'Start^1' (tap Start), 'Right+B*14, Idle*10'.">
+        <button class="btn active" onclick="runTimelineFromUi()" data-help-title="Execute Input Timeline (sylph_step)" data-help="Steps the SNES emulator forward through the specified input script while recording CDL code/data execution and rewind frames.">▶ Step</button>
+        <input id="planTargetInput" class="input-txt" type="text" placeholder="Target X,Y" style="width:88px;" data-help-title="Auto-Planner Goal Coordinate" data-help="Enter 'X,Y' pixel target to search controller trajectories using Sylph's forward state-space planner.">
+        <button class="btn" onclick="runPlannerFromUi()" data-help-title="Search Input Trajectory (sylph_plan)" data-help="Runs lookahead search over emulator branches to move the player toward Target X,Y.">✨ Plan</button>
+      </div>
+    </div>
+
+    <div id="stateTreeContainer" class="state-tree-wrap" style="display:none;"></div>
+
+    <div id="branchDiffPanel" style="display:none;margin-top:10px;background:var(--bg-canvas);border:1px solid var(--accent-cyan);border-radius:6px;padding:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <b style="color:var(--accent-cyan);" id="branchDiffTitle">⚖️ Visual &amp; Global Symbol Diff Between Checkpoints</b>
+        <button class="btn sm" onclick="document.getElementById('branchDiffPanel').style.display='none'">✕ Close</button>
+      </div>
+      <div id="branchDiffContent"></div>
+    </div>
+  </section>
+
+  <main class="layout">
+    <!-- LEFT COLUMN: PPU Screen, 3D Stack, Hardware PPU Telemetry, Adaptive/Plugin HUD, Controller & Map -->
+    <div>
+      <section class="panel">
+        <div class="panel-title">
+          <span data-help-title="Interactive Pixel &amp; Sprite Causal Inspector" data-help="Click any pixel on the 256×224 SNES screen to identify overlapping OAM sprites, BG1/BG2 tile indices, WRAM collision cell values, and the exact 65C816 PC that wrote them.">PPU Visual &amp; 3D Layer Inspector <span style="color:var(--txt-muted);font-weight:400;">(Click any pixel)</span></span>
+          <div id="screenModeButtons" style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button id="btnModeComp" class="btn sm active" onclick="setScreenMode('composite')" data-help-title="Composite PPU Framebuffer" data-help="Shows the final 256×224 SNES video output combining all enabled BG layers, OAM sprites, window masks, and color math.">🖼 Composite</button>
+            <button id="btnModeSpr" class="btn sm" onclick="setScreenMode('sprite_only')" data-help-title="Isolated OAM Sprite Layer" data-help="Renders only hardware OAM sprites over a transparency checkerboard to inspect metasprite assembly.">👾 Sprites</button>
+            <button id="btnMode3D" class="btn sm" onclick="setScreenMode('tilted_3d')" data-help-title="3D Exploded PPU Layer &amp; Priority Stack" data-help="Explodes Collision Map, BG2, BG1, and OAM Sprite Priorities (P0..P3) along the Z-axis so you can see parallax and occlusion order.">🧊 3D Stack</button>
+            <button id="btnOverlay" class="btn sm" onclick="toggleHitboxOverlay()" data-help-title="OAM Bounding Boxes &amp; Causal Labels" data-help="Overlays each visible hardware sprite's 8×8 / 16×16 / 32×32 box, priority, and source WRAM symbol.">+ OAM Boxes</button>
+            <button id="btnTrajArc" class="btn sm" onclick="toggleTrajectoryArc()" data-help-title="Motion Trail &amp; Predicted Arc" data-help="Draws the recent 60-frame player motion history trail and predicted ballistic arc when physics symbols are mapped.">🎯 Trail</button>
+          </div>
+        </div>
+
+        <div id="playBar" class="play-bar">
+          <div class="play-bar-group">
+            <button id="btnPlayPause" class="btn green" onclick="toggleLivePlay()" title="Start or pause 60 FPS live emulation (Space)">▶ Play</button>
+            <button id="btnPlayAudio" class="btn" onclick="togglePlayAudio()" title="Toggle live SNES S-DSP stereo audio">🔊 Audio</button>
+            <label class="play-ctrl-lbl">Speed
+              <select id="playSpeedSelect" class="input-txt play-select" onchange="setPlaySpeed(this.value)">
+                <option value="30">0.5× (30fps)</option>
+                <option value="60" selected>1× (60fps)</option>
+                <option value="120">2× (120fps)</option>
+              </select>
+            </label>
+            <label class="play-ctrl-lbl">Scale
+              <select id="playScaleSelect" class="input-txt play-select" onchange="setPlayScale(this.value)">
+                <option value="2">2× (512px)</option>
+                <option value="3" selected>3× (768px)</option>
+                <option value="fit">Fit</option>
+              </select>
+            </label>
+            <label class="play-ctrl-lbl">Video
+              <select id="playVfpsSelect" class="input-txt play-select" onchange="setPlayVideoFps(this.value)" title="Video stream cap (SNES always runs at full 60 FPS + continuous audio)">
+                <option value="60" selected>60 fps</option>
+                <option value="30">30 fps Lite</option>
+              </select>
+            </label>
+          </div>
+          <div class="play-bar-group">
+            <button class="btn sm" onclick="playRewindStep()" title="Rewind ~1 second (Backspace)">⏪ -1s</button>
+            <select id="playSlotSelect" class="input-txt play-select" style="min-width:125px;" title="Select save state checkpoint"></select>
+            <button class="btn sm" onclick="playLoadSelectedSlot()" title="Load selected checkpoint">↻ Load</button>
+            <button class="btn sm teal" onclick="playQuickSave()" title="Save quick checkpoint">💾 Save</button>
+            <span id="playFpsBadge" class="badge blue">PAUSED</span>
+          </div>
+        </div>
+
+        <div id="screenWrap" class="screen-wrap" style="cursor:crosshair;">
+          <canvas id="screen" width="256" height="224"></canvas>
+          <canvas id="overlayCanvas" width="256" height="224"></canvas>
+          <div id="playPausedBanner" class="play-paused-banner" onclick="toggleLivePlay()">
+            <div class="play-paused-pill">▶ Click or press <b>Space</b> (or any game key) to Play at 60 FPS</div>
+          </div>
+        </div>
+
+        <div id="playKeyHud" class="play-key-hud">
+          <div class="play-key-group">
+            <span class="play-key-title">D-Pad</span>
+            <kbd class="kcap" data-btn="Up"><b>E</b> Up</kbd>
+            <kbd class="kcap" data-btn="Left"><b>S</b> Left</kbd>
+            <kbd class="kcap" data-btn="Down"><b>D</b> Down</kbd>
+            <kbd class="kcap" data-btn="Right"><b>F</b> Right</kbd>
+          </div>
+          <div class="play-key-group">
+            <span class="play-key-title">Buttons</span>
+            <kbd class="kcap" data-btn="X"><b>I</b> X</kbd>
+            <kbd class="kcap" data-btn="Y"><b>J</b> Y</kbd>
+            <kbd class="kcap" data-btn="B"><b>K</b> B</kbd>
+            <kbd class="kcap" data-btn="A"><b>L</b> A</kbd>
+          </div>
+          <div class="play-key-group">
+            <span class="play-key-title">Shoulders</span>
+            <kbd class="kcap" data-btn="L"><b>A</b> L</kbd>
+            <kbd class="kcap" data-btn="R"><b>;</b> R</kbd>
+          </div>
+          <div class="play-key-group">
+            <span class="play-key-title">Menu</span>
+            <kbd class="kcap" data-btn="Start"><b>V</b> Start</kbd>
+            <kbd class="kcap" data-btn="Select"><b>N</b> Select</kbd>
+          </div>
+          <div class="play-key-group play-key-meta">
+            <span><b>Space</b> Play/Pause · <b>Tab</b> 2× Hold · <b>Backspace</b> Rewind</span>
+          </div>
+        </div>
+
+        <!-- Plugin game panels: compact HUD strip (default on) + opt-in cards (Panels menu) -->
+        <div id="pluginHudStrip" class="plugin-hud-strip"></div>
+        <div id="pluginDock" class="plugin-dock"></div>
+
+        <div id="stage3DWrap" class="stage-3d-wrap">
+          <div id="stack3D" class="stack-3d">
+            <div class="plane-3d" id="planeCol" data-help-title="Z0: WRAM Collision Plane" data-help="Visualizes solid tiles detected in WRAM collision structures.">
+              <span class="plane-label" id="planeColLabel">Z0: WRAM Collision Grid</span>
+              <canvas id="canvas3DCol" width="256" height="224"></canvas>
+            </div>
+            <div class="plane-3d" id="planeBg2" data-help-title="Z1: PPU Background Layer 2 (BG2)" data-help="Often used for parallax backdrops, secondary scenery, or translucent status overlays.">
+              <span class="plane-label">Z1: PPU BG2 Layer</span>
+              <img id="img3DBg2" alt="BG2">
+            </div>
+            <div class="plane-3d" id="planeBg1" data-help-title="Z2: PPU Background Layer 1 (BG1)" data-help="Primary foreground playfield tilemap (or main level geometry).">
+              <span class="plane-label">Z2: PPU BG1 Layer</span>
+              <img id="img3DBg1" alt="BG1">
+            </div>
+            <div class="plane-3d" id="planeSpr01" data-help-title="Z3: OAM Sprites (Priority 0 &amp; 1)" data-help="Low-priority sprites that sort behind high-priority BG tiles.">
+              <span class="plane-label" style="color:var(--accent-teal);">Z3: OAM Sprites (P0/P1)</span>
+              <img id="img3DSpr01" alt="Sprites P0/P1">
+            </div>
+            <div class="plane-3d" id="planeSpr2" data-help-title="Z4: OAM Sprites (Priority 2)" data-help="Mid-priority gameplay sprites (actors, props, projectiles).">
+              <span class="plane-label" style="color:var(--accent-amber);">Z4: OAM Sprites (P2)</span>
+              <img id="img3DSpr2" alt="Sprites P2">
+            </div>
+            <div class="plane-3d" id="planeSpr3" data-help-title="Z5: OAM Sprites (Priority 3 — Topmost)" data-help="Highest-priority sprites rendered above all standard BG layers (HUD icons, hit sparks, foreground actors).">
+              <span class="plane-label" style="color:var(--accent-green);">Z5: OAM Sprites (P3 Top)</span>
+              <img id="img3DSpr3" alt="Sprites P3">
+              <div id="boxes3DSpr3" style="position:absolute;top:0;left:0;width:256px;height:224px;"></div>
+            </div>
+            <div class="plane-3d" id="planeBg3" data-help-title="Z6: PPU Background Layer 3 (BG3 — HUD / Dialogue / Text)" data-help="2bpp UI/HUD/Dialogue layer in Mode 0/1/5 (renders topmost above sprites when Mode 1 BG3 Priority bit is set!).">
+              <span class="plane-label" id="planeBg3Label" style="color:var(--accent-cyan);">Z6: PPU BG3 (HUD/Text)</span>
+              <img id="img3DBg3" alt="BG3">
+            </div>
+          </div>
+          <div style="position:absolute;bottom:8px;left:8px;right:8px;background:rgba(11,15,21,0.92);border:1px solid var(--border-subtle);border-radius:6px;padding:6px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;">
+            <label data-help-title="3D Pitch Angle" data-help="Adjusts isometric X-axis tilt of the PPU layer stack.">Tilt X: <input type="range" id="sliderTiltX" min="15" max="75" value="50" oninput="update3DTransform()" style="width:62px;vertical-align:middle;"></label>
+            <label data-help-title="3D Turntable Rotation" data-help="Rotates the exploded layer stack around the Z-axis.">Rot Z: <input type="range" id="sliderRotZ" min="-60" max="45" value="-26" oninput="update3DTransform()" style="width:62px;vertical-align:middle;"></label>
+            <label data-help-title="Layer Z Separation" data-help="Increases or decreases spacing between PPU layers.">Spread: <input type="range" id="sliderSpreadZ" min="10" max="55" value="34" oninput="update3DTransform()" style="width:62px;vertical-align:middle;"></label>
+            <button class="btn sm" onclick="reset3DView()" data-help-title="Reset 3D Camera" data-help="Restores default isometric viewing angles.">Reset</button>
+          </div>
+        </div>
+
+        <!-- Live Hardware PPU & Timing Telemetry Strip (Always 100% Game-Agnostic Ground Truth) -->
+        <div class="ppu-strip" id="ppuHwStrip"></div>
+
+        <!-- Time-Travel Frame Scrubber -->
+        <div id="timeTravelBox" style="margin-top:7px;background:var(--bg-canvas);border:1px solid var(--border-subtle);border-radius:6px;padding:6px 9px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <span style="font-size:10.5px;font-weight:700;color:var(--accent-cyan);" data-help-title="Deterministic Rewind Ring Buffer" data-help="Scrub backward or forward across the last 600 emulated frames (10 seconds at 60 Hz) to inspect exact frame-by-frame state transitions.">⏪ Time-Travel:</span>
+            <div style="display:flex;align-items:center;gap:4px;flex:1;">
+              <button class="btn sm" onclick="scrubHistoryDelta(-10)" data-help-title="Rewind 10 Frames" data-help="Restores exact machine state from 10 frames earlier.">⏪ -10f</button>
+              <button class="btn sm" onclick="scrubHistoryDelta(-1)" data-help-title="Step Back 1 Frame" data-help="Single-frame backward step for pinpointing exact collision or hit frames.">◀ -1f</button>
+              <input type="range" id="timeTravelSlider" min="0" max="0" value="0" oninput="scrubHistoryIndex(this.value)" style="flex:1;cursor:pointer;" data-help-title="Frame History Scrubber" data-help="Drag to time-travel across recorded frames in memory.">
+              <button class="btn sm" onclick="scrubHistoryDelta(1)" data-help-title="Step Forward 1 Recorded Frame" data-help="Advances 1 frame forward in the recorded history buffer.">+1f ▶</button>
+              <button class="btn sm" onclick="scrubHistoryDelta(10)" data-help-title="Fast-Forward 10 Recorded Frames" data-help="Advances 10 frames forward in the history ring buffer.">+10f ⏩</button>
+            </div>
+            <span id="timeTravelLabel" class="mono" style="font-size:10px;color:var(--txt-muted);min-width:85px;text-align:right;">0 / 0</span>
+          </div>
+          <div id="timeTravelEventsBar" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;"></div>
+        </div>
+
+        <!-- Adaptive Telemetry OR Game-Specific UI Protocol HUD Widgets -->
+        <div id="liveTelemetryHeader" style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;margin-bottom:2px;">
+          <span id="hudSectionLabel" style="font-size:10px;font-weight:700;color:var(--txt-muted);text-transform:uppercase;letter-spacing:0.5px;">Live Telemetry</span>
+          <div id="pluginQuickActionsBar" style="display:flex;gap:4px;flex-wrap:wrap;"></div>
+        </div>
+        <div class="hud-strip" id="dynamicHudStrip"></div>
+
+        <!-- Graphical SNES Controller SVG + Adaptive Motion / Scroll Radar -->
+        <div class="visual-deck">
+          <div class="controller-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:10px;color:var(--txt-muted);">
+              <span data-help-title="Interactive SNES Joypad ($4218)" data-help="Click any button on the controller SVG to step the game with that input held! Hover individual buttons to see hardware bitmasks and game-specific move bindings."><b style="color:var(--txt-primary);">SNES Joypad</b> (Click to step)</span>
+              <div style="display:flex;gap:3px;">
+                <button class="btn sm" onclick="quickStepInput('Idle', 1)" data-help-title="Advance 1 Idle Frame" data-help="Steps 1 frame (16.67 ms) with no buttons pressed.">+1f</button>
+                <button class="btn sm" onclick="quickStepInput('Left+B', 12)" data-help-title="Combo: Left + B (12 frames)" data-help="Holds D-Pad Left + B for 12 frames.">◀+B</button>
+                <button class="btn sm" onclick="quickStepInput('Right+B', 12)" data-help-title="Combo: Right + B (12 frames)" data-help="Holds D-Pad Right + B for 12 frames.">▶+B</button>
+              </div>
+            </div>
+            <svg id="snesPadSvg" width="235" height="104" viewBox="0 0 235 104">
+              <rect id="padBtn-L" class="ctrl-btn" onclick="quickStepInput('L', 4)" x="20" y="3" width="46" height="12" rx="4" fill="#21262d" stroke="#484f58"/>
+              <text x="43" y="12" fill="#8b949e" font-size="8" font-weight="bold" text-anchor="middle" pointer-events="none">L</text>
+              <rect id="padBtn-R" class="ctrl-btn" onclick="quickStepInput('R', 4)" x="169" y="3" width="46" height="12" rx="4" fill="#21262d" stroke="#484f58"/>
+              <text x="192" y="12" fill="#8b949e" font-size="8" font-weight="bold" text-anchor="middle" pointer-events="none">R</text>
+              <rect x="6" y="12" width="223" height="88" rx="44" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+              <circle cx="52" cy="56" r="34" fill="#0d1117" stroke="#21262d"/>
+              <circle cx="183" cy="56" r="36" fill="#0d1117" stroke="#21262d" transform="rotate(-25 183 56)"/>
+              <polygon id="padBtn-Up" class="ctrl-btn" onclick="quickStepInput('Up', 6)" points="44,28 60,28 60,48 44,48" fill="#21262d" stroke="#484f58"/>
+              <polygon points="52,32 47,42 57,42" fill="#c9d1d9" pointer-events="none"/>
+              <polygon id="padBtn-Down" class="ctrl-btn" onclick="quickStepInput('Down', 6)" points="44,64 60,64 60,84 44,84" fill="#21262d" stroke="#484f58"/>
+              <polygon points="52,80 47,70 57,70" fill="#c9d1d9" pointer-events="none"/>
+              <polygon id="padBtn-Left" class="ctrl-btn" onclick="quickStepInput('Left', 8)" points="24,48 44,48 44,64 24,64" fill="#21262d" stroke="#484f58"/>
+              <polygon points="28,56 38,51 38,61" fill="#c9d1d9" pointer-events="none"/>
+              <polygon id="padBtn-Right" class="ctrl-btn" onclick="quickStepInput('Right', 8)" points="60,48 80,48 80,64 60,64" fill="#21262d" stroke="#484f58"/>
+              <polygon points="76,56 66,51 66,61" fill="#c9d1d9" pointer-events="none"/>
+              <rect x="44" y="48" width="16" height="16" fill="#161b22"/>
+              <circle cx="52" cy="56" r="4" fill="#21262d"/>
+              <rect id="padBtn-Select" class="ctrl-btn" onclick="quickStepInput('Select', 4)" x="92" y="62" width="18" height="7" rx="3.5" transform="rotate(-28 101 65)" fill="#30363d" stroke="#484f58"/>
+              <text x="98" y="78" fill="#8b949e" font-size="6.5" text-anchor="middle">SELECT</text>
+              <rect id="padBtn-Start" class="ctrl-btn" onclick="quickStepInput('Start', 4)" x="118" y="62" width="18" height="7" rx="3.5" transform="rotate(-28 127 65)" fill="#30363d" stroke="#484f58"/>
+              <text x="125" y="78" fill="#8b949e" font-size="6.5" text-anchor="middle">START</text>
+              <circle id="padBtn-X" class="ctrl-btn ctrl-btn-face" onclick="quickStepInput('X', 6)" cx="183" cy="36" r="9.5" fill="#1f6feb" stroke="#388bfd"/>
+              <text x="183" y="39.5" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle" pointer-events="none">X</text>
+              <circle id="padBtn-Y" class="ctrl-btn ctrl-btn-face" onclick="quickStepInput('Y', 6)" cx="163" cy="54" r="9.5" fill="#238636" stroke="#3fb950"/>
+              <text x="163" y="57.5" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle" pointer-events="none">Y</text>
+              <circle id="padBtn-A" class="ctrl-btn ctrl-btn-face" onclick="quickStepInput('A', 6)" cx="203" cy="56" r="9.5" fill="#da3633" stroke="#f85149"/>
+              <text x="203" y="59.5" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle" pointer-events="none">A</text>
+              <circle id="padBtn-B" class="ctrl-btn ctrl-btn-face" onclick="quickStepInput('B', 8)" cx="183" cy="74" r="9.5" fill="#d29922" stroke="#e3b341"/>
+              <text x="183" y="77.5" fill="#000" font-size="9" font-weight="bold" text-anchor="middle" pointer-events="none">B</text>
+            </svg>
+          </div>
+
+          <div class="physics-card" id="radarCard" data-help-title="Motion Vector &amp; Coordinate Radar" data-help="Automatically binds to mapped player position/velocity symbols (or game UI plugin radar config). When unmapped on a brand-new ROM, tracks PPU BG1 scroll &amp; OAM sprite centroid.">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:10px;">
+              <b style="color:var(--txt-primary);" id="radarTitleTxt">Motion &amp; Vector Radar</b>
+              <span id="groundStateBadge" class="pill" style="background:var(--bg-elevated);color:var(--txt-secondary);">LIVE</span>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+              <svg id="velocityRadarSvg" width="86" height="86" viewBox="0 0 88 88" style="background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:6px;flex-shrink:0;">
+                <line x1="44" y1="0" x2="44" y2="88" stroke="#21262d" stroke-width="1"/>
+                <line x1="0" y1="44" x2="88" y2="44" stroke="#21262d" stroke-width="1"/>
+                <circle cx="44" cy="44" r="32" fill="none" stroke="#21262d" stroke-dasharray="2,2"/>
+                <line id="velVectorLine" x1="44" y1="44" x2="44" y2="44" stroke="var(--accent-cyan)" stroke-width="2.5" stroke-linecap="round"/>
+                <circle id="velVectorTip" cx="44" cy="44" r="3.5" fill="var(--accent-green)"/>
+              </svg>
+              <div style="font-size:10.5px;line-height:1.45;min-width:0;flex:1;" id="radarReadoutBox"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="clickInspectCard" style="margin-top:8px;padding:8px;background:var(--bg-canvas);border:1px solid var(--border-subtle);border-radius:6px;font-size:11px;color:var(--txt-secondary);">
+          Click anywhere on the game screen above to inspect overlapping OAM sprites, BG1/BG2 tile IDs, WRAM collision value, and causal 65C816 writer routine.
+        </div>
+      </section>
+
+      <section class="panel" id="collisionGridPanel">
+        <div class="panel-title">
+          <span data-help-title="Viewport Spatial &amp; Collision Grid" data-help="32×24 character-cell projection combining detected WRAM collision structures and live OAM entity positions.">Live 2D Spatial &amp; Collision Grid (32&times;24)</span>
+          <span id="mapSourceBadge" class="mono" style="font-size:10px;color:var(--txt-muted);">source: auto</span>
+        </div>
+        <div id="mapGrid" class="map-grid"></div>
+        <div style="margin-top:6px;font-size:10px;color:var(--txt-muted);display:flex;gap:12px;flex-wrap:wrap;">
+          <span data-help-title="Player Marker (P)" data-help="Mapped player / hero coordinate on screen."><b style="color:var(--accent-green);">P</b> Player</span>
+          <span data-help-title="Enemy / Hazard Marker (E)" data-help="Detected enemy or hazard entity slot."><b style="color:var(--accent-red);">E</b> Enemy</span>
+          <span data-help-title="Collectible / Prop Marker (C)" data-help="Mapped item, pickup, or interactive prop."><b style="color:var(--accent-amber);">C</b> Item/Prop</span>
+          <span data-help-title="Hardware OAM Sprite (S)" data-help="Active OAM sprite not yet bound to a named entity table."><b style="color:var(--accent-cyan);">S</b> OAM Sprite</span>
+          <span data-help-title="Solid Collision Tile (#)" data-help="Non-zero / solid collision tile in WRAM."><b style="color:var(--txt-secondary);">#</b> Solid Tile</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: Multi-Tab Reverse-Engineering Workbench -->
+    <div class="panel" id="workbenchRight">
+      <nav class="tabs" aria-label="Reverse Engineering Views">
+        <button class="btn active" id="tabBtn-code" onclick="switchTab('code')" data-help-title="Tab 1: Functions, Java Lifter &amp; Static-Width 65C816 ASM" data-help="Inspect discovered subroutines, Java/Pseudo-C decompilations, static 8/16-bit M/X basic blocks, and hover documentation for every 65C816 opcode.">1. ☕ Code, Static 8/16b ASM &amp; Docs</button>
+        <button class="btn" id="tabBtn-state" onclick="switchTab('state')" data-help-title="Tab 2: WRAM Symbols, Live Poke/Freeze &amp; Structs" data-help="Browse, poke, and freeze WRAM variables, view bidirectional reader/writer cross-references, and inspect custom game entity tables.">2. 🧠 Memory, Poke/Freeze &amp; Tables</button>
+        <button class="btn" id="tabBtn-sprites" onclick="switchTab('sprites')" data-help-title="Tab 3: OAM Sprites, VRAM 4bpp Sheets &amp; CGRAM Palettes" data-help="Inspect every active hardware sprite, its priority, flip flags, causal WRAM X/Y source, VRAM tilesheet, and 256-color CGRAM palette.">3. 🎨 Sprites, VRAM &amp; Palettes</button>
+        <button class="btn" id="tabBtn-rom" onclick="switchTab('rom')" data-help-title="Tab 4: Cartridge Boot Vectors &amp; Mapped ROM Banks" data-help="Explore the SNES ROM bank map, hardware interrupt vector table ($00:FFE4..$00:FFFF), CDL code/data coverage, and DMA asset spans.">4. 🗺 Boot Vectors &amp; ROM Map</button>
+        <button class="btn" id="tabBtn-audio" onclick="switchTab('audio')" data-help-title="Tab 5: Sony SPC700 APU &amp; 8-Voice S-DSP Mixing Desk" data-help="Monitor live SPC700 program counter, CPU↔APU handshake ports ($2140..$2143), BRR sample playback, pitch/Hz, and ADSR envelopes.">5. 🎵 SPC700 &amp; 8-Voice S-DSP</button>
+      </nav>
+
+      <!-- TAB 1: CODE, STATIC 8/16-BIT ASM & BUILT-IN OPCODE DOCS -->
+      <div id="tab-code" class="tab-pane active">
+        <div class="cpu-bar">
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;" id="cpuRegsStrip">
+            <span class="reg-chip pc-chip" onclick="jumpToCurrentPc()" data-help-title="24-Bit Program Counter (K:PC)" data-help="Current Program Bank K (PBR) + 16-bit PC where the 65C816 halted at frame boundary. Click to jump disassembler here!">
+              🎯 <b>LIVE PC:</b> <code id="cpuPcVal" style="color:var(--accent-green);font-weight:700;">00:8000</code>
+              <span id="cpuRtVal" style="color:var(--accent-amber);font-size:10px;margin-left:3px;"></span>
+            </span>
+            <span class="reg-chip" data-help-title="16-Bit Accumulator C (B:A)" data-help="Primary math/data register. Operates as 8-bit low half AL when M=1, or full 16-bit C when M=0. `XBA` swaps high byte B and low byte A."><b>C/A:</b> <code id="cpuAVal">0x0000</code></span>
+            <span class="reg-chip" data-help-title="Index Register X" data-help="8-bit when X=1 (high byte forced to 0x00!), or 16-bit when X=0. Used for array/pool indexing and loop counters."><b>X:</b> <code id="cpuXVal">0x0000</code></span>
+            <span class="reg-chip" data-help-title="Index Register Y" data-help="8-bit when X=1 (high byte forced to 0x00!), or 16-bit when X=0. Used for indirect `($dp),Y` and `[$dp],Y` pointer indexing."><b>Y:</b> <code id="cpuYVal">0x0000</code></span>
+            <span class="reg-chip" data-help-title="16-Bit Direct Page Base (D)" data-help="Added to all 1-byte Direct Page operands (`$xx` -> `$00:(D + $xx)`). SNES OOP engines (`TCD`) point `D` directly at each actor's WRAM struct!"><b>DP:</b> <code id="cpuDpVal">0x0000</code></span>
+            <span class="reg-chip" data-help-title="8-Bit Data Bank Register (DB / DBR)" data-help="Default bank for 16-bit Absolute (`$xxxx`) data reads/writes (`$7E`/`$7F` = 128 KB WRAM; `$00..$3F`/`$80..$BF` mirrors `$0000..$1FFF` LowWRAM + `$21xx`/`$42xx` MMIO)."><b>DB:</b> <code id="cpuDbVal">0x00</code></span>
+            <span class="reg-chip" data-help-title="16-Bit Hardware Stack Pointer (SP)" data-help="Points to next free byte on Stack in Bank $00 (typically `$01FF` or `$1FFF`). Grows downward on Push/JSR/JSL."><b>SP:</b> <code id="cpuSpVal">0x01FF</code></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="font-size:10px;color:var(--txt-muted);">P Flags:</span>
+            <div id="cpuFlagsLeds"></div>
+            <button class="btn sm" id="btnCallGraph" onclick="toggleCallGraphPanel()" data-help-title="Dynamic Call-Graph &amp; Frame Heatmap" data-help="Shows caller→callee hierarchy discovered at runtime, highlighting subroutines executed during the current frame.">🕸 Call Graph</button>
+            <button class="btn sm active" onclick="jumpToCurrentPc()" data-help-title="Disassemble Live CPU PC" data-help="Jumps to the subroutine containing the current CPU Program Counter.">🎯 Live PC</button>
+            <label style="font-size:10px;color:var(--txt-muted);cursor:pointer;" data-help-title="Auto-Follow CPU PC" data-help="Automatically updates the disassembly view whenever stepping or scrubbing frames."><input type="checkbox" id="chkFollowPc" style="vertical-align:middle;"> Follow</label>
+          </div>
+        </div>
+
+        <div id="callGraphPanel" style="display:none;background:var(--bg-canvas);border:1px solid var(--border-subtle);border-radius:6px;padding:8px 10px;margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-weight:700;color:var(--accent-cyan);">🕸 Dynamic Call Graph &amp; Per-Frame Execution Heatmap <span style="font-weight:400;color:var(--txt-muted);">(Click any routine)</span></span>
+            <span style="font-size:10px;color:var(--accent-amber);">🔥 Highlighted = Executed this frame</span>
+          </div>
+          <div id="callGraphNodes" style="display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;"></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:345px minmax(0, 1fr);gap:12px;margin-bottom:12px;">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;">
+              <span style="font-weight:700;" data-help-title="Discovered &amp; Annotated 65C816 Subroutines" data-help="Combines runtime JSR/JSL call-target profiling with confirmed routines in code/routines.toml.">Functions (<span id="funcCountBadge">0</span>)</span>
+              <input id="funcSearchInput" class="input-txt" type="text" placeholder="Filter PC, name, symbol..." oninput="renderFunctionsTable()" style="width:165px;" data-help-title="Filter Subroutines" data-help="Search by hex address (e.g. 80:E589), function name, category, or read/written WRAM symbol.">
+            </div>
+            <div class="scroll-box" style="max-height:455px;">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Entry PC</th><th>Routine &amp; Role</th><th>Calls</th></tr>
+                </thead>
+                <tbody id="funcRows"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="min-width:0;">
+            <div id="funcAnnotationCard" style="background:var(--bg-canvas);border:1px solid var(--border-subtle);border-radius:6px;padding:9px 11px;margin-bottom:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <div>
+                  <span id="fnCardCategory" class="pill" style="background:var(--accent-blue);color:#fff;margin-right:6px;">Subroutine</span>
+                  <code id="fnCardSig" style="color:var(--accent-teal);font-weight:700;font-size:12px;">Select a routine or boot vector</code>
+                </div>
+                <div style="display:flex;gap:4px;align-items:center;">
+                  <input id="gotoAddrInput" class="input-txt" type="text" placeholder="Go to $80:8000..." style="width:112px;padding:2px 6px;" onkeydown="if(event.key==='Enter')disassembleAt(this.value)" data-help-title="Disassemble Any Address or Routine" data-help="Enter any 24-bit SNES address (e.g. 00:800D, 80:E589) or routine name and press Enter.">
+                  <span id="disasmAddrLabel" class="badge" style="font-size:10px;">--</span>
+                  <button class="btn sm" onclick="toggleEditFunctionModal()" data-help-title="Annotate Routine in Knowledge Base" data-help="Edit or save this function's name, category, human explanation, and Java code into code/routines.toml.">✎ Annotate</button>
+                </div>
+              </div>
+              <div id="fnCardHumanDesc" style="color:var(--txt-secondary);font-size:11.5px;line-height:1.48;margin-top:6px;">
+                Click any routine on the left (or any ⚡ Hardware Vector in the top bar) to inspect its static 8/16-bit 65C816 assembly, opcode documentation, Pseudo-C, and modern Java translation.
+              </div>
+              <div id="fnCardSymbolsBar" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;"></div>
+
+              <div id="editFunctionBox" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border-subtle);">
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:6px;">
+                  <input id="editFnName" class="input-txt" type="text" placeholder="Routine name">
+                  <input id="editFnCategory" class="input-txt" type="text" placeholder="Category (e.g. OOP Engine)">
+                  <input id="editFnSig" class="input-txt" type="text" placeholder="Java signature">
+                </div>
+                <textarea id="editFnHumanDesc" class="input-txt" rows="3" style="width:100%;margin-bottom:6px;" placeholder="Human-readable architectural explanation..."></textarea>
+                <textarea id="editFnJavaCode" class="input-txt" rows="6" style="width:100%;margin-bottom:6px;" placeholder="Modern Java code..."></textarea>
+                <div style="display:flex;justify-content:flex-end;gap:6px;">
+                  <button class="btn sm" onclick="toggleEditFunctionModal()">Cancel</button>
+                  <button class="btn sm green" onclick="saveFunctionAnnotationFromUi()">Save to code/routines.toml</button>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button id="btnViewDisasm" class="btn sm active" onclick="setCodeView('disasm')" data-help-title="65C816 Assembly + Static 8/16b Widths + Opcode Docs" data-help="Displays disassembled 65C816 instructions partitioned into Basic Blocks with static 8-bit vs 16-bit M/X determination and hover documentation for every instruction!">📜 65C816 ASM (Static 8/16b + Docs)</button>
+                <button id="btnViewJava" class="btn sm" onclick="setCodeView('java')" data-help-title="Modern Java Translation" data-help="Displays confirmed KB Java translation (or auto-lifted structured Java) with interactive WRAM symbol chips.">☕ Modern Java</button>
+                <button id="btnViewDecomp" class="btn sm" onclick="setCodeView('decomp')" data-help-title="Structured Pseudo-C Lifter" data-help="Automatic control-flow &amp; expression lifter from raw 65C816 machine code.">⚙ Pseudo-C</button>
+              </div>
+              <div id="asmWidthToolbar" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:10px;">
+                <span style="color:var(--txt-muted);" data-help-title="Manual M/X Width Decode Override" data-help="By default ('Auto'), Sylph combines Static REP/SEP Dataflow + CDL Runtime Traces. Toggle 8b/16b to test how unexecuted code decodes under different caller M/X widths!">M:</span>
+                <button class="btn sm active" id="btnMAuto" onclick="setWidthOverride('m', null)">Auto</button>
+                <button class="btn sm" id="btnM8" onclick="setWidthOverride('m', true)" data-help-title="Force M=1 (8-bit Accumulator)" data-help="Decodes `LDA #imm` / `ADC #imm` as 2-byte 8-bit instructions.">8b</button>
+                <button class="btn sm" id="btnM16" onclick="setWidthOverride('m', false)" data-help-title="Force M=0 (16-bit Accumulator)" data-help="Decodes `LDA #imm` / `ADC #imm` as 3-byte 16-bit instructions.">16b</button>
+                <span style="color:var(--txt-muted);margin-left:3px;">X:</span>
+                <button class="btn sm active" id="btnXAuto" onclick="setWidthOverride('x', null)">Auto</button>
+                <button class="btn sm" id="btnX8" onclick="setWidthOverride('x', true)" data-help-title="Force X=1 (8-bit X/Y Index)" data-help="Decodes `LDX #imm` / `LDY #imm` as 2-byte 8-bit instructions.">8b</button>
+                <button class="btn sm" id="btnX16" onclick="setWidthOverride('x', false)" data-help-title="Force X=0 (16-bit X/Y Index)" data-help="Decodes `LDX #imm` / `LDY #imm` as 3-byte 16-bit instructions.">16b</button>
+                <label style="margin-left:4px;cursor:pointer;color:var(--txt-secondary);" data-help-title="Inline Opcode Explanations" data-help="Shows a concise explanation of what each 65C816 instruction does right on every assembly line (hover any row for the full manual card!)."><input type="checkbox" id="chkInlineAsmDocs" checked onchange="renderActiveCodeBox()" style="vertical-align:middle;"> Docs</label>
+              </div>
+            </div>
+
+            <!-- Static Width Legend Banner (shown in ASM mode) -->
+            <div id="asmStaticLegend" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:10px;color:var(--txt-muted);margin-bottom:5px;padding:4px 8px;background:var(--bg-canvas);border:1px solid var(--border-subtle);border-radius:5px;">
+              <b style="color:var(--txt-secondary);">8/16-Bit Mode Key:</b>
+              <span class="w-badge w-static" data-help-title="Statically Determined Width" data-help="100% proven from the code itself via dominating `REP #$20/#$10`, `SEP #$20/#$10`, `SEC+XCE`, matched `PHP..PLP`, or hardware `RESET` entry!">A16·X16 Static</span>
+              <span class="w-badge w-cdl" data-help-title="Inherited Width (Verified at Runtime)" data-help="No `REP`/`SEP` appeared earlier in this function (width is passed in by caller), but CDL recorded the exact M/X flags when the CPU executed this instruction!">A8·X16 CDL</span>
+              <span class="w-badge w-cpu" data-help-title="Assumed Width (Unexecuted &amp; Inherited)" data-help="Neither set statically inside this block nor executed yet; decoded using live CPU P flags. Use M/X buttons above to test 8b vs 16b!">A16?·X16? Assumed</span>
+              <span class="w-badge w-conflict" data-help-title="Static Path Width Conflict" data-help="Multiple control-flow branches reach this block with different static 8-bit vs 16-bit register modes!">Conflict!</span>
+              <span style="margin-left:auto;">Hover any instruction (`RTS`, `CLC`, `REP`, `TCD`...) for full 65C816 docs</span>
+            </div>
+
+            <div id="disasmBox" class="code-box"></div>
+          </div>
+        </div>
+
+        <div style="font-weight:700;margin-bottom:6px;" data-help-title="DMA &amp; Decompression Provenance" data-help="Tracks every ROM -> WRAM -> VRAM/CGRAM asset transfer observed on the SNES DMA channels ($4300..$437F).">Cumulative DMA &amp; Compressed Asset Provenance (ROM &rarr; WRAM &rarr; VRAM / CGRAM)</div>
+        <div class="scroll-box" style="max-height:155px;">
+          <table class="data-table">
+            <thead>
+              <tr><th>Asset Kind</th><th>ROM / Compressed Span</th><th>DMA Source</th><th>PPU Destination</th><th>Size</th><th>Frames</th><th>Trigger PC</th></tr>
+            </thead>
+            <tbody id="dmaRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: GLOBAL MEMORY, LIVE POKE/FREEZE, CUSTOM PROTOCOL TABLES & XREFS -->
+      <div id="tab-state" class="tab-pane">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;background:var(--bg-canvas);border:1px solid var(--border-subtle);border-radius:6px;padding:7px 10px;margin-bottom:8px;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;" id="memoryQuickLabBar">
+            <span style="font-weight:700;color:var(--accent-teal);">🧪 Live What-If Memory Lab:</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="frozenCountBadge" class="pill" style="background:var(--bg-elevated);color:var(--accent-amber);border:1px solid var(--border-strong);" data-help-title="Frozen WRAM Symbols" data-help="Frozen symbols are re-applied after every emulated frame to lock HP, timers, or physics constants.">0 Frozen</span>
+            <button class="btn sm" onclick="unfreezeAllSymbols()" data-help-title="Release All Frozen Memory" data-help="Stops overriding any frozen WRAM addresses.">🔓 Unfreeze All</button>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <div style="display:flex;gap:4px;flex-wrap:wrap;" id="symCategoryBar"></div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input id="symSearchInput" class="input-txt" type="text" placeholder="Search symbol or $7E:xxxx..." oninput="renderStateTabFromCache()" style="width:180px;">
+            <button class="btn sm green" onclick="toggleAnnotateSymbolBox()" data-help-title="Define or Update WRAM Symbol" data-help="Add a newly discovered WRAM variable to state/memory.toml so it links automatically across Disassembly, Java, and Diffs.">+ Annotate Memory</button>
+          </div>
+        </div>
+
+        <div id="annotateSymbolBox" style="display:none;background:var(--bg-canvas);border:1px solid var(--accent-cyan);border-radius:6px;padding:10px;margin-bottom:10px;">
+          <div style="font-weight:700;color:var(--accent-cyan);margin-bottom:6px;">Annotate WRAM Memory Symbol (<code>state/memory.toml</code>)</div>
+          <div style="display:grid;grid-template-columns:130px 160px 90px 150px 1fr;gap:6px;margin-bottom:6px;">
+            <input id="editSymAddr" class="input-txt" type="text" placeholder="wram:0007b1 or $7E:07B1">
+            <input id="editSymName" class="input-txt" type="text" placeholder="Symbol name">
+            <input id="editSymType" class="input-txt" type="text" placeholder="u8 / u16 / i16">
+            <input id="editSymCategory" class="input-txt" type="text" placeholder="Category">
+            <input id="editSymUnit" class="input-txt" type="text" placeholder="Unit or enum:name">
+          </div>
+          <div style="display:flex;gap:6px;">
+            <input id="editSymDesc" class="input-txt" type="text" style="flex:1;" placeholder="Description of how the game reads/writes this memory address...">
+            <button class="btn sm" onclick="toggleAnnotateSymbolBox()">Cancel</button>
+            <button class="btn sm green" onclick="saveSymbolAnnotationFromUi()">Save Symbol</button>
+          </div>
+        </div>
+
+        <div id="symGrid" class="sym-grid" style="margin-bottom:12px;"></div>
+
+        <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div>
+            <div style="font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
+              <span id="entityTableTitle" data-help-title="Decoded Entity / Object Pool Tables" data-help="Renders structured WRAM entity arrays defined in state/memory.toml or the game's ui/workbench.json custom_tables.">Live Structured Entity / Object Pool Table</span>
+              <select id="entityTableSelect" class="input-txt" style="padding:1px 6px;font-size:10px;display:none;" onchange="renderStateTabFromCache()"></select>
+            </div>
+            <div class="scroll-box" style="max-height:220px;">
+              <table class="data-table">
+                <thead id="structTableHead"></thead>
+                <tbody id="structTableRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <div style="font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;">
+              <span data-help-title="Bidirectional Hardware Read/Write Attribution" data-help="Shows every 65C816 instruction PC that read from or wrote to the selected WRAM symbol.">Bidirectional Cross-References (<code>sylph_xrefs</code>)</span>
+              <span id="xrefSymLabel" class="mono" style="color:var(--accent-cyan);font-size:11px;"></span>
+            </div>
+            <div id="xrefBox" class="code-box" style="max-height:220px;">Click any memory symbol card above (or any symbol chip in Code) to inspect all 65C816 Reader &amp; Writer PCs.</div>
+          </div>
+        </div>
+
+        <div style="font-weight:700;margin-bottom:6px;" data-help-title="Hardware Indexed-Addressing Struct Detector" data-help="Automatically detects WRAM arrays and OOP pools accessed via `abs,X` / `abs,Y` indexed instructions during gameplay.">Auto-Detected Indexed WRAM Arrays &amp; Object Pools (<code>sylph_structs</code>)</div>
+        <div class="scroll-box" style="max-height:165px;">
+          <table class="data-table">
+            <thead>
+              <tr><th>Base WRAM</th><th>KB Symbol</th><th>Shape (Count &times; Stride)</th><th>Elem Type</th><th>Live Sample</th><th>Accessor Routines / PCs</th></tr>
+            </thead>
+            <tbody id="autoStructRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: SPRITES, PRIORITY, VRAM & CGRAM -->
+      <div id="tab-sprites" class="tab-pane">
+        <div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg-canvas);border:1px solid var(--border-subtle);border-radius:6px;padding:8px 10px;margin-bottom:10px;">
+          <div>
+            <b>SNES OAM Sprite Priority Rules:</b>
+            <span style="color:var(--txt-muted);margin-left:6px;">Higher priority (`P3` &gt; `P2` &gt; `P1` &gt; `P0`) sorts above BG layers; within equal priority, lower OAM slot (`#0` before `#127`) draws on top.</span>
+          </div>
+          <button class="btn sm active" onclick="setScreenMode('tilted_3d')">🧊 View in 3D Stack</button>
+        </div>
+        <div class="sprite-layout">
+          <div>
+            <div style="font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">
+              <span data-help-title="PPU OBJ 4bpp Character Tiles" data-help="512 8×8 4-bits-per-pixel sprite tiles from PPU VRAM OBSEL base, previewed using the selected OBJ CGRAM palette.">VRAM OBJ 4bpp Sheet</span>
+              <span id="objPalLabel" class="mono" style="color:var(--accent-cyan);font-size:11px;">OBJ Pal 0</span>
+            </div>
+            <div style="display:flex;gap:3px;margin-bottom:6px;">
+              <button class="btn sm active" id="palBtn0" onclick="selectObjPalette(0)">P0</button>
+              <button class="btn sm" id="palBtn1" onclick="selectObjPalette(1)">P1</button>
+              <button class="btn sm" id="palBtn2" onclick="selectObjPalette(2)">P2</button>
+              <button class="btn sm" id="palBtn3" onclick="selectObjPalette(3)">P3</button>
+              <button class="btn sm" id="palBtn4" onclick="selectObjPalette(4)">P4</button>
+              <button class="btn sm" id="palBtn5" onclick="selectObjPalette(5)">P5</button>
+              <button class="btn sm" id="palBtn6" onclick="selectObjPalette(6)">P6</button>
+              <button class="btn sm" id="palBtn7" onclick="selectObjPalette(7)">P7</button>
+            </div>
+            <canvas id="vramSheetCanvas" width="128" height="256"></canvas>
+          </div>
+          <div>
+            <div style="font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;">
+              <span>Active OAM Sprites &amp; Causal WRAM Source Attribution</span>
+              <span id="oamShadowLabel" class="mono" style="color:var(--txt-muted);font-size:11px;"></span>
+            </div>
+            <div id="oamCards" class="oam-grid"></div>
+            <div style="font-weight:700;margin:12px 0 4px 0;" data-help-title="256-Color 15-bit BGR CGRAM" data-help="Rows 0..7 are Background palettes (CGRAM $00..$7F); Rows 8..15 are Sprite OBJ palettes 0..7 (CGRAM $80..$FF, index 0 transparent).">CGRAM Palettes (Rows 0..7 = BG, Rows 8..15 = OBJ 0..7)</div>
+            <div id="cgramSwatches"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: CARTRIDGE BOOT VECTORS & MAPPED ROM AREA -->
+      <div id="tab-rom" class="tab-pane">
+        <div style="margin-bottom:12px;">
+          <div style="font-weight:700;margin-bottom:6px;color:var(--accent-amber);">⚡ SNES Cartridge Header &amp; Hardware Interrupt Vector Table (<code>$00:FFE4..$00:FFFF</code>)</div>
+          <div class="scroll-box" style="max-height:195px;">
+            <table class="data-table">
+              <thead>
+                <tr><th>Interrupt / Vector</th><th>CPU Mode</th><th>Vector Addr</th><th>Bank $00 Target</th><th>Unwrapped Entry / Boot Chain</th><th>CDL Status</th><th>Action</th></tr>
+              </thead>
+              <tbody id="vectorTableRows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="romPrescanBanner" style="display:none;justify-content:space-between;align-items:center;gap:10px;background:rgba(56,189,248,0.09);border:1px solid var(--accent-cyan);border-radius:6px;padding:8px 12px;margin-bottom:10px;">
+          <div style="font-size:12px;color:var(--txt-primary);">
+            <b>⚡ New / Unexplored ROM Detected</b> — Run Frame-0 Static Pre-Scan before playing to trace 65C816 call-graphs, multi-codec SNES compression (<code>LC_LZ2</code>, <code>LC_LZ5</code>, <code>HAL</code>, <code>LZ77</code>, <code>LZSS</code>, <code>Konami</code>, <code>LZ4</code>), <code>SNESMOD</code>/<code>BRR</code> audio banks, stage pointer tables &amp; 4bpp tilesets.
+          </div>
+          <button class="btn sm primary" onclick="prescanRomAndApply()" style="white-space:nowrap;">⚡ Run Static Pre-Scan</button>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+          <div>
+            <span style="font-size:13.5px;font-weight:700;color:var(--txt-primary);" id="romCovHeadline">Active ROM Mapped: --%</span>
+            <span style="color:var(--txt-muted);margin-left:10px;" id="romCovSub">--</span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn sm primary" onclick="openRomLabelModal()" data-help-title="Custom ROM Mapping Label" data-help="Assign a custom semantic label (such as Compressed LV Map Data, Level Data, LZ4 Sprite Pack, or Script Text) to any ROM file offset or SNES bus span.">🏷️ + Label ROM Range</button>
+            <button class="btn sm" onclick="prescanRomAndApply()" data-help-title="Frame-0 Static ROM Pre-Scan" data-help="Runs full static 65C816 call-graph &amp; vector analysis, fingerprints DMA/VRAM/CGRAM/APU subroutines, scans all SNES compression codecs (LC_LZ2, LC_LZ5, HAL, 0x10 LZ77, RLE, Square LZSS, Konami LZKN1, LZ4), SNESMOD &amp; S-DSP BRR sample banks, split stage pointer tables, planar 4bpp tilesets, palettes, and script text.">⚡ Pre-Scan ROM</button>
+            <button class="btn sm" onclick="scanAndApplyRomContainers()" data-help-title="Multi-Codec Container &amp; Audio Scan" data-help="Scans unmapped ROM banks for Nintendo LC_LZ2/LC_LZ5, HAL exhal, 0x10 LZ77, 0x30 RLE, Square LZSS, Konami LZKN1, RFC-8878 LZ4, SNESMOD soundbanks, S-DSP BRR sample banks, 'LV'/'SP'/'PA' packs, stage pointer tables, and ASCII dialogue text.">🔍 Scan Containers</button>
+            <button class="btn sm" onclick="filterRomKind('ALL')" data-help-title="Reset Region Filter" data-help="Shows all classified ROM regions across all banks.">Show All</button>
+            <button class="btn sm" onclick="saveRomMapToKb()" data-help-title="Persist ROM Map" data-help="Saves auto-discovered CODE, GFX, TILEMAP, PALETTE, and CPU_DATA regions alongside manual custom labels to world/rom_map.toml.">Save world/rom_map.toml</button>
+          </div>
+        </div>
+        <div id="romKindLegend" class="kind-legend"></div>
+        <div id="romBankBars" style="margin-bottom:14px;"></div>
+
+        <div style="font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;">
+          <span id="romTableTitle">Mapped ROM Regions &amp; Unexplored Areas <span style="font-weight:400;color:var(--txt-muted);">(Hover for details; click CODE to disassemble, UNMAPPED bar or Label button to annotate)</span></span>
+          <span id="romRegionCount" style="color:var(--txt-muted);"></span>
+        </div>
+        <div class="scroll-box">
+          <table class="data-table">
+            <thead>
+              <tr><th>ROM File Offset</th><th>SNES Bus Span</th><th>Size</th><th>Kind / Custom Label</th><th>Role / Contained Routines</th><th>Causal Target</th><th>Trigger PC</th><th>Action</th></tr>
+            </thead>
+            <tbody id="romRegionRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 5: SPC700 AUDIO & 8-VOICE S-DSP -->
+      <div id="tab-audio" class="tab-pane">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:var(--bg-canvas);border:1px solid var(--border-subtle);border-radius:6px;padding:8px 12px;margin-bottom:10px;">
+          <div>
+            <span style="font-weight:700;color:var(--txt-primary);font-size:13px;" data-help-title="Sony SPC700 Co-Processor &amp; 16-bit S-DSP" data-help="Dedicated 1.024 MHz audio subsystem with 64 KB ARAM and 8 hardware BRR ADPCM voices.">🎵 Sony SPC700 APU &amp; 8-Voice S-DSP Mixing Desk</span>
+            <span id="spcStatusHeadline" class="mono" style="color:var(--accent-cyan);margin-left:10px;">SPC PC: --</span>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;" id="audioCustomTriggersBar"></div>
+        </div>
+
+        <div id="dspVoicesGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;"></div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="code-box" style="max-height:180px;">
+            <div style="font-weight:700;color:var(--accent-cyan);margin-bottom:6px;">65C816 CPU &harr; SPC700 Handshake Ports (<code>$2140..$2143</code>)</div>
+            <div id="apuPortsBox" style="font-size:11px;line-height:1.6;"></div>
+          </div>
+          <div class="code-box" style="max-height:180px;">
+            <div style="font-weight:700;color:var(--accent-green);margin-bottom:6px;">S-DSP Master Volume, Echo Filter &amp; BRR Directory</div>
+            <div id="dspGlobalsBox" style="font-size:11px;line-height:1.6;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL 1: 65C816 ISA & SNES ARCHITECTURE ENCYCLOPEDIA -->
+  <div id="isaModal" class="modal-backdrop" onclick="if(event.target===this)closeModals()">
+    <div class="modal-card">
+      <div class="modal-hdr">
+        <span>📚 WDC 65C816 Instruction Set, 8/16-Bit Width Rules &amp; SNES Hardware Guide</span>
+        <button class="btn sm" onclick="closeModals()">✕ Close</button>
+      </div>
+      <div class="modal-body">
+        <div style="margin-bottom:10px;display:flex;gap:8px;align-items:center;">
+          <input id="isaSearchInput" class="input-txt" type="text" placeholder="Search mnemonic (e.g. RTS, CLC, REP, SEP, TCD, JSL) or register ($420D, $2105)..." style="flex:1;" oninput="renderIsaGuideList()">
+        </div>
+        <div id="isaGuideContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: GAME-SPECIFIC UI EXTENSION PROTOCOL (kb/<slug>/ui/workbench.json) -->
+  <div id="pluginModal" class="modal-backdrop" onclick="if(event.target===this)closeModals()">
+    <div class="modal-card">
+      <div class="modal-hdr">
+        <span>🧩 Sylph Game-Specific UI Protocol (<code>kb/&lt;slug&gt;/ui/workbench.json</code>)</span>
+        <button class="btn sm" onclick="closeModals()">✕ Close</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:11.5px;color:var(--txt-secondary);margin-bottom:8px;line-height:1.45;">
+          Sylph's core workbench is <b>100% game-agnostic</b>. Any game can optionally provide a declarative JSON manifest in <code>kb/&lt;slug&gt;/ui/workbench.json</code> (or via <code>sylph_kb</code> <code>op="set_ui"</code>) to inject custom <b>HUD gauges/bars</b>, <b>SNES controller button bindings</b>, <b>motion radar mappings</b>, <b>1-click What-If mod macros</b>, <b>SFX triggers</b>, and <b>live WRAM struct/OOP pool tables</b>!
+        </div>
+        <textarea id="pluginManifestEditor" class="input-txt" rows="18" style="width:100%;line-height:1.4;margin-bottom:8px;" placeholder="{ &quot;title&quot;: &quot;My Game&quot;, &quot;hud_widgets&quot;: [...] }"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span id="pluginSaveStatus" class="mono" style="font-size:11px;color:var(--accent-green);"></span>
+          <div style="display:flex;gap:6px;">
+            <button class="btn sm" onclick="loadTemplateManifest()">Load Starter Template</button>
+            <button class="btn sm green" onclick="savePluginManifestFromModal()">Save ui/workbench.json &amp; Apply Live</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: CUSTOM ROM MAPPING & LABELING (world/rom_map.toml) -->
+  <div id="romLabelModal" class="modal-backdrop" onclick="if(event.target===this)closeModals()">
+    <div class="modal-card" style="max-width:680px;">
+      <div class="modal-hdr">
+        <span>🏷️ Custom ROM Region Mapping &amp; Label (<code>world/rom_map.toml</code>)</span>
+        <button class="btn sm" onclick="closeModals()">✕ Close</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:11.5px;color:var(--txt-secondary);margin-bottom:8px;line-height:1.45;">
+          Assign a built-in or completely custom mapping label (e.g., <b>Compressed LV Map Data</b>, <b>Level Data</b>, <b>LZ4 Sprite Pack</b>) by SNES CPU span or ROM file offset. Manual mappings take priority over auto-discovery and persist in <code>world/rom_map.toml</code>.
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
+          <span style="font-size:10.5px;color:var(--txt-muted);font-weight:600;">Quick Presets:</span>
+          <button class="btn sm" onclick="applyRomLabelPreset('COMPRESSED_LV_MAP')">Compressed LV Map Data</button>
+          <button class="btn sm" onclick="applyRomLabelPreset('LEVEL_DATA')">Level Data</button>
+          <button class="btn sm" onclick="applyRomLabelPreset('COMPRESSED_GFX')">Compressed GFX</button>
+          <button class="btn sm" onclick="applyRomLabelPreset('COMPRESSED_TILEMAP')">Compressed Tilemap</button>
+          <button class="btn sm" onclick="applyRomLabelPreset('COMPRESSED_AUDIO')">Compressed Audio</button>
+          <button class="btn sm" onclick="applyRomLabelPreset('SCRIPT_TEXT')">Dialogue / Text</button>
+          <button class="btn sm" onclick="applyRomLabelPreset('POINTER_TABLE')">Pointer Table</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+          <div>
+            <label style="display:block;font-size:10.5px;color:var(--txt-muted);margin-bottom:3px;">SNES Bus Span (optional if offsets set)</label>
+            <input id="romLblSnesSpan" class="input-txt mono" type="text" style="width:100%;" placeholder="e.g. 84:B4D5..84:DD84">
+          </div>
+          <div>
+            <label style="display:block;font-size:10.5px;color:var(--txt-muted);margin-bottom:3px;">Start File Offset</label>
+            <input id="romLblStartOff" class="input-txt mono" type="text" style="width:100%;" placeholder="e.g. 0x0234D5">
+          </div>
+          <div>
+            <label style="display:block;font-size:10.5px;color:var(--txt-muted);margin-bottom:3px;">End File Offset</label>
+            <input id="romLblEndOff" class="input-txt mono" type="text" style="width:100%;" placeholder="e.g. 0x025D84">
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.4fr 1.2fr 0.8fr 68px;gap:8px;margin-bottom:8px;">
+          <div>
+            <label style="display:block;font-size:10.5px;color:var(--txt-muted);margin-bottom:3px;">Custom Display Label *</label>
+            <input id="romLblCustomLabel" class="input-txt" type="text" style="width:100%;" placeholder="e.g. Compressed LV Map Data">
+          </div>
+          <div>
+            <label style="display:block;font-size:10.5px;color:var(--txt-muted);margin-bottom:3px;">Kind Key (auto if blank)</label>
+            <input id="romLblKind" class="input-txt mono" type="text" style="width:100%;" placeholder="COMPRESSED_LEVEL_DATA">
+          </div>
+          <div>
+            <label style="display:block;font-size:10.5px;color:var(--txt-muted);margin-bottom:3px;">Compression</label>
+            <input id="romLblCompression" class="input-txt mono" type="text" list="romCompressionList" style="width:100%;" placeholder="LZ4 / RLE / none">
+            <datalist id="romCompressionList">
+              <option value="LZ4"></option>
+              <option value="LZSS"></option>
+              <option value="RLE"></option>
+              <option value="BRR"></option>
+            </datalist>
+          </div>
+          <div>
+            <label style="display:block;font-size:10.5px;color:var(--txt-muted);margin-bottom:3px;">Color</label>
+            <input id="romLblColor" type="color" value="#f0883e" style="width:100%;height:28px;background:var(--bg-canvas);border:1px solid var(--border-subtle);border-radius:4px;cursor:pointer;">
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.4fr 1fr 0.8fr;gap:8px;margin-bottom:8px;">
+          <div>
+            <label style="display:block;font-size:10.5px;color:var(--txt-muted);margin-bottom:3px;">Region Name / Title</label>
+            <input id="romLblName" class="input-txt" type="text" style="width:100%;" placeholder="e.g. Stage 3 Helipad LZ4 Tilemap + Collision">
+          </div>
+          <div>
+            <label style="display:block;font-size:10.5px;color:var(--txt-muted);margin-bottom:3px;">Causal Target (optional)</label>
+            <input id="romLblTarget" class="input-txt mono" type="text" style="width:100%;" placeholder="WRAM $7F:0000 -> BG1">
+          </div>
+          <div>
+            <label style="display:block;font-size:10.5px;color:var(--txt-muted);margin-bottom:3px;">Trigger / Decoder PC</label>
+            <input id="romLblActorPc" class="input-txt mono" type="text" style="width:100%;" placeholder="$80:9420">
+          </div>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <label style="display:block;font-size:10.5px;color:var(--txt-muted);margin-bottom:3px;">Notes / Format Details (optional)</label>
+          <textarea id="romLblDesc" class="input-txt" rows="2" style="width:100%;line-height:1.4;" placeholder="e.g. Referenced by 'LV' stage table at $82:8040; decompresses to 8192B collision &amp; metatile array in $7F:0000."></textarea>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="romLblStatus" class="mono" style="font-size:11px;color:var(--accent-cyan);"></span>
+          <div style="display:flex;gap:6px;">
+            <button class="btn sm" style="color:#f85149;border-color:rgba(248,81,73,0.4);" onclick="removeRomLabelFromModal()">🗑 Remove Manual Label</button>
+            <button class="btn sm green" onclick="saveRomLabelFromModal()">💾 Save Custom Mapping</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <pre id="obsJson" style="display:none;"></pre>
+
+  <script>
+/*{{WORKBENCH_JS}}*/
+  </script>
+</body>
+</html>

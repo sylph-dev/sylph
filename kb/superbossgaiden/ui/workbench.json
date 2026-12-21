@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "title": "Super Boss Gaiden",
+  "subtitle": "FastROM 0xFACE OOP Engine • Heart Rate & Berserk HUD • 65C816 Static Widths",
+  "default_routine": "80:B5D4",
+  "collision_label": "Z0: Chunked 256×256 Collision ($7E:200A -> Bank $7F)",
+  "joypad_bindings": {
+    "A": "Jab Punch & 3-Hit Combo (Up+A = Rising Shoryuken Uppercut!)",
+    "B": "Variable Jump / Ninja Gaiden Wall-Kick (Down+B = Drop Platform)",
+    "Y": "Grab Office Prop / Hurl Carried Object",
+    "Up": "Enter Teleporter Door (or Up+A = Rising Shoryuken)",
+    "Down": "Crouch / Down+B Drop Through Girder",
+    "Left": "Walk Left (Double-Tap = Dash Slide Tackle)",
+    "Right": "Walk Right (Double-Tap = Dash Slide Tackle)",
+    "Start": "Pause Menu (P2/P3 Start = Secret 3-Player Co-Op!)"
+  },
+  "hud_widgets": [
+    {
+      "kind": "gauge",
+      "icon": "❤️‍🔥",
+      "label": "Heart Rate (BPM)",
+      "symbol": "player_heart_rate",
+      "min": 0,
+      "max": 511,
+      "alert_symbol": "player_berserk_mode",
+      "alert_label": "BERSERK!",
+      "help": "DP+$97 ($7E:07B1): Drains continuously; 0 triggers fatal Heart Attack (State 0x0A), while 511 ignites Berserk Mode (2.8 px/f speed + 2x damage) until < 306!"
+    },
+    {
+      "kind": "stat",
+      "icon": "🥊",
+      "label": "Action Move FSM",
+      "symbol": "player_action_state",
+      "enum": "player_action_state",
+      "help": "DP+$74 ($7E:078E): Current combat/movement state dispatched via 20-entry jump table $81:8A97."
+    },
+    {
+      "kind": "stat",
+      "icon": "⚡",
+      "label": "Damage & Speed",
+      "symbol": "player_attack_damage",
+      "sub_symbol": "player_walk_speed",
+      "sub_prefix": "HP • Spd:",
+      "help": "DP+$8F ($7E:07A9) melee damage (2 normal, 4 Berserk) & DP+$91 ($7E:07AB) 8.8 walk speed (512=2.0px/f, 716=2.8px/f)."
+    },
+    {
+      "kind": "stat",
+      "icon": "🏢",
+      "label": "Stage & Hits Taken",
+      "symbol": "campaign_stage_id",
+      "sub_symbol": "run_damage_taken",
+      "sub_prefix": "• Hits:",
+      "help": "Campaign stage index ($7E:1D74, 0..6) managed by coroutine $82:87EA and cumulative damage counter ($7E:1D78)."
+    }
+  ],
+  "radar": {
+    "title": "The Boss 8.8 Velocity & Combo",
+    "x_symbol": "player_world_x",
+    "y_symbol": "player_world_y",
+    "vx_symbol": "player_vx",
+    "vy_symbol": "player_vy",
+    "vx_scale": 768,
+    "vy_scale": 768,
+    "ground_symbol": "player_vertical_state",
+    "ground_when_zero": true,
+    "meter_symbol": "player_combo_hits",
+    "meter_max": 3,
+    "meter_label": "3-Hit Finisher Combo"
+  },
+  "quick_actions": [
+    {
+      "icon": "🔥",
+      "label": "Ignite Berserk (511)",
+      "help": "Pokes player_heart_rate=511 and player_berserk_mode=1 to trigger steam particles, +40% speed, and 2x damage!",
+      "ops": [
+        { "type": "poke", "symbol": "player_heart_rate", "value": 511 },
+        { "type": "poke", "symbol": "player_berserk_mode", "value": 1 },
+        { "type": "step", "timeline": "Idle*2" }
+      ]
+    },
+    {
+      "icon": "🔒",
+      "label": "Lock Max Heart Rate",
+      "help": "Freezes player_heart_rate at 511 every frame so Berserk Mode never decays and Heart Failure cannot occur.",
+      "ops": [
+        { "type": "freeze", "symbol": "player_heart_rate", "value": 511 }
+      ]
+    },
+    {
+      "icon": "⬆️",
+      "label": "Shoryuken (Up+A)",
+      "help": "Executes Up+A*12 to perform The Boss's Rising Shoryuken Uppercut (State 0x0D, $81:8C55).",
+      "ops": [
+        { "type": "step", "timeline": "Up+A*12, Idle*8" }
+      ]
+    },
+    {
+      "icon": "💨",
+      "label": "Slide Tackle",
+      "help": "Double-taps Right to trigger State 0x06 Dash Slide Tackle ($81:8C9D).",
+      "ops": [
+        { "type": "step", "timeline": "Right*3, Idle*2, Right*14" }
+      ]
+    }
+  ],
+  "custom_tables": [
+    {
+      "id": "oop_pool",
+      "title": "0xFACE OOP Active Object Pool ($7E:F00A)",
+      "description": "Live 48-slot Direct-Page OOP instance directory dispatched by $80:8DDF.",
+      "base_address": "wram:00f00a",
+      "count": 48,
+      "stride": 16,
+      "active_offset": 0,
+      "active_mask": 128,
+      "columns": [
+        { "label": "Flags", "offset": 0, "type": "u8", "format": "hex" },
+        { "label": "OOP Class", "offset": 1, "type": "u8", "enum": "oop_class_id" },
+        { "label": "Gen ID", "offset": 2, "type": "u8", "format": "dec" },
+        { "label": "Private DP", "offset": 6, "type": "u16", "format": "hex" },
+        { "label": "play() Ptr", "offset": 14, "type": "u16", "format": "hex" }
+      ]
+    }
+  ]
+}

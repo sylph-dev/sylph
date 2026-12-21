@@ -1,0 +1,67 @@
+# Discovered WRAM Symbols
+
+[[symbols]]
+address = "wram:000200"
+name = "oam_shadow"
+type = "u8[544]"
+role = "oam_buffer"
+status = "confirmed"
+confidence = 1.00
+description = "WRAM OAM shadow buffer DMA'd to $2104 during VBlank"
+written_by = ["rom:008388"]
+evidence = ["exp-0001"]
+
+[[symbols]]
+address = "wram:000016"
+name = "game_mode"
+type = "u8"
+role = "game_state"
+enum = "GameMode"
+status = "confirmed"
+confidence = 1.00
+description = "Top-level game mode (0=title, 1=field, 2=dialogue)"
+written_by = ["rom:008223"]
+evidence = ["exp-0002"]
+
+[[symbols]]
+address = "wram:000010"
+name = "hero.x"
+type = "u16"
+role = "coord_x"
+status = "confirmed"
+confidence = 1.00
+description = "Hero X coordinate in pixels on field screen"
+written_by = ["rom:00829c"]
+evidence = ["exp-0003"]
+
+[[symbols]]
+address = "wram:000012"
+name = "hero.y"
+type = "u16"
+role = "coord_y"
+status = "confirmed"
+confidence = 1.00
+description = "Hero Y coordinate in pixels on field screen"
+written_by = ["rom:0082b8"]
+evidence = ["exp-0004"]
+
+[[symbols]]
+address = "wram:000018"
+name = "npc.x"
+type = "u16"
+role = "npc_coord_x"
+status = "confirmed"
+confidence = 1.00
+description = "NPC X coordinate in pixels"
+evidence = ["exp-0005"]
+
+[[symbols]]
+address = "wram:00001a"
+name = "npc.y"
+type = "u16"
+role = "npc_coord_y"
+status = "confirmed"
+confidence = 1.00
+description = "NPC Y coordinate in pixels"
+evidence = ["exp-0006"]
+

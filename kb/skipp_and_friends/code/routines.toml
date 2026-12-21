@@ -1,0 +1,241 @@
+# Discovered 65816 Routines
+
+[[routines]]
+address = "rom:c00000"
+name = "dma_vram_transfer"
+role = "dma_helper"
+status = "confirmed"
+confidence = 1.00
+summary = "DMA transfer helper from ROM to VRAM ($2118)"
+evidence = ["exp-0024"]
+
+[[routines]]
+address = "rom:c00023"
+name = "dma_cgram_transfer"
+role = "dma_helper"
+status = "confirmed"
+confidence = 1.00
+summary = "DMA transfer helper from ROM to CGRAM ($2122)"
+evidence = ["exp-0025"]
+
+[[routines]]
+address = "rom:c00650"
+name = "hero_movement_and_switch_step"
+role = "physics"
+status = "confirmed"
+confidence = 1.00
+summary = "Top-down 4-way hero physics, L-button hero cycling, conveyor & laser checks"
+evidence = ["exp-0026"]
+
+[[routines]]
+address = "rom:c08133"
+name = "decompress_lz77_to_vram"
+role = "decompressor"
+status = "confirmed"
+confidence = 1.00
+summary = "GBA/DS 0x10 LZ77 stream decompressor targeting SNES VRAM"
+evidence = ["exp-0027"]
+
+[[routines]]
+address = "rom:c08280"
+name = "snesmod_spc_boot_upload"
+role = "audio_driver"
+status = "confirmed"
+confidence = 1.00
+summary = "Uploads Mukunda SNESMOD SPC700 audio driver ($C1:0000) & soundbank ($C9..$CE)"
+evidence = ["exp-0028"]
+
+[[routines]]
+address = "rom:c08fea"
+name = "final_boss_explosion_hit_check"
+role = "boss_ai"
+status = "confirmed"
+confidence = 1.00
+summary = "Checks Skipp Explode hitbox (4x5 tiles) vs Final Boss ($38,$3A), decrements boss.hp ($48)"
+evidence = ["exp-0029"]
+
+[[routines]]
+address = "rom:c0a769"
+name = "alien_guard_ai_and_line_of_sight"
+role = "enemy_ai"
+status = "confirmed"
+confidence = 1.00
+summary = "0x09 Alien Guard patrol rectangle, line-of-sight bullet firing, chase & 120f Scream stun ($0BD1/$0BA9)"
+evidence = ["exp-0030"]
+
+[[routines]]
+address = "rom:c0ab26"
+name = "floor_switch_toggle_laser"
+role = "entity_logic"
+status = "confirmed"
+confidence = 1.00
+summary = "0x08 Floor Switch handler toggling target 0x04 Laser emitter state ($0BA9)"
+evidence = ["exp-0031"]
+
+[[routines]]
+address = "rom:c0ab39"
+name = "load_stage_level_pack"
+role = "level_loader"
+status = "confirmed"
+confidence = 1.00
+summary = "Loads 16.5KB stage pack (BG1/BG2 tilemaps, $7E:2000 collision, cracked walls, $7E:3000 conveyors, entities)"
+evidence = ["exp-0032"]
+
+[[routines]]
+address = "rom:c0af35"
+name = "dispatch_entity_logic"
+role = "entity_dispatch"
+status = "confirmed"
+confidence = 1.00
+summary = "Per-frame entity state machine jump table (lasers, crates, doors, keys, switches, alien guards, exit)"
+evidence = ["exp-0033"]
+
+[[routines]]
+address = "rom:c0bac5"
+name = "check_yellow_key_auto_unlock"
+role = "entity_logic"
+status = "confirmed"
+confidence = 1.00
+summary = "Consumes hero Yellow Key ($97+X) on contact with 0x06 keyhole door"
+evidence = ["exp-0034"]
+
+[[routines]]
+address = "rom:c0bc47"
+name = "hero_use_primary_ability"
+role = "hero_ability"
+status = "confirmed"
+confidence = 1.00
+summary = "Primary ability handler (A/X): Skipp Rocket, Wedge Laser, Apple Cardkey"
+evidence = ["exp-0035"]
+
+[[routines]]
+address = "rom:c0bd13"
+name = "hero_use_secondary_ability"
+role = "hero_ability"
+status = "confirmed"
+confidence = 1.00
+summary = "Secondary ability handler (B/Y): Skipp Explode (infinite on lvl 8), Wedge Barrier (250f), Apple Scream"
+evidence = ["exp-0036"]
+
+[[routines]]
+address = "rom:c0c2b6"
+name = "laser_emitter_beam_rasterizer"
+role = "entity_logic"
+status = "confirmed"
+confidence = 1.00
+summary = "0x04 Laser Emitter timer check ((frame>>3)&p1 == p2) & $7E:3800 beam grid rasterizer blocked by 0x05 crates"
+evidence = ["exp-0037"]
+
+[[routines]]
+address = "rom:c40000"
+name = "modshrine_cracktro_main"
+role = "intro_demo"
+status = "confirmed"
+confidence = 1.00
+summary = "Bank $C4 Modshrine intro demo loop, sine scroller & starfield"
+evidence = ["exp-0038"]
+
+[[routines]]
+address = "rom:c08000"
+name = "reset_boot_entry"
+role = "dma_helper"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware DMA transfer routine ($43x0..$420B)"
+
+[[routines]]
+address = "rom:c0acc9"
+name = "vblank_nmi_handler"
+role = "vector_entry"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware interrupt / reset vector entry point (vblank_nmi_handler)"
+
+[[routines]]
+address = "rom:c08021"
+name = "dma_transfer_helper_8021"
+role = "dma_helper"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware DMA transfer routine ($43x0..$420B)"
+
+[[routines]]
+address = "rom:c08235"
+name = "poll_joypad_8235"
+role = "input_poller"
+status = "hypothesis"
+confidence = 0.90
+summary = "Hardware joypad register ($4016 / $4218) polling subroutine"
+
+[[routines]]
+address = "rom:c0827c"
+name = "apu_spc_upload_827c"
+role = "audio_driver"
+status = "hypothesis"
+confidence = 0.90
+summary = "SPC700 APU port ($2140..$2143) driver / soundbank transfer routine"
+
+[[routines]]
+address = "rom:c082ec"
+name = "apu_spc_upload_82ec"
+role = "audio_driver"
+status = "hypothesis"
+confidence = 0.90
+summary = "SPC700 APU port ($2140..$2143) driver / soundbank transfer routine"
+
+[[routines]]
+address = "rom:c00d5c"
+name = "vram_stream_loader_0d5c"
+role = "decompressor"
+status = "hypothesis"
+confidence = 0.90
+summary = "Direct CPU-to-VRAM ($2118/$2119) stream / decompressor routine"
+
+[[routines]]
+address = "rom:c082ef"
+name = "apu_spc_upload_82ef"
+role = "audio_driver"
+status = "hypothesis"
+confidence = 0.90
+summary = "SPC700 APU port ($2140..$2143) driver / soundbank transfer routine"
+
+[[routines]]
+address = "rom:c0821a"
+name = "cgram_palette_loader_821a"
+role = "palette_loader"
+status = "hypothesis"
+confidence = 0.90
+summary = "Direct CPU-to-CGRAM ($2122) BGR555 palette upload routine"
+
+[[routines]]
+address = "rom:c083da"
+name = "apu_spc_upload_83da"
+role = "audio_driver"
+status = "hypothesis"
+confidence = 0.90
+summary = "SPC700 APU port ($2140..$2143) driver / soundbank transfer routine"
+
+[[routines]]
+address = "rom:c08388"
+name = "apu_spc_upload_8388"
+role = "audio_driver"
+status = "hypothesis"
+confidence = 0.90
+summary = "SPC700 APU port ($2140..$2143) driver / soundbank transfer routine"
+
+[[routines]]
+address = "rom:c084e7"
+name = "apu_spc_upload_84e7"
+role = "audio_driver"
+status = "hypothesis"
+confidence = 0.90
+summary = "SPC700 APU port ($2140..$2143) driver / soundbank transfer routine"
+
+[[routines]]
+address = "rom:c08494"
+name = "apu_spc_upload_8494"
+role = "audio_driver"
+status = "hypothesis"
+confidence = 0.90
+summary = "SPC700 APU port ($2140..$2143) driver / soundbank transfer routine"
+

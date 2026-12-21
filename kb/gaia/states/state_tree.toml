@@ -1,0 +1,974 @@
+# Save State Tree & Metadata
+
+[[states]]
+slot = "01_diary_select"
+parent_slot = ""
+title = "Which Diary? (Diary Select)"
+description = ""
+tags = ""
+summary_stats = "Frame 1658"
+frame = 1658
+
+[[states]]
+slot = "02_arrangement_ok"
+parent_slot = "01_diary_select"
+title = "Arrangement OK? (Before Start Journey)"
+description = ""
+tags = ""
+summary_stats = "Frame 1838"
+frame = 1838
+
+[[states]]
+slot = "01_main_menu"
+parent_slot = ""
+title = "Start Journey Menu"
+description = ""
+tags = ""
+summary_stats = "Frame 1358"
+frame = 1358
+
+[[states]]
+slot = "02_diary_select"
+parent_slot = "01_main_menu"
+title = "Which Diary? Select"
+description = ""
+tags = ""
+summary_stats = "Frame 1420"
+frame = 1420
+
+[[states]]
+slot = "03_arrangement_ok"
+parent_slot = "02_diary_select"
+title = "Arrangement OK?"
+description = ""
+tags = ""
+summary_stats = "Frame 1482"
+frame = 1482
+
+[[states]]
+slot = "04_school_playable"
+parent_slot = "03_arrangement_ok"
+title = "South Cape School (Free Control)"
+description = ""
+tags = ""
+summary_stats = "Frame 3811"
+frame = 3811
+
+[[states]]
+slot = "05_south_cape_town"
+parent_slot = "04_school_playable"
+title = "South Cape Town"
+description = ""
+tags = ""
+summary_stats = "Frame 4201"
+frame = 4201
+
+[[states]]
+slot = "05_south_cape_or_school"
+parent_slot = "04_school_playable"
+title = "South Cape Town / School"
+description = ""
+tags = ""
+summary_stats = "Frame 3999"
+frame = 3999
+
+[[states]]
+slot = "05_school_exit_try1"
+parent_slot = "05_south_cape_or_school"
+title = "School Top-Left Door"
+description = ""
+tags = ""
+summary_stats = "Frame 4137"
+frame = 4137
+
+[[states]]
+slot = "05_south_cape_rooftop"
+parent_slot = "05_school_exit_try1"
+title = "South Cape Rooftop (Dark Space Portal)"
+description = ""
+tags = ""
+summary_stats = "Frame 4197"
+frame = 4197
+
+[[states]]
+slot = "06_dark_space"
+parent_slot = "05_south_cape_rooftop"
+title = "Dark Space (Gaia)"
+description = ""
+tags = ""
+summary_stats = "Frame 4957"
+frame = 4957
+
+[[states]]
+slot = "07_south_cape_town"
+parent_slot = "04_school_playable"
+title = "South Cape Town"
+description = "Will outside South Cape School in South Cape Town (Map 1), fully faded in"
+tags = ""
+summary_stats = "Frame 4191"
+frame = 4191
+
+[[states]]
+slot = "07_south_cape_hallway_or_town"
+parent_slot = "07_south_cape_town"
+title = "South Cape School Hallway / Town"
+description = ""
+tags = ""
+summary_stats = "Frame 4575"
+frame = 4575
+
+[[states]]
+slot = "08_seaside_cave"
+parent_slot = "07_south_cape_town"
+title = "Seaside Cave"
+description = "Will enters Seaside Cave (Map 2) to meet Lance, Seth, and Erik"
+tags = ""
+summary_stats = "Frame 6711"
+frame = 6711
+
+[[states]]
+slot = "09_wills_house"
+parent_slot = "08_seaside_cave"
+title = "Will's House (Evening)"
+description = "Will enters his house (Map 6) at sunset after Seaside Cave"
+tags = ""
+summary_stats = "Frame 23432"
+frame = 23432
+
+[[states]]
+slot = "10_world_map_mode7"
+parent_slot = "09_wills_house"
+title = "Mode 7 World Map (Zoomed Out)"
+description = "Live Mode 7 World Map (Map 0xFE) fully zoomed out at brightness 15, ready to travel to Edward Castle"
+tags = ""
+summary_stats = "Frame 57553"
+frame = 57553
+
+[[states]]
+slot = "10b_mode7_flyover"
+parent_slot = "10_world_map_mode7"
+title = "Mode 7 HDMA Perspective Flyover"
+description = "Live 3D perspective Mode 7 HDMA tilt + COLDATA horizon haze flying into Edward's Castle (Map 0xFE)"
+tags = ""
+summary_stats = "Frame 57996"
+frame = 57996
+
+[[states]]
+slot = "11_edwards_castle"
+parent_slot = "10b_mode7_flyover"
+title = "Edward Castle Courtyard"
+description = "Will arrives at Edward Castle (Map 10, Act 1) after Mode 7 travel"
+tags = ""
+summary_stats = "Frame 58516"
+frame = 58516
+
+[[states]]
+slot = "12_edwards_prison"
+parent_slot = "11_edwards_castle"
+title = "Edward's Prison Cell"
+description = "Will locked inside Edward's Prison (Map 0x0B, Act 1) after confronting King Edward"
+tags = ""
+summary_stats = "Frame 94312"
+frame = 94312
+
+[[states]]
+slot = "13_edwards_dungeon_combat"
+parent_slot = "12_edwards_prison"
+title = "Edward Dungeon (First Live Combat)"
+description = "Will enters Map 0x0C with 3 live enemies ($0AEC=3), DP=5, HP=8/8, STR=1, DEF=0"
+tags = ""
+summary_stats = "Frame 111680"
+frame = 111680
+
+[[states]]
+slot = "lockstep_D001_S02_south_cape_school"
+parent_slot = "04_school_playable"
+title = "D001 OBJECT_MISSING_OR_EXTRA (S02_south_cape_school #3)"
+description = ""
+tags = ""
+summary_stats = "Frame 3819"
+frame = 3819
+
+[[states]]
+slot = "lockstep_D002_S02_south_cape_school"
+parent_slot = "lockstep_D001_S02_south_cape_school"
+title = "D002 OBJECT_MISSING_OR_EXTRA (S02_south_cape_school #3)"
+description = ""
+tags = ""
+summary_stats = "Frame 3819"
+frame = 3819
+
+[[states]]
+slot = "lockstep_D003_S02_south_cape_school"
+parent_slot = "lockstep_D002_S02_south_cape_school"
+title = "D003 LOGIC_MISMATCH (S02_south_cape_school #6)"
+description = ""
+tags = ""
+summary_stats = "Frame 3831"
+frame = 3831
+
+[[states]]
+slot = "lockstep_D004_S03_south_cape_town"
+parent_slot = "07_south_cape_town"
+title = "D004 BACKGROUND_MISMATCH (S03_south_cape_town #23)"
+description = ""
+tags = ""
+summary_stats = "Frame 4279"
+frame = 4279
+
+[[states]]
+slot = "lockstep_D005_S03_south_cape_town"
+parent_slot = "lockstep_D004_S03_south_cape_town"
+title = "D005 LOGIC_MISMATCH (S03_south_cape_town #24)"
+description = ""
+tags = ""
+summary_stats = "Frame 4283"
+frame = 4283
+
+[[states]]
+slot = "lockstep_D006_S04_south_cape_rooftop"
+parent_slot = "05_south_cape_rooftop"
+title = "D006 LOGIC_MISMATCH (S04_south_cape_rooftop #5)"
+description = ""
+tags = ""
+summary_stats = "Frame 4213"
+frame = 4213
+
+[[states]]
+slot = "lockstep_D007_S04_south_cape_rooftop"
+parent_slot = "lockstep_D006_S04_south_cape_rooftop"
+title = "D007 OBJECT_FLIP_OR_OFFSET (S04_south_cape_rooftop #5)"
+description = ""
+tags = ""
+summary_stats = "Frame 4213"
+frame = 4213
+
+[[states]]
+slot = "lockstep_D008_S05_dark_space"
+parent_slot = "06_dark_space"
+title = "D008 OBJECT_FLIP_OR_OFFSET (S05_dark_space #6)"
+description = ""
+tags = ""
+summary_stats = "Frame 4915"
+frame = 4915
+
+[[states]]
+slot = "lockstep_D009_S06_seaside_cave"
+parent_slot = "08_seaside_cave"
+title = "D009 BACKGROUND_MISMATCH (S06_seaside_cave #1)"
+description = ""
+tags = ""
+summary_stats = "Frame 6755"
+frame = 6755
+
+[[states]]
+slot = "lockstep_D010_S06_seaside_cave"
+parent_slot = "lockstep_D009_S06_seaside_cave"
+title = "D010 LOGIC_MISMATCH (S06_seaside_cave #4)"
+description = ""
+tags = ""
+summary_stats = "Frame 6767"
+frame = 6767
+
+[[states]]
+slot = "lockstep_D011_S07_wills_house_evening"
+parent_slot = "09_wills_house"
+title = "D011 BACKGROUND_MISMATCH (S07_wills_house_evening #2)"
+description = ""
+tags = ""
+summary_stats = "Frame 23436"
+frame = 23436
+
+[[states]]
+slot = "lockstep_D012_S07_wills_house_evening"
+parent_slot = "lockstep_D011_S07_wills_house_evening"
+title = "D012 LOGIC_MISMATCH (S07_wills_house_evening #4)"
+description = ""
+tags = ""
+summary_stats = "Frame 23444"
+frame = 23444
+
+[[states]]
+slot = "lockstep_D013_S09_edwards_castle"
+parent_slot = "11_edwards_castle"
+title = "D013 OBJECT_FLIP_OR_OFFSET (S09_edwards_castle #5)"
+description = ""
+tags = ""
+summary_stats = "Frame 58532"
+frame = 58532
+
+[[states]]
+slot = "lockstep_D014_S10_edwards_prison"
+parent_slot = "12_edwards_prison"
+title = "D014 BACKGROUND_MISMATCH (S10_edwards_prison #3)"
+description = ""
+tags = ""
+summary_stats = "Frame 94320"
+frame = 94320
+
+[[states]]
+slot = "lockstep_D015_S10_edwards_prison"
+parent_slot = "lockstep_D014_S10_edwards_prison"
+title = "D015 LOGIC_MISMATCH (S10_edwards_prison #14)"
+description = ""
+tags = ""
+summary_stats = "Frame 94364"
+frame = 94364
+
+[[states]]
+slot = "lockstep_D016_S11_dungeon_combat_radar_tablet"
+parent_slot = "13_edwards_dungeon_combat"
+title = "D016 OBJECT_FLIP_OR_OFFSET (S11_dungeon_combat_radar_tablet #2)"
+description = ""
+tags = ""
+summary_stats = "Frame 111684"
+frame = 111684
+
+[[states]]
+slot = "lockstep_D017_S11_dungeon_combat_radar_tablet"
+parent_slot = "lockstep_D016_S11_dungeon_combat_radar_tablet"
+title = "D017 OBJECT_MISSING_OR_EXTRA (S11_dungeon_combat_radar_tablet #13)"
+description = ""
+tags = ""
+summary_stats = "Frame 111728"
+frame = 111728
+
+[[states]]
+slot = "lockstep_D018_S11_dungeon_combat_radar_tablet"
+parent_slot = "lockstep_D017_S11_dungeon_combat_radar_tablet"
+title = "D018 UI_WINDOW_MISMATCH (S11_dungeon_combat_radar_tablet #14)"
+description = ""
+tags = ""
+summary_stats = "Frame 111730"
+frame = 111730
+
+[[states]]
+slot = "lockstep_D002_S03_south_cape_town"
+parent_slot = "07_south_cape_town"
+title = "D002 OBJECT_FLIP_OR_OFFSET (S03_south_cape_town #3)"
+description = ""
+tags = ""
+summary_stats = "Frame 4199"
+frame = 4199
+
+[[states]]
+slot = "lockstep_D003_S05_dark_space"
+parent_slot = "06_dark_space"
+title = "D003 OBJECT_FLIP_OR_OFFSET (S05_dark_space #6)"
+description = ""
+tags = ""
+summary_stats = "Frame 4915"
+frame = 4915
+
+[[states]]
+slot = "lockstep_D004_S07_wills_house_evening"
+parent_slot = "09_wills_house"
+title = "D004 OBJECT_FLIP_OR_OFFSET (S07_wills_house_evening #1)"
+description = ""
+tags = ""
+summary_stats = "Frame 23432"
+frame = 23432
+
+[[states]]
+slot = "lockstep_D005_S07_wills_house_evening"
+parent_slot = "lockstep_D004_S07_wills_house_evening"
+title = "D005 OBJECT_FLIP_OR_OFFSET (S07_wills_house_evening #1)"
+description = ""
+tags = ""
+summary_stats = "Frame 23432"
+frame = 23432
+
+[[states]]
+slot = "lockstep_D006_S09_edwards_castle"
+parent_slot = "11_edwards_castle"
+title = "D006 OBJECT_FLIP_OR_OFFSET (S09_edwards_castle #5)"
+description = ""
+tags = ""
+summary_stats = "Frame 58532"
+frame = 58532
+
+[[states]]
+slot = "lockstep_D007_S10_edwards_prison"
+parent_slot = "12_edwards_prison"
+title = "D007 OBJECT_FLIP_OR_OFFSET (S10_edwards_prison #5)"
+description = ""
+tags = ""
+summary_stats = "Frame 94328"
+frame = 94328
+
+[[states]]
+slot = "lockstep_D008_S11_dungeon_combat_radar_tablet"
+parent_slot = "13_edwards_dungeon_combat"
+title = "D008 OBJECT_FLIP_OR_OFFSET (S11_dungeon_combat_radar_tablet #1)"
+description = ""
+tags = ""
+summary_stats = "Frame 111680"
+frame = 111680
+
+[[states]]
+slot = "lockstep_D009_S11_dungeon_combat_radar_tablet"
+parent_slot = "lockstep_D008_S11_dungeon_combat_radar_tablet"
+title = "D009 OBJECT_FLIP_OR_OFFSET (S11_dungeon_combat_radar_tablet #1)"
+description = ""
+tags = ""
+summary_stats = "Frame 111680"
+frame = 111680
+
+[[states]]
+slot = "lockstep_D003_S03_south_cape_town"
+parent_slot = "lockstep_D002_S03_south_cape_town"
+title = "D003 OBJECT_MISSING_OR_EXTRA (S03_south_cape_town #4)"
+description = ""
+tags = ""
+summary_stats = "Frame 4203"
+frame = 4203
+
+[[states]]
+slot = "lockstep_D007_S05_dark_space"
+parent_slot = "06_dark_space"
+title = "D007 OBJECT_FLIP_OR_OFFSET (S05_dark_space #6)"
+description = ""
+tags = ""
+summary_stats = "Frame 4915"
+frame = 4915
+
+[[states]]
+slot = "lockstep_D008_S07_wills_house_evening"
+parent_slot = "09_wills_house"
+title = "D008 OBJECT_FLIP_OR_OFFSET (S07_wills_house_evening #1)"
+description = ""
+tags = ""
+summary_stats = "Frame 23432"
+frame = 23432
+
+[[states]]
+slot = "lockstep_D009_S07_wills_house_evening"
+parent_slot = "lockstep_D008_S07_wills_house_evening"
+title = "D009 OBJECT_MISSING_OR_EXTRA (S07_wills_house_evening #9)"
+description = ""
+tags = ""
+summary_stats = "Frame 23464"
+frame = 23464
+
+[[states]]
+slot = "lockstep_D010_S09_edwards_castle"
+parent_slot = "11_edwards_castle"
+title = "D010 OBJECT_FLIP_OR_OFFSET (S09_edwards_castle #5)"
+description = ""
+tags = ""
+summary_stats = "Frame 58532"
+frame = 58532
+
+[[states]]
+slot = "lockstep_D011_S10_edwards_prison"
+parent_slot = "12_edwards_prison"
+title = "D011 OBJECT_FLIP_OR_OFFSET (S10_edwards_prison #5)"
+description = ""
+tags = ""
+summary_stats = "Frame 94328"
+frame = 94328
+
+[[states]]
+slot = "lockstep_D012_S11_dungeon_combat_radar_tablet"
+parent_slot = "13_edwards_dungeon_combat"
+title = "D012 OBJECT_FLIP_OR_OFFSET (S11_dungeon_combat_radar_tablet #1)"
+description = ""
+tags = ""
+summary_stats = "Frame 111680"
+frame = 111680
+
+[[states]]
+slot = "lockstep_D013_S11_dungeon_combat_radar_tablet"
+parent_slot = "lockstep_D012_S11_dungeon_combat_radar_tablet"
+title = "D013 OBJECT_SPRITE_MISMATCH (S11_dungeon_combat_radar_tablet #8)"
+description = ""
+tags = ""
+summary_stats = "Frame 111708"
+frame = 111708
+
+[[states]]
+slot = "lockstep_D004_S04_south_cape_rooftop"
+parent_slot = "05_south_cape_rooftop"
+title = "D004 OBJECT_FLIP_OR_OFFSET (S04_south_cape_rooftop #6)"
+description = ""
+tags = ""
+summary_stats = "Frame 4217"
+frame = 4217
+
+[[states]]
+slot = "lockstep_D005_S05_dark_space"
+parent_slot = "06_dark_space"
+title = "D005 OBJECT_FLIP_OR_OFFSET (S05_dark_space #6)"
+description = ""
+tags = ""
+summary_stats = "Frame 4915"
+frame = 4915
+
+[[states]]
+slot = "lockstep_D006_S07_wills_house_evening"
+parent_slot = "09_wills_house"
+title = "D006 OBJECT_MISSING_OR_EXTRA (S07_wills_house_evening #9)"
+description = ""
+tags = ""
+summary_stats = "Frame 23464"
+frame = 23464
+
+[[states]]
+slot = "lockstep_D007_S07_wills_house_evening"
+parent_slot = "lockstep_D006_S07_wills_house_evening"
+title = "D007 OBJECT_MISSING_OR_EXTRA (S07_wills_house_evening #9)"
+description = ""
+tags = ""
+summary_stats = "Frame 23464"
+frame = 23464
+
+[[states]]
+slot = "lockstep_D008_S09_edwards_castle"
+parent_slot = "11_edwards_castle"
+title = "D008 OBJECT_FLIP_OR_OFFSET (S09_edwards_castle #5)"
+description = ""
+tags = ""
+summary_stats = "Frame 58532"
+frame = 58532
+
+[[states]]
+slot = "lockstep_D009_S10_edwards_prison"
+parent_slot = "12_edwards_prison"
+title = "D009 OBJECT_FLIP_OR_OFFSET (S10_edwards_prison #5)"
+description = ""
+tags = ""
+summary_stats = "Frame 94328"
+frame = 94328
+
+[[states]]
+slot = "lockstep_D010_S11_dungeon_combat_radar_tablet"
+parent_slot = "13_edwards_dungeon_combat"
+title = "D010 OBJECT_MISSING_OR_EXTRA (S11_dungeon_combat_radar_tablet #15)"
+description = ""
+tags = ""
+summary_stats = "Frame 111768"
+frame = 111768
+
+[[states]]
+slot = "lockstep_D011_S11_dungeon_combat_radar_tablet"
+parent_slot = "lockstep_D010_S11_dungeon_combat_radar_tablet"
+title = "D011 OBJECT_SPRITE_MISMATCH (S11_dungeon_combat_radar_tablet #8)"
+description = ""
+tags = ""
+summary_stats = "Frame 111708"
+frame = 111708
+
+[[states]]
+slot = "lockstep_D007_S09_edwards_castle"
+parent_slot = "11_edwards_castle"
+title = "D007 OBJECT_FLIP_OR_OFFSET (S09_edwards_castle #5)"
+description = ""
+tags = ""
+summary_stats = "Frame 58532"
+frame = 58532
+
+[[states]]
+slot = "lockstep_D008_S10_edwards_prison"
+parent_slot = "12_edwards_prison"
+title = "D008 OBJECT_FLIP_OR_OFFSET (S10_edwards_prison #8)"
+description = ""
+tags = ""
+summary_stats = "Frame 94340"
+frame = 94340
+
+[[states]]
+slot = "default"
+parent_slot = "tmp:gaia_jaal_lockstep_restore"
+title = "default"
+description = ""
+tags = ""
+summary_stats = "Frame 0"
+frame = 2624818
+
+[[states]]
+slot = "14_edwards_dungeon_0d"
+parent_slot = "13_edwards_dungeon_combat"
+title = "14_edwards_dungeon_0d"
+description = ""
+tags = ""
+summary_stats = "Frame 112126"
+frame = 112126
+
+[[states]]
+slot = "15_edwards_dungeon_0d_worm"
+parent_slot = "14_edwards_dungeon_0d"
+title = "15_edwards_dungeon_0d_worm"
+description = ""
+tags = ""
+summary_stats = "Frame 112887"
+frame = 112887
+
+[[states]]
+slot = "16_edwards_dungeon_0e"
+parent_slot = "15_edwards_dungeon_0d_worm"
+title = "Edward's Dungeon Room 3 (Map 0x0E, Untainted)"
+description = ""
+tags = ""
+summary_stats = "Frame 113235"
+frame = 113235
+
+[[states]]
+slot = "16_freedan_dark_space"
+parent_slot = "tmp:ds_freedan_yesno"
+title = "Act 1: Freedan in Dark Space (0xE6, 8/8 HP)"
+description = ""
+tags = ""
+summary_stats = "Frame 140956"
+frame = 140956
+
+[[states]]
+slot = "17_edwards_dungeon_freedan"
+parent_slot = "16_freedan_dark_space"
+title = "Act 1: Edward's Dungeon (0x12) as Freedan (8/8 HP)"
+description = ""
+tags = ""
+summary_stats = "Frame 140153"
+frame = 140153
+
+[[states]]
+slot = "18_itory_village"
+parent_slot = "tmp:south_cape_post_castle"
+title = "Act 1: Itory Village (free control)"
+description = ""
+tags = ""
+summary_stats = "Frame 294810"
+frame = 294810
+
+[[states]]
+slot = "19_incan_ruins"
+parent_slot = "tmp:moon_best"
+title = "Incan Ruins - Larai Cliff (Act 1)"
+description = ""
+tags = ""
+summary_stats = "Frame 350611"
+frame = 350611
+
+[[states]]
+slot = "20_boss_castoth"
+parent_slot = "tmp:22_east_top"
+title = "Boss #1 Castoth (0x29) emerged, Freedan 8/8 HP untainted"
+description = ""
+tags = ""
+summary_stats = "Frame 416983"
+frame = 416983
+
+[[states]]
+slot = "21_gold_ship"
+parent_slot = "tmp:c_try"
+title = "Act 2 Gold Ship (0x2C) untainted"
+description = ""
+tags = ""
+summary_stats = "Frame 426447"
+frame = 426447
+
+[[states]]
+slot = "18b_mode7_world_map"
+parent_slot = "tmp:world_map_to_inca"
+title = "Mode 7 World Map Flyover Itory to Incan Ruins untainted"
+description = ""
+tags = ""
+summary_stats = "Frame 348178"
+frame = 348178
+
+[[states]]
+slot = "22_raft_adrift"
+parent_slot = "21_gold_ship"
+title = "Act 2 Raft Adrift with Kara (0x2F)"
+description = ""
+tags = ""
+summary_stats = "Frame 523184"
+frame = 523184
+
+[[states]]
+slot = "23_freejia"
+parent_slot = "22_raft_adrift"
+title = "Act 2 City of Freejia (0x32)"
+description = ""
+tags = ""
+summary_stats = "Frame 620545"
+frame = 620545
+
+[[states]]
+slot = "24_diamond_mine"
+parent_slot = "tmp:dm_46_at_lab"
+title = "Act 2: Diamond Mine Cable Car 0x43"
+description = ""
+tags = ""
+summary_stats = "Frame 843434"
+frame = 843434
+
+[[states]]
+slot = "25_sky_garden"
+parent_slot = "tmp:post_lance_cured"
+title = "Sky Garden Hub (0x4C, idle settled, untainted)"
+description = ""
+tags = ""
+summary_stats = "Frame 918974"
+frame = 918974
+
+[[states]]
+slot = "26_boss_viper"
+parent_slot = "25_sky_garden"
+title = "Act 2 Boss #2: Viper (Map 0x55), playable arena, untainted"
+description = ""
+tags = ""
+summary_stats = "Frame 1057283"
+frame = 1057283
+
+[[states]]
+slot = "27_seaside_palace"
+parent_slot = "tmp:viper_p3"
+title = "Act 3 arrival: Seaside Palace (Map 0x5A), HP=20/20, untainted"
+description = ""
+tags = ""
+summary_stats = "Frame 1069955"
+frame = 1069955
+
+[[states]]
+slot = "26b_mode7_biplane_sea"
+parent_slot = "tmp:post_viper_0x59"
+title = "Act 2->3 Mode 7 Biplane / Ocean Flyover (Map 0x59), untainted"
+description = ""
+tags = ""
+summary_stats = "Frame 1068701"
+frame = 1068701
+
+[[states]]
+slot = "27b_mu_undersea"
+parent_slot = "tmp:sp_purified"
+title = "Act 3 Mu Undersea Ruins (Map 0x5F)"
+description = ""
+tags = ""
+summary_stats = "Frame 1114719"
+frame = 1114719
+
+[[states]]
+slot = "28_boss_vampires"
+parent_slot = "tmp:mu_62_both_ramas"
+title = "Act 3 Boss #3 Vampires (Jack & Silvana, Live Battle + Spotlight Cave 0x67)"
+description = ""
+tags = ""
+summary_stats = "Frame 1211348"
+frame = 1211348
+
+[[states]]
+slot = "29_angel_village_watermia"
+parent_slot = "tmp:vamp_defeated"
+title = "Act 3 Angel Village Plaza (Map 0x6B, HDMA + NPCs, untainted)"
+description = ""
+tags = ""
+summary_stats = "Frame 1249774"
+frame = 1249774
+
+[[states]]
+slot = "29b_watermia"
+parent_slot = "tmp:watermia_post_intro"
+title = "Act 3 Watermia (0x78) full HP overworld"
+description = ""
+tags = ""
+summary_stats = "Frame 2090827"
+frame = 2090827
+
+[[states]]
+slot = "30_great_wall"
+parent_slot = "tmp:wmap_gw_ready"
+title = "Act 3 Great Wall (0x82) arrival"
+description = ""
+tags = ""
+summary_stats = "Frame 2088588"
+frame = 2088588
+
+[[states]]
+slot = "31_boss_sand_fanger"
+parent_slot = "tmp:gw_8a_entry"
+title = "Act 3 Boss #4: Sand Fanger live battle (0x8A, untainted)"
+description = ""
+tags = ""
+summary_stats = "Frame 2147438"
+frame = 2147438
+
+[[states]]
+slot = "32_city_of_euro"
+parent_slot = "tmp:watermia_7d_after_rg"
+title = "Act 4 City of Euro (Will Playable)"
+description = ""
+tags = ""
+summary_stats = "Frame 2223551"
+frame = 2223551
+
+[[states]]
+slot = "33_mountain_temple"
+parent_slot = "tmp:euro_world_map_menu"
+title = "Act 4 Mountain Temple playable (0xA0)"
+description = ""
+tags = ""
+summary_stats = "Frame 2227969"
+frame = 2227969
+
+[[states]]
+slot = "34_angkor_wat"
+parent_slot = "tmp:wm_nv_ready"
+title = "Act 4: Angkor Wat 0xB0 entry (untainted)"
+description = ""
+tags = ""
+summary_stats = "Frame 2291837"
+frame = 2291837
+
+[[states]]
+slot = "34b_dao"
+parent_slot = "tmp:nae_at_1120"
+title = "Act 5: Village of Dao exterior (Map 0xC3, untainted, $80:B7BE/$80:BEB1 aux)"
+description = ""
+tags = ""
+summary_stats = "Frame 2355290"
+frame = 2355290
+
+[[states]]
+slot = "35_pyramid_hieroglyphs"
+parent_slot = "tmp:cd_pre_item"
+title = "Act 5: Great Pyramid Hieroglyph Chamber solved (Map 0xCD, all 6 Hieroglyphs placed, untainted)"
+description = ""
+tags = ""
+summary_stats = "Frame 2452417"
+frame = 2452417
+
+[[states]]
+slot = "36_boss_mummy_queen"
+parent_slot = "tmp:pyr_mq_ds_w4"
+title = "Act 5 Boss #5: Mummy Queen arena (Map 0xDD, Shadow 27/27 HP, untainted)"
+description = ""
+tags = ""
+summary_stats = "Frame 2455645"
+frame = 2455645
+
+[[states]]
+slot = "38_babel_boss_rush"
+parent_slot = "tmp:a6_e2_entry"
+title = "Act 6 Boss Rush 0xF6 Dark Mummy Queen live battle (Shadow form=2, untainted)"
+description = ""
+tags = ""
+summary_stats = "Frame 2505334"
+frame = 2505334
+
+[[states]]
+slot = "37_babel_shadow_form"
+parent_slot = "tmp:a6_e1_right"
+title = "Act 6 Tower of Babel upper interior (Map 0xE3, 38/38 HP, untainted)"
+description = ""
+tags = ""
+summary_stats = "Frame 2523649"
+frame = 2523649
+
+[[states]]
+slot = "39_boss_dark_gaia"
+parent_slot = "tmp:a6_e4_t_w2"
+title = "Act 6 Boss #6 Dark Gaia live battle (Map 0xE8, Shadow 38/38 HP, Firebird, untainted)"
+description = ""
+tags = ""
+summary_stats = "Frame 2567730"
+frame = 2567730
+
+[[states]]
+slot = "40_ending_credits"
+parent_slot = "tmp:dg_p2_beam3"
+title = "Act 6 Ending & Credits (Map 0xE5, Will & Kara on Comet gazing at Earth, untainted)"
+description = ""
+tags = ""
+summary_stats = "Frame 2582598"
+frame = 2582598
+
+[[states]]
+slot = "40b_credits_staff"
+parent_slot = "40_ending_credits"
+title = "Act 6 Credits Staff Roll (Map 0xF7, The Illusion of GAIA STAFF, untainted)"
+description = ""
+tags = ""
+summary_stats = "Frame 2624818"
+frame = 2624818
+
+[[states]]
+slot = "17_freedan_dungeon"
+parent_slot = "default"
+title = "17_freedan_dungeon"
+description = ""
+tags = ""
+summary_stats = "Frame 16384"
+frame = 16384
+
+[[states]]
+slot = "gem_50_dao_ready"
+parent_slot = ""
+title = "Gem 50 Dao Ready"
+description = ""
+tags = ""
+summary_stats = "Frame 2355294"
+frame = 2355294
+
+[[states]]
+slot = "gem_mansion_entry"
+parent_slot = "gem_50_dao_ready"
+title = "Gem Mansion 0xE9 Entry"
+description = ""
+tags = ""
+summary_stats = "Frame 2356822"
+frame = 2356822
+
+[[states]]
+slot = "gem_mansion_r4"
+parent_slot = "gem_mansion_entry"
+title = "Gem Mansion R4"
+description = ""
+tags = ""
+summary_stats = "Frame 2358738"
+frame = 2358738
+
+[[states]]
+slot = "gem_mansion_r4_healed"
+parent_slot = "gem_mansion_r4"
+title = "Gem Mansion R4 Healed"
+description = ""
+tags = ""
+summary_stats = "Frame 2358856"
+frame = 2358856
+
+[[states]]
+slot = "gem_mansion_pad"
+parent_slot = "gem_mansion_r4"
+title = "Gem Mansion At Pad"
+description = ""
+tags = ""
+summary_stats = "Frame 2363367"
+frame = 2363367
+
+[[states]]
+slot = "gem_mansion_mid2"
+parent_slot = "gem_mansion_r4"
+title = "Gem Mansion Mid2"
+description = ""
+tags = ""
+summary_stats = "Frame 2361073"
+frame = 2361073
+
+[[states]]
+slot = "gem_mansion_comp1"
+parent_slot = "gem_mansion_pad"
+title = "Gem Mansion Comp1"
+description = ""
+tags = ""
+summary_stats = "Frame 2363454"
+frame = 2363454
+
+[[states]]
+slot = "tmp_npc_probe_9981"
+parent_slot = "07_south_cape_town"
+title = "tmp"
+description = ""
+tags = ""
+summary_stats = "Frame 4191"
+frame = 4191
+

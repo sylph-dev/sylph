@@ -1,0 +1,1922 @@
+{
+  "cop_dispatcher": {
+    "dispatcher_snes": "$80:846D",
+    "dispatcher_pc": "0x00846D",
+    "jump_table_part1": {
+      "opcodes": "$00..$6D",
+      "count": 110,
+      "pc_range": [
+        "0x008485",
+        "0x008560"
+      ]
+    },
+    "unused_gap": {
+      "opcodes": "$6E..$7F",
+      "count": 18,
+      "pc_range": [
+        "0x008561",
+        "0x008584"
+      ],
+      "note": "36-byte unused assembler gap containing leftover fragment bytes (references DP $2A instead of $0A)."
+    },
+    "jump_table_part2": {
+      "opcodes": "$80..$E2",
+      "count": 99,
+      "pc_range": [
+        "0x008585",
+        "0x00864A"
+      ]
+    },
+    "guard_trap": {
+      "pc_range": [
+        "0x00864B",
+        "0x00864D"
+      ],
+      "bytes": "EA 80 FD (NOP; BRA $864B)"
+    },
+    "total_valid_opcodes": 209
+  },
+  "cop_opcodes": [
+    {
+      "opcode": "$00",
+      "opcode_int": 0,
+      "handler_snes": "$80:864E",
+      "handler_rom": "rom:C0864E",
+      "arg_bytes": 0,
+      "name": "cop_hdma_wave_step",
+      "summary": "Step double-buffered HDMA sine-wave scroll table ($7E:8900/$7E:8800) using $06C6/$06D4."
+    },
+    {
+      "opcode": "$01",
+      "opcode_int": 1,
+      "handler_snes": "$80:8689",
+      "handler_rom": "rom:C08689",
+      "arg_bytes": 4,
+      "name": "cop_hdma_alloc_indirect",
+      "summary": "Allocate indirect HDMA channel via $83:E157 (args: tbl_addr16, reg_cfg16)."
+    },
+    {
+      "opcode": "$02",
+      "opcode_int": 2,
+      "handler_snes": "$80:86A0",
+      "handler_rom": "rom:C086A0",
+      "arg_bytes": 4,
+      "name": "cop_hdma_alloc_direct",
+      "summary": "Allocate direct HDMA channel via $83:E173 (args: tbl_addr16, reg_cfg16)."
+    },
+    {
+      "opcode": "$03",
+      "opcode_int": 3,
+      "handler_snes": "$80:86B7",
+      "handler_rom": "rom:C086B7",
+      "arg_bytes": 5,
+      "name": "cop_hdma_set_channel",
+      "summary": "Configure specific HDMA channel from $81:D8BE mode table (args: ch_idx8, src_ptr24, ppu_reg8)."
+    },
+    {
+      "opcode": "$04",
+      "opcode_int": 4,
+      "handler_snes": "$80:8714",
+      "handler_rom": "rom:C08714",
+      "arg_bytes": 1,
+      "name": "cop_spawn_hdma_fx_a",
+      "summary": "Spawn HDMA/screen-effect auxiliary task $83:E1D6 (args: param8)."
+    },
+    {
+      "opcode": "$05",
+      "opcode_int": 5,
+      "handler_snes": "$80:8749",
+      "handler_rom": "rom:C08749",
+      "arg_bytes": 1,
+      "name": "cop_spawn_hdma_fx_b",
+      "summary": "Spawn HDMA/screen-effect auxiliary task $83:E1AA (args: param8)."
+    },
+    {
+      "opcode": "$06",
+      "opcode_int": 6,
+      "handler_snes": "$80:877E",
+      "handler_rom": "rom:C0877E",
+      "arg_bytes": 1,
+      "name": "cop_play_sfx",
+      "summary": "Queue sound effect ID into $06F9 (args: sfx_id8)."
+    },
+    {
+      "opcode": "$07",
+      "opcode_int": 7,
+      "handler_snes": "$80:8792",
+      "handler_rom": "rom:C08792",
+      "arg_bytes": 1,
+      "name": "cop_audio_cmd8",
+      "summary": "Queue 8-bit sound command into $06F8 (args: cmd8)."
+    },
+    {
+      "opcode": "$08",
+      "opcode_int": 8,
+      "handler_snes": "$80:87A6",
+      "handler_rom": "rom:C087A6",
+      "arg_bytes": 2,
+      "name": "cop_audio_cmd16",
+      "summary": "Queue 16-bit sound command word into $06F8 (args: cmd16)."
+    },
+    {
+      "opcode": "$09",
+      "opcode_int": 9,
+      "handler_snes": "$80:87B5",
+      "handler_rom": "rom:C087B5",
+      "arg_bytes": 1,
+      "name": "cop_apuio1_write",
+      "summary": "Write immediate byte directly to SPC700 port $2141 APUIO1 (args: val8)."
+    },
+    {
+      "opcode": "$0A",
+      "opcode_int": 10,
+      "handler_snes": "$80:87C9",
+      "handler_rom": "rom:C087C9",
+      "arg_bytes": 1,
+      "name": "cop_apuio0_write",
+      "summary": "Write immediate byte directly to SPC700 port $2140 APUIO0 (args: val8)."
+    },
+    {
+      "opcode": "$0B",
+      "opcode_int": 11,
+      "handler_snes": "$80:8876",
+      "handler_rom": "rom:C08876",
+      "arg_bytes": 0,
+      "name": "cop_coll_mark_footprint",
+      "summary": "Mark entity footprint collision bits in $7F:C000 via $80:B29F."
+    },
+    {
+      "opcode": "$0C",
+      "opcode_int": 12,
+      "handler_snes": "$80:888C",
+      "handler_rom": "rom:C0888C",
+      "arg_bytes": 0,
+      "name": "cop_coll_clear_footprint",
+      "summary": "Clear entity footprint collision bits in $7F:C000 via $80:B345."
+    },
+    {
+      "opcode": "$0D",
+      "opcode_int": 13,
+      "handler_snes": "$80:88A2",
+      "handler_rom": "rom:C088A2",
+      "arg_bytes": 2,
+      "name": "cop_coll_mark_rel_tile",
+      "summary": "Set high-nibble collision ($F0) at tile relative to entity via $80:AF8F (args: dx_s8, dy_s8)."
+    },
+    {
+      "opcode": "$0E",
+      "opcode_int": 14,
+      "handler_snes": "$80:88C8",
+      "handler_rom": "rom:C088C8",
+      "arg_bytes": 2,
+      "name": "cop_coll_clear_rel_tile",
+      "summary": "Clear high-nibble collision ($0F mask) at tile relative to entity via $80:AF8F (args: dx_s8, dy_s8)."
+    },
+    {
+      "opcode": "$0F",
+      "opcode_int": 15,
+      "handler_snes": "$80:88EE",
+      "handler_rom": "rom:C088EE",
+      "arg_bytes": 2,
+      "name": "cop_coll_mark_abs_tile",
+      "summary": "Set high-nibble collision ($F0) at absolute tile (x,y) in $7F:C000 (args: tx8, ty8)."
+    },
+    {
+      "opcode": "$10",
+      "opcode_int": 16,
+      "handler_snes": "$80:8925",
+      "handler_rom": "rom:C08925",
+      "arg_bytes": 2,
+      "name": "cop_coll_clear_abs_tile_hi",
+      "summary": "Clear high-nibble collision at absolute tile (x,y) in $7F:C000 (args: tx8, ty8)."
+    },
+    {
+      "opcode": "$11",
+      "opcode_int": 17,
+      "handler_snes": "$80:895C",
+      "handler_rom": "rom:C0895C",
+      "arg_bytes": 0,
+      "name": "cop_coll_zero_footprint",
+      "summary": "Zero full collision byte under entity footprint in $7F:C000."
+    },
+    {
+      "opcode": "$12",
+      "opcode_int": 18,
+      "handler_snes": "$80:8975",
+      "handler_rom": "rom:C08975",
+      "arg_bytes": 2,
+      "name": "cop_coll_clear_abs_tile_lo",
+      "summary": "Clear low-nibble collision ($F0 mask) at absolute tile (x,y) in $7F:C000 (args: tx8, ty8)."
+    },
+    {
+      "opcode": "$13",
+      "opcode_int": 19,
+      "handler_snes": "$80:89AC",
+      "handler_rom": "rom:C089AC",
+      "arg_bytes": 2,
+      "name": "cop_beq_coll_here",
+      "summary": "Branch to addr16 if tile collision low nibble at entity pos != 0 (args: addr16)."
+    },
+    {
+      "opcode": "$14",
+      "opcode_int": 20,
+      "handler_snes": "$80:89D3",
+      "handler_rom": "rom:C089D3",
+      "arg_bytes": 4,
+      "name": "cop_beq_coll_rel",
+      "summary": "Branch to addr16 if tile collision low nibble at relative (dx,dy) != 0 (args: dx_s8, dy_s8, addr16)."
+    },
+    {
+      "opcode": "$15",
+      "opcode_int": 21,
+      "handler_snes": "$80:8A22",
+      "handler_rom": "rom:C08A22",
+      "arg_bytes": 2,
+      "name": "cop_beq_coll_up",
+      "summary": "Branch to addr16 if tile collision 1 tile up has low nibble != 0 (args: addr16)."
+    },
+    {
+      "opcode": "$16",
+      "opcode_int": 22,
+      "handler_snes": "$80:8A4D",
+      "handler_rom": "rom:C08A4D",
+      "arg_bytes": 2,
+      "name": "cop_beq_coll_down",
+      "summary": "Branch to addr16 if tile collision 1 tile down has low nibble != 0 (args: addr16)."
+    },
+    {
+      "opcode": "$17",
+      "opcode_int": 23,
+      "handler_snes": "$80:8A78",
+      "handler_rom": "rom:C08A78",
+      "arg_bytes": 2,
+      "name": "cop_beq_coll_left",
+      "summary": "Branch to addr16 if tile collision 1 tile left has low nibble != 0 (args: addr16)."
+    },
+    {
+      "opcode": "$18",
+      "opcode_int": 24,
+      "handler_snes": "$80:8AA3",
+      "handler_rom": "rom:C08AA3",
+      "arg_bytes": 2,
+      "name": "cop_beq_coll_right",
+      "summary": "Branch to addr16 if tile collision 1 tile right has low nibble != 0 (args: addr16)."
+    },
+    {
+      "opcode": "$19",
+      "opcode_int": 25,
+      "handler_snes": "$80:87DD",
+      "handler_rom": "rom:C087DD",
+      "arg_bytes": 4,
+      "name": "cop_spawn_dialogue_task",
+      "summary": "Spawn $82:A040 dialogue/cutscene helper entity (or run $83:E255 inline if pool full) (args: mode8, ptr24)."
+    },
+    {
+      "opcode": "$1A",
+      "opcode_int": 26,
+      "handler_snes": "$80:8ACE",
+      "handler_rom": "rom:C08ACE",
+      "arg_bytes": 3,
+      "name": "cop_beq_tile_attr_here",
+      "summary": "Branch to addr16 if tile collision byte at entity pos == val8 (args: val8, addr16)."
+    },
+    {
+      "opcode": "$1B",
+      "opcode_int": 27,
+      "handler_snes": "$80:8B01",
+      "handler_rom": "rom:C08B01",
+      "arg_bytes": 3,
+      "name": "cop_beq_tile_attr_up",
+      "summary": "Branch to addr16 if tile collision byte 1 tile up == val8 (args: val8, addr16)."
+    },
+    {
+      "opcode": "$1C",
+      "opcode_int": 28,
+      "handler_snes": "$80:8B38",
+      "handler_rom": "rom:C08B38",
+      "arg_bytes": 3,
+      "name": "cop_beq_tile_attr_down",
+      "summary": "Branch to addr16 if tile collision byte 1 tile down == val8 (args: val8, addr16)."
+    },
+    {
+      "opcode": "$1D",
+      "opcode_int": 29,
+      "handler_snes": "$80:8B6F",
+      "handler_rom": "rom:C08B6F",
+      "arg_bytes": 3,
+      "name": "cop_beq_tile_attr_left",
+      "summary": "Branch to addr16 if tile collision byte 1 tile left == val8 (args: val8, addr16)."
+    },
+    {
+      "opcode": "$1E",
+      "opcode_int": 30,
+      "handler_snes": "$80:8BA6",
+      "handler_rom": "rom:C08BA6",
+      "arg_bytes": 3,
+      "name": "cop_beq_tile_attr_right",
+      "summary": "Branch to addr16 if tile collision byte 1 tile right == val8 (args: val8, addr16)."
+    },
+    {
+      "opcode": "$1F",
+      "opcode_int": 31,
+      "handler_snes": "$80:8BDD",
+      "handler_rom": "rom:C08BDD",
+      "arg_bytes": 2,
+      "name": "cop_bne_grid_aligned",
+      "summary": "Branch to addr16 if entity ($14-8, $16) is not aligned to 16px tile grid (args: addr16)."
+    },
+    {
+      "opcode": "$20",
+      "opcode_int": 32,
+      "handler_snes": "$80:8C19",
+      "handler_rom": "rom:C08C19",
+      "arg_bytes": 4,
+      "name": "cop_beq_near_entity",
+      "summary": "Branch to addr16 if within Manhattan tile distance of entity_idx (args: ent_idx8, dist_tiles8, addr16)."
+    },
+    {
+      "opcode": "$21",
+      "opcode_int": 33,
+      "handler_snes": "$80:8C26",
+      "handler_rom": "rom:C08C26",
+      "arg_bytes": 3,
+      "name": "cop_beq_near_player",
+      "summary": "Branch to addr16 if within Manhattan tile distance of player $09AA (args: dist_tiles8, addr16)."
+    },
+    {
+      "opcode": "$22",
+      "opcode_int": 34,
+      "handler_snes": "$80:8C6F",
+      "handler_rom": "rom:C08C6F",
+      "arg_bytes": 2,
+      "name": "cop_move_linear_to_target",
+      "summary": "Multi-frame hardware-mul/div linear interpolation toward ($7F:0018,$7F:001A) (args: anim_id8_or_FF, speed8)."
+    },
+    {
+      "opcode": "$23",
+      "opcode_int": 35,
+      "handler_snes": "$80:8FFC",
+      "handler_rom": "rom:C08FFC",
+      "arg_bytes": 0,
+      "name": "cop_prng_next",
+      "summary": "Advance 16-byte additive PRNG state ($0410..$041F) and return random byte in A."
+    },
+    {
+      "opcode": "$24",
+      "opcode_int": 36,
+      "handler_snes": "$80:902B",
+      "handler_rom": "rom:C0902B",
+      "arg_bytes": 1,
+      "name": "cop_prng_mod",
+      "summary": "Compute random integer in [0, mod8-1] via PRNG + HW divider and store in $0420 (args: mod8)."
+    },
+    {
+      "opcode": "$25",
+      "opcode_int": 37,
+      "handler_snes": "$80:904E",
+      "handler_rom": "rom:C0904E",
+      "arg_bytes": 2,
+      "name": "cop_set_pos_tile",
+      "summary": "Set entity pixel position from tile coordinates: $14 = tx*16+8, $16 = ty*16 (args: tx8, ty8)."
+    },
+    {
+      "opcode": "$26",
+      "opcode_int": 38,
+      "handler_snes": "$80:9072",
+      "handler_rom": "rom:C09072",
+      "arg_bytes": 8,
+      "name": "cop_warp_map",
+      "summary": "Trigger map load/warp ($0642/$064C/$064E/$0650/$0652); bit 7 of flags saves respawn checkpoint $0AF0..$0AF7 (args: map8, x16, y16, dir_flags8, bounds16)."
+    },
+    {
+      "opcode": "$27",
+      "opcode_int": 39,
+      "handler_snes": "$80:90CE",
+      "handler_rom": "rom:C090CE",
+      "arg_bytes": 1,
+      "name": "cop_wait_offscreen",
+      "summary": "Yield for frames8 frames while entity is offscreen ($10 bit $4000) (args: frames8)."
+    },
+    {
+      "opcode": "$28",
+      "opcode_int": 40,
+      "handler_snes": "$80:90F4",
+      "handler_rom": "rom:C090F4",
+      "arg_bytes": 6,
+      "name": "cop_beq_player_at_xy",
+      "summary": "Branch to addr16 if player $09AA is at exact pixel position (x16, y16) (args: x16, y16, addr16)."
+    },
+    {
+      "opcode": "$29",
+      "opcode_int": 41,
+      "handler_snes": "$80:90FA",
+      "handler_rom": "rom:C090FA",
+      "arg_bytes": 7,
+      "name": "cop_beq_entity_at_xy",
+      "summary": "Branch to addr16 if entity_idx is at exact pixel position (x16, y16) (args: ent_idx8, x16, y16, addr16)."
+    },
+    {
+      "opcode": "$2A",
+      "opcode_int": 42,
+      "handler_snes": "$80:9135",
+      "handler_rom": "rom:C09135",
+      "arg_bytes": 8,
+      "name": "cop_cmp_player_x_3way",
+      "summary": "3-way branch comparing |player.X - self.X| vs threshold: lt, eq, gt (args: thresh16, lt16, eq16, gt16)."
+    },
+    {
+      "opcode": "$2B",
+      "opcode_int": 43,
+      "handler_snes": "$80:915F",
+      "handler_rom": "rom:C0915F",
+      "arg_bytes": 8,
+      "name": "cop_cmp_player_y_3way",
+      "summary": "3-way branch comparing |player.Y - self.Y| vs threshold: lt, eq, gt (args: thresh16, lt16, eq16, gt16)."
+    },
+    {
+      "opcode": "$2C",
+      "opcode_int": 44,
+      "handler_snes": "$80:9189",
+      "handler_rom": "rom:C09189",
+      "arg_bytes": 4,
+      "name": "cop_cmp_player_axis",
+      "summary": "2-way branch comparing |dx| vs |dy| to player (args: horiz_addr16, vert_addr16)."
+    },
+    {
+      "opcode": "$2D",
+      "opcode_int": 45,
+      "handler_snes": "$80:91B8",
+      "handler_rom": "rom:C091B8",
+      "arg_bytes": 0,
+      "name": "cop_dir8_to_player",
+      "summary": "Compute 8-way direction (0..7) from entity to player via $80:AFCE; returns in A."
+    },
+    {
+      "opcode": "$2E",
+      "opcode_int": 46,
+      "handler_snes": "$80:9236",
+      "handler_rom": "rom:C09236",
+      "arg_bytes": 2,
+      "name": "cop_dir8_offset_to_player",
+      "summary": "Compute 8-way direction (0..7) from (self+dx, self+dy) to player via $80:AFCE (args: dx_s8, dy_s8)."
+    },
+    {
+      "opcode": "$2F",
+      "opcode_int": 47,
+      "handler_snes": "$80:926A",
+      "handler_rom": "rom:C0926A",
+      "arg_bytes": 3,
+      "name": "cop_beq_dir8_player",
+      "summary": "Branch to addr16 if 8-way direction from self to player == dir8 (args: dir8, addr16)."
+    },
+    {
+      "opcode": "$30",
+      "opcode_int": 48,
+      "handler_snes": "$80:9299",
+      "handler_rom": "rom:C09299",
+      "arg_bytes": 5,
+      "name": "cop_beq_dir8_offset_player",
+      "summary": "Branch to addr16 if 8-way direction from (self+dx, self+dy) to player == dir8 (args: dx_s8, dy_s8, dir8, addr16)."
+    },
+    {
+      "opcode": "$31",
+      "opcode_int": 49,
+      "handler_snes": "$80:92E8",
+      "handler_rom": "rom:C092E8",
+      "arg_bytes": 8,
+      "name": "cop_switch_player_facing",
+      "summary": "4-way jump table on player facing direction (0..3 via $83:F0CA); falls through if >=4 (args: up16, down16, left16, right16)."
+    },
+    {
+      "opcode": "$32",
+      "opcode_int": 50,
+      "handler_snes": "$80:9317",
+      "handler_rom": "rom:C09317",
+      "arg_bytes": 1,
+      "name": "cop_map_swap_start",
+      "summary": "Start map tile-swap/door/bridge animation from $81:D3CE via $82:A363 (args: swap_id8)."
+    },
+    {
+      "opcode": "$33",
+      "opcode_int": 51,
+      "handler_snes": "$80:9328",
+      "handler_rom": "rom:C09328",
+      "arg_bytes": 0,
+      "name": "cop_map_swap_wait",
+      "summary": "Step and yield until active map tile-swap ($82:A3A8) completes."
+    },
+    {
+      "opcode": "$34",
+      "opcode_int": 52,
+      "handler_snes": "$80:9352",
+      "handler_rom": "rom:C09352",
+      "arg_bytes": 0,
+      "name": "cop_map_swap_from_field",
+      "summary": "Play SFX $0F0F and start map tile-swap using entity field $7F:0024,X."
+    },
+    {
+      "opcode": "$35",
+      "opcode_int": 53,
+      "handler_snes": "$80:91CC",
+      "handler_rom": "rom:C091CC",
+      "arg_bytes": 0,
+      "name": "cop_dir4_to_player",
+      "summary": "Compute 4-way cardinal direction (0..3) from entity to player; returns in A."
+    },
+    {
+      "opcode": "$36",
+      "opcode_int": 54,
+      "handler_snes": "$80:9361",
+      "handler_rom": "rom:C09361",
+      "arg_bytes": 0,
+      "name": "cop_pal_cycle_init_0",
+      "summary": "Initialize palette-cycle animation slot 0 from $96:8000 via $83:E0B0."
+    },
+    {
+      "opcode": "$37",
+      "opcode_int": 55,
+      "handler_snes": "$80:9364",
+      "handler_rom": "rom:C09364",
+      "arg_bytes": 1,
+      "name": "cop_pal_cycle_init",
+      "summary": "Initialize palette-cycle animation from $96:8000 via $83:E0B0 (args: cycle_id8)."
+    },
+    {
+      "opcode": "$38",
+      "opcode_int": 56,
+      "handler_snes": "$80:9381",
+      "handler_rom": "rom:C09381",
+      "arg_bytes": 2,
+      "name": "cop_pal_cycle_init_speed",
+      "summary": "Initialize palette-cycle animation with custom speed/delay (args: cycle_id8, delay8)."
+    },
+    {
+      "opcode": "$39",
+      "opcode_int": 57,
+      "handler_snes": "$80:93AA",
+      "handler_rom": "rom:C093AA",
+      "arg_bytes": 0,
+      "name": "cop_pal_cycle_step",
+      "summary": "Advance active palette-cycle animation 1 step via $83:E125."
+    },
+    {
+      "opcode": "$3A",
+      "opcode_int": 58,
+      "handler_snes": "$80:93CE",
+      "handler_rom": "rom:C093CE",
+      "arg_bytes": 0,
+      "name": "cop_pal_cycle_step_loop",
+      "summary": "Advance palette-cycle animation and yield/loop until cycle finishes."
+    },
+    {
+      "opcode": "$3B",
+      "opcode_int": 59,
+      "handler_snes": "$80:9400",
+      "handler_rom": "rom:C09400",
+      "arg_bytes": 4,
+      "name": "cop_spawn_aux_task_param",
+      "summary": "Allocate auxiliary BG task ($0F00 pool) on $005A/$005C list with param (args: param8, ptr24)."
+    },
+    {
+      "opcode": "$3C",
+      "opcode_int": 60,
+      "handler_snes": "$80:943C",
+      "handler_rom": "rom:C0943C",
+      "arg_bytes": 3,
+      "name": "cop_spawn_aux_task",
+      "summary": "Allocate auxiliary BG task ($0F00 pool) on $005A/$005C list (args: ptr24)."
+    },
+    {
+      "opcode": "$3D",
+      "opcode_int": 61,
+      "handler_snes": "$80:9443",
+      "handler_rom": "rom:C09443",
+      "arg_bytes": 0,
+      "name": "cop_free_aux_task",
+      "summary": "Unlink and return current auxiliary BG task to $7E:3000 free pool."
+    },
+    {
+      "opcode": "$3E",
+      "opcode_int": 62,
+      "handler_snes": "$80:9485",
+      "handler_rom": "rom:C09485",
+      "arg_bytes": 2,
+      "name": "cop_wait_joy_pressed",
+      "summary": "Yield until joypad mask is pressed; bit 0 selects $0660 (newly pressed) vs $0656 (held) (args: mask16)."
+    },
+    {
+      "opcode": "$3F",
+      "opcode_int": 63,
+      "handler_snes": "$80:94AD",
+      "handler_rom": "rom:C094AD",
+      "arg_bytes": 2,
+      "name": "cop_wait_joy_released",
+      "summary": "Yield until joypad mask is released; bit 0 selects $0660 vs $0656 (args: mask16)."
+    },
+    {
+      "opcode": "$40",
+      "opcode_int": 64,
+      "handler_snes": "$80:94D5",
+      "handler_rom": "rom:C094D5",
+      "arg_bytes": 4,
+      "name": "cop_beq_joy_pressed",
+      "summary": "Branch to addr16 if joypad mask bits are pressed (args: mask16, addr16)."
+    },
+    {
+      "opcode": "$41",
+      "opcode_int": 65,
+      "handler_snes": "$80:9501",
+      "handler_rom": "rom:C09501",
+      "arg_bytes": 4,
+      "name": "cop_bne_joy_pressed",
+      "summary": "Branch to addr16 if joypad mask bits are NOT pressed (args: mask16, addr16)."
+    },
+    {
+      "opcode": "$42",
+      "opcode_int": 66,
+      "handler_snes": "$80:952F",
+      "handler_rom": "rom:C0952F",
+      "arg_bytes": 3,
+      "name": "cop_coll_write_abs",
+      "summary": "Write raw byte val8 into $7F:C000 collision map at tile (tx,ty) (args: tx8, ty8, val8)."
+    },
+    {
+      "opcode": "$43",
+      "opcode_int": 67,
+      "handler_snes": "$80:8DE6",
+      "handler_rom": "rom:C08DE6",
+      "arg_bytes": 0,
+      "name": "cop_snap_to_tile_grid",
+      "summary": "Snap entity to 16px tile grid via $8A:A3A7 helper coroutine, saving return in $7F:1018/$101A."
+    },
+    {
+      "opcode": "$44",
+      "opcode_int": 68,
+      "handler_snes": "$80:956B",
+      "handler_rom": "rom:C0956B",
+      "arg_bytes": 6,
+      "name": "cop_beq_player_in_rel_box",
+      "summary": "Branch to addr16 if player tile is inside box relative to self (args: dx1_s8, dy1_s8, dx2_s8, dy2_s8, addr16)."
+    },
+    {
+      "opcode": "$45",
+      "opcode_int": 69,
+      "handler_snes": "$80:95EA",
+      "handler_rom": "rom:C095EA",
+      "arg_bytes": 6,
+      "name": "cop_beq_player_in_abs_box",
+      "summary": "Branch to addr16 if player tile is inside absolute tile box (args: x1_u8, y1_u8, x2_u8, y2_u8, addr16)."
+    },
+    {
+      "opcode": "$46",
+      "opcode_int": 70,
+      "handler_snes": "$80:9647",
+      "handler_rom": "rom:C09647",
+      "arg_bytes": 0,
+      "name": "cop_copy_xy_to_prev",
+      "summary": "Copy entity ($14, $16) pixel coordinates to previous linked entity ($04)."
+    },
+    {
+      "opcode": "$47",
+      "opcode_int": 71,
+      "handler_snes": "$80:964C",
+      "handler_rom": "rom:C0964C",
+      "arg_bytes": 0,
+      "name": "cop_copy_xy_to_next",
+      "summary": "Copy entity ($14, $16) pixel coordinates to next linked entity ($06)."
+    },
+    {
+      "opcode": "$48",
+      "opcode_int": 72,
+      "handler_snes": "$80:965E",
+      "handler_rom": "rom:C0965E",
+      "arg_bytes": 0,
+      "name": "cop_get_player_facing",
+      "summary": "Get player facing direction via $83:F0CA; returns direction in A."
+    },
+    {
+      "opcode": "$49",
+      "opcode_int": 73,
+      "handler_snes": "$80:9668",
+      "handler_rom": "rom:C09668",
+      "arg_bytes": 3,
+      "name": "cop_bne_player_form",
+      "summary": "Branch to addr16 if current player form $0AD4 != form8 (0=Will, 1=Freedan, 2=Shadow) (args: form8, addr16)."
+    },
+    {
+      "opcode": "$4A",
+      "opcode_int": 74,
+      "handler_snes": "$80:8E19",
+      "handler_rom": "rom:C08E19",
+      "arg_bytes": 0,
+      "name": "cop_return_from_grid_snap",
+      "summary": "Return from grid-snap helper coroutine using saved PC/bank in $7F:1018/$101A."
+    },
+    {
+      "opcode": "$4B",
+      "opcode_int": 75,
+      "handler_snes": "$80:9685",
+      "handler_rom": "rom:C09685",
+      "arg_bytes": 3,
+      "name": "cop_set_metatile_abs",
+      "summary": "Change BG1 metatile at absolute tile (tx,ty) via $80:9829 and queue VRAM update (args: tx8, ty8, meta8)."
+    },
+    {
+      "opcode": "$4C",
+      "opcode_int": 76,
+      "handler_snes": "$80:96CA",
+      "handler_rom": "rom:C096CA",
+      "arg_bytes": 1,
+      "name": "cop_set_metatile_here",
+      "summary": "Change BG1 metatile at entity's current tile via $80:9829 (args: meta8)."
+    },
+    {
+      "opcode": "$4D",
+      "opcode_int": 77,
+      "handler_snes": "$80:9703",
+      "handler_rom": "rom:C09703",
+      "arg_bytes": 2,
+      "name": "cop_metatile_batch_instant",
+      "summary": "Apply multi-tile BG1 metatile change table (3 bytes/entry, $FF-terminated) at tbl16 (args: tbl16)."
+    },
+    {
+      "opcode": "$4E",
+      "opcode_int": 78,
+      "handler_snes": "$80:9774",
+      "handler_rom": "rom:C09774",
+      "arg_bytes": 2,
+      "name": "cop_metatile_batch_timed",
+      "summary": "Step animated multi-tile BG1 metatile table (4 bytes/entry with frame delay) at tbl16 (args: tbl16)."
+    },
+    {
+      "opcode": "$4F",
+      "opcode_int": 79,
+      "handler_snes": "$80:98B8",
+      "handler_rom": "rom:C098B8",
+      "arg_bytes": 7,
+      "name": "cop_dma_vram_async_wait",
+      "summary": "Queue async ROM/WRAM->VRAM DMA in $7F:0C03..$0C0A and yield until NMI ($83:F1D0) finishes it (args: src24, vram_word16, size16)."
+    },
+    {
+      "opcode": "$50",
+      "opcode_int": 80,
+      "handler_snes": "$80:9930",
+      "handler_rom": "rom:C09930",
+      "arg_bytes": 6,
+      "name": "cop_copy_palette_shadow",
+      "summary": "Copy count8 colors from ROM src24[src_col] into CGRAM shadow $7F:0A00[dst_col] via WRAM MVN $0402 (args: src24, src_col8, dst_col8, count8)."
+    },
+    {
+      "opcode": "$51",
+      "opcode_int": 81,
+      "handler_snes": "$80:997B",
+      "handler_rom": "rom:C0997B",
+      "arg_bytes": 6,
+      "name": "cop_lzss_decompress",
+      "summary": "Decompress Quintet LZSS stream src24 to dst16 in bank dst_bank8 via $82:8270 and reset sprite cache $83:D86A (args: src24, dst16, dst_bank8)."
+    },
+    {
+      "opcode": "$52",
+      "opcode_int": 82,
+      "handler_snes": "$80:8E36",
+      "handler_rom": "rom:C08E36",
+      "arg_bytes": 3,
+      "name": "cop_bresenham_init",
+      "summary": "Initialize Bresenham-style velocity interpolation toward ($7F:0018,$7F:001A) (args: param1_8, param2_8, speed8)."
+    },
+    {
+      "opcode": "$53",
+      "opcode_int": 83,
+      "handler_snes": "$80:8F0D",
+      "handler_rom": "rom:C08F0D",
+      "arg_bytes": 0,
+      "name": "cop_bresenham_step",
+      "summary": "Step Bresenham-style interpolation initialized by COP #$52; yields until target reached."
+    },
+    {
+      "opcode": "$54",
+      "opcode_int": 84,
+      "handler_snes": "$80:99BF",
+      "handler_rom": "rom:C099BF",
+      "arg_bytes": 3,
+      "name": "cop_vram_stream_set_src",
+      "summary": "Set animated VRAM tile streaming source pointer $00AC..$00AE (args: src24)."
+    },
+    {
+      "opcode": "$55",
+      "opcode_int": 85,
+      "handler_snes": "$80:99DA",
+      "handler_rom": "rom:C099DA",
+      "arg_bytes": 3,
+      "name": "cop_vram_stream_set_dst",
+      "summary": "Set animated VRAM tile streaming frame count/size & VRAM word addr $00AF..$00B2 (args: cfg8, vram_word16)."
+    },
+    {
+      "opcode": "$56",
+      "opcode_int": 86,
+      "handler_snes": "$80:99F5",
+      "handler_rom": "rom:C099F5",
+      "arg_bytes": 0,
+      "name": "cop_vram_stream_step",
+      "summary": "Stream next animated VRAM tile chunk via NMI DMA descriptor $00AC..$00B2."
+    },
+    {
+      "opcode": "$57",
+      "opcode_int": 87,
+      "handler_snes": "$80:9A67",
+      "handler_rom": "rom:C09A67",
+      "arg_bytes": 3,
+      "name": "cop_set_hit_callback",
+      "summary": "Set entity 24-bit hit/damage/event callback pointer in $7F:1004/$7F:1006 (args: ptr24)."
+    },
+    {
+      "opcode": "$58",
+      "opcode_int": 88,
+      "handler_snes": "$80:9A82",
+      "handler_rom": "rom:C09A82",
+      "arg_bytes": 2,
+      "name": "cop_set_callback_1000",
+      "summary": "Set entity 16-bit local callback pointer in $7F:1000 (args: addr16)."
+    },
+    {
+      "opcode": "$59",
+      "opcode_int": 89,
+      "handler_snes": "$80:9A92",
+      "handler_rom": "rom:C09A92",
+      "arg_bytes": 2,
+      "name": "cop_set_talk_callback",
+      "summary": "Set entity 16-bit B-button talk/interact callback in $7F:1002 (invoked by $83:BB85) (args: addr16)."
+    },
+    {
+      "opcode": "$5A",
+      "opcode_int": 90,
+      "handler_snes": "$80:9AA2",
+      "handler_rom": "rom:C09AA2",
+      "arg_bytes": 2,
+      "name": "cop_set_touch_callback",
+      "summary": "Set entity 16-bit player-touch callback in $7F:1008 (invoked by $83:C33D) (args: addr16)."
+    },
+    {
+      "opcode": "$5B",
+      "opcode_int": 91,
+      "handler_snes": "$80:9AC2",
+      "handler_rom": "rom:C09AC2",
+      "arg_bytes": 2,
+      "name": "cop_ent_extflags_or",
+      "summary": "Bitwise OR mask16 into entity extended flags $7F:002A,X (args: mask16)."
+    },
+    {
+      "opcode": "$5C",
+      "opcode_int": 92,
+      "handler_snes": "$80:9AD6",
+      "handler_rom": "rom:C09AD6",
+      "arg_bytes": 2,
+      "name": "cop_ent_extflags_and",
+      "summary": "Bitwise AND mask16 with entity extended flags $7F:002A,X (args: mask16)."
+    },
+    {
+      "opcode": "$5D",
+      "opcode_int": 93,
+      "handler_snes": "$80:9AEA",
+      "handler_rom": "rom:C09AEA",
+      "arg_bytes": 2,
+      "name": "cop_beq_coll_blocked_here",
+      "summary": "Branch to addr16 if tile collision at entity pos is non-zero / blocked (args: addr16)."
+    },
+    {
+      "opcode": "$5E",
+      "opcode_int": 94,
+      "handler_snes": "$80:9AB2",
+      "handler_rom": "rom:C09AB2",
+      "arg_bytes": 2,
+      "name": "cop_set_callback_1016",
+      "summary": "Set entity 16-bit auxiliary callback/state in $7F:1016 (args: addr16)."
+    },
+    {
+      "opcode": "$5F",
+      "opcode_int": 95,
+      "handler_snes": "$80:9B89",
+      "handler_rom": "rom:C09B89",
+      "arg_bytes": 3,
+      "name": "cop_hdma_wave_init",
+      "summary": "Initialize double-buffered HDMA sine-wave scroll effect parameters (args: amp_freq16, mode8)."
+    },
+    {
+      "opcode": "$60",
+      "opcode_int": 96,
+      "handler_snes": "$80:9C3A",
+      "handler_rom": "rom:C09C3A",
+      "arg_bytes": 2,
+      "name": "cop_hdma_wave_update",
+      "summary": "Update HDMA sine-wave phase and rebuild active scanline buffer via $80:ADCF (args: period8, bg_layer8)."
+    },
+    {
+      "opcode": "$61",
+      "opcode_int": 97,
+      "handler_snes": "$80:9C91",
+      "handler_rom": "rom:C09C91",
+      "arg_bytes": 4,
+      "name": "cop_hdma_wave_enable",
+      "summary": "Enable HDMA sine-wave scroll channel on BG layer registers (args: tbl_cfg16, reg_cfg16)."
+    },
+    {
+      "opcode": "$62",
+      "opcode_int": 98,
+      "handler_snes": "$80:9B41",
+      "handler_rom": "rom:C09B41",
+      "arg_bytes": 3,
+      "name": "cop_beq_coll_val_here",
+      "summary": "Branch to addr16 if raw collision byte at entity pos == val8 (args: val8, addr16)."
+    },
+    {
+      "opcode": "$63",
+      "opcode_int": 99,
+      "handler_snes": "$80:9CB4",
+      "handler_rom": "rom:C09CB4",
+      "arg_bytes": 3,
+      "name": "cop_gravity_jump_init",
+      "summary": "Initialize parabolic gravity jump arc ($7F:1010..$1014) (args: init_vy8, grav8, height8)."
+    },
+    {
+      "opcode": "$64",
+      "opcode_int": 100,
+      "handler_snes": "$80:9CFA",
+      "handler_rom": "rom:C09CFA",
+      "arg_bytes": 0,
+      "name": "cop_gravity_jump_step",
+      "summary": "Step parabolic gravity jump arc using HW multiplier $4202/$4203; yields until landing."
+    },
+    {
+      "opcode": "$65",
+      "opcode_int": 101,
+      "handler_snes": "$80:9D52",
+      "handler_rom": "rom:C09D52",
+      "arg_bytes": 6,
+      "name": "cop_subevent_config_6",
+      "summary": "Configure cutscene/sub-event state block $0D52..$0D5E (6 bytes: w0, w1, b2, b3)."
+    },
+    {
+      "opcode": "$66",
+      "opcode_int": 102,
+      "handler_snes": "$80:9D81",
+      "handler_rom": "rom:C09D81",
+      "arg_bytes": 5,
+      "name": "cop_subevent_config_5",
+      "summary": "Configure cutscene/sub-event state block $0D52..$0D5C (5 bytes: w0, w1, b2)."
+    },
+    {
+      "opcode": "$67",
+      "opcode_int": 103,
+      "handler_snes": "$80:9DA3",
+      "handler_rom": "rom:C09DA3",
+      "arg_bytes": 2,
+      "name": "cop_subevent_config_2",
+      "summary": "Write 2-byte parameter into cutscene/sub-event state block (args: b0, b1)."
+    },
+    {
+      "opcode": "$68",
+      "opcode_int": 104,
+      "handler_snes": "$80:9DBD",
+      "handler_rom": "rom:C09DBD",
+      "arg_bytes": 2,
+      "name": "cop_beq_out_of_bounds",
+      "summary": "Branch to addr16 if entity ($14,$16) is outside room camera bounds $06D6..$06DC (args: addr16)."
+    },
+    {
+      "opcode": "$69",
+      "opcode_int": 105,
+      "handler_snes": "$80:9DEA",
+      "handler_rom": "rom:C09DEA",
+      "arg_bytes": 2,
+      "name": "cop_wait_counter_gt",
+      "summary": "Yield while global counter $00E4 <= val16 (args: val16)."
+    },
+    {
+      "opcode": "$6A",
+      "opcode_int": 106,
+      "handler_snes": "$80:9E06",
+      "handler_rom": "rom:C09E06",
+      "arg_bytes": 2,
+      "name": "cop_redirect_next_entity",
+      "summary": "Redirect next linked entity's ($06) script PC to addr16 and clear its timer/velocity (args: addr16)."
+    },
+    {
+      "opcode": "$6B",
+      "opcode_int": 107,
+      "handler_snes": "$80:A958",
+      "handler_rom": "rom:C0A958",
+      "arg_bytes": 2,
+      "name": "cop_dialogue_inline_now",
+      "summary": "Display inline dialogue string at ptr16 (in caller's bank) via $83:E255 without pre-freezing 1 frame (args: ptr16)."
+    },
+    {
+      "opcode": "$6C",
+      "opcode_int": 108,
+      "handler_snes": "$80:A992",
+      "handler_rom": "rom:C0A992",
+      "arg_bytes": 2,
+      "name": "cop_orbit_set_polar",
+      "summary": "Set entity polar orbit radius ($7F:0012) and angle ($7F:0010) (args: radius8, angle8)."
+    },
+    {
+      "opcode": "$6D",
+      "opcode_int": 109,
+      "handler_snes": "$80:A9AE",
+      "handler_rom": "rom:C0A9AE",
+      "arg_bytes": 2,
+      "name": "cop_orbit_step_polar",
+      "summary": "Add signed (dr, dtheta) to orbit radius/angle and update entity (X,Y) via $80:F3C9 (args: dr_s8, dtheta_s8)."
+    },
+    {
+      "opcode": "$80",
+      "opcode_int": 128,
+      "handler_snes": "$80:9E23",
+      "handler_rom": "rom:C09E23",
+      "arg_bytes": 1,
+      "name": "cop_anim_set",
+      "summary": "Set entity sprite animation ID via $80:9F5F (args: anim_id8)."
+    },
+    {
+      "opcode": "$81",
+      "opcode_int": 129,
+      "handler_snes": "$80:9E35",
+      "handler_rom": "rom:C09E35",
+      "arg_bytes": 2,
+      "name": "cop_anim_set_vx",
+      "summary": "Set entity animation ID and X velocity ring via $80:B157 (args: anim_id8, vx_idx8)."
+    },
+    {
+      "opcode": "$82",
+      "opcode_int": 130,
+      "handler_snes": "$80:9E57",
+      "handler_rom": "rom:C09E57",
+      "arg_bytes": 2,
+      "name": "cop_anim_set_vy",
+      "summary": "Set entity animation ID and Y velocity ring via $80:B157 (args: anim_id8, vy_idx8)."
+    },
+    {
+      "opcode": "$83",
+      "opcode_int": 131,
+      "handler_snes": "$80:9E79",
+      "handler_rom": "rom:C09E79",
+      "arg_bytes": 3,
+      "name": "cop_anim_set_vxy",
+      "summary": "Set entity animation ID and X/Y velocity rings via $80:B157 (args: anim_id8, vx_idx8, vy_idx8)."
+    },
+    {
+      "opcode": "$84",
+      "opcode_int": 132,
+      "handler_snes": "$80:9EAB",
+      "handler_rom": "rom:C09EAB",
+      "arg_bytes": 2,
+      "name": "cop_anim_set_loop",
+      "summary": "Set entity animation ID and loop repeat count in $7F:0016 (args: anim_id8, loops8)."
+    },
+    {
+      "opcode": "$85",
+      "opcode_int": 133,
+      "handler_snes": "$80:9EC8",
+      "handler_rom": "rom:C09EC8",
+      "arg_bytes": 3,
+      "name": "cop_anim_set_loop_vx",
+      "summary": "Set animation ID, loop count, and X velocity ring (args: anim_id8, loops8, vx_idx8)."
+    },
+    {
+      "opcode": "$86",
+      "opcode_int": 134,
+      "handler_snes": "$80:9EF5",
+      "handler_rom": "rom:C09EF5",
+      "arg_bytes": 3,
+      "name": "cop_anim_set_loop_vy",
+      "summary": "Set animation ID, loop count, and Y velocity ring (args: anim_id8, loops8, vy_idx8)."
+    },
+    {
+      "opcode": "$87",
+      "opcode_int": 135,
+      "handler_snes": "$80:9F22",
+      "handler_rom": "rom:C09F22",
+      "arg_bytes": 4,
+      "name": "cop_anim_set_loop_vxy",
+      "summary": "Set animation ID, loop count, and X/Y velocity rings (args: anim_id8, loops8, vx_idx8, vy_idx8)."
+    },
+    {
+      "opcode": "$88",
+      "opcode_int": 136,
+      "handler_snes": "$80:9F8F",
+      "handler_rom": "rom:C09F8F",
+      "arg_bytes": 3,
+      "name": "cop_set_sprite_table",
+      "summary": "Set entity metasprite/animation table pointer in $7F:0006 (addr16) and $7F:0008 (bank8) (args: ptr24)."
+    },
+    {
+      "opcode": "$89",
+      "opcode_int": 137,
+      "handler_snes": "$80:9FAA",
+      "handler_rom": "rom:C09FAA",
+      "arg_bytes": 0,
+      "name": "cop_anim_wait_end",
+      "summary": "Step entity animation ($83:CA55) and yield every frame until animation completes."
+    },
+    {
+      "opcode": "$8A",
+      "opcode_int": 138,
+      "handler_snes": "$80:9FC0",
+      "handler_rom": "rom:C09FC0",
+      "arg_bytes": 0,
+      "name": "cop_anim_wait_loops",
+      "summary": "Step entity animation and yield until $7F:0016 loop count reaches 0."
+    },
+    {
+      "opcode": "$8B",
+      "opcode_int": 139,
+      "handler_snes": "$80:9FDE",
+      "handler_rom": "rom:C09FDE",
+      "arg_bytes": 0,
+      "name": "cop_anim_step_once",
+      "summary": "Advance entity animation by one non-blocking frame via $83:CA55."
+    },
+    {
+      "opcode": "$8C",
+      "opcode_int": 140,
+      "handler_snes": "$80:9FF1",
+      "handler_rom": "rom:C09FF1",
+      "arg_bytes": 1,
+      "name": "cop_anim_wait_frame",
+      "summary": "Step entity animation and yield until frame counter reaches frame8 (args: frame8)."
+    },
+    {
+      "opcode": "$8D",
+      "opcode_int": 141,
+      "handler_snes": "$80:A01E",
+      "handler_rom": "rom:C0A01E",
+      "arg_bytes": 1,
+      "name": "cop_anim_set_step1",
+      "summary": "Set entity animation ID, immediately step 1 frame, and reset frame timer $2A (args: anim_id8)."
+    },
+    {
+      "opcode": "$8E",
+      "opcode_int": 142,
+      "handler_snes": "$80:A036",
+      "handler_rom": "rom:C0A036",
+      "arg_bytes": 1,
+      "name": "cop_set_player_form_gfx",
+      "summary": "Load player form sprite sheet pointer from $81:D971 into $0AC8 and update player entity (args: form_idx8)."
+    },
+    {
+      "opcode": "$8F",
+      "opcode_int": 143,
+      "handler_snes": "$80:A06B",
+      "handler_rom": "rom:C0A06B",
+      "arg_bytes": 1,
+      "name": "cop_form_anim_set",
+      "summary": "Set player-form-dependent animation ID via $80:AF6D (uses $0AD4) (args: base_anim8)."
+    },
+    {
+      "opcode": "$90",
+      "opcode_int": 144,
+      "handler_snes": "$80:A081",
+      "handler_rom": "rom:C0A081",
+      "arg_bytes": 2,
+      "name": "cop_form_anim_set_vx",
+      "summary": "Set form-dependent animation ID and X velocity ring (args: base_anim8, vx_idx8)."
+    },
+    {
+      "opcode": "$91",
+      "opcode_int": 145,
+      "handler_snes": "$80:A0A7",
+      "handler_rom": "rom:C0A0A7",
+      "arg_bytes": 2,
+      "name": "cop_form_anim_set_vy",
+      "summary": "Set form-dependent animation ID and Y velocity ring (args: base_anim8, vy_idx8)."
+    },
+    {
+      "opcode": "$92",
+      "opcode_int": 146,
+      "handler_snes": "$80:A0CD",
+      "handler_rom": "rom:C0A0CD",
+      "arg_bytes": 3,
+      "name": "cop_form_anim_set_vxy",
+      "summary": "Set form-dependent animation ID and X/Y velocity rings (args: base_anim8, vx_idx8, vy_idx8)."
+    },
+    {
+      "opcode": "$93",
+      "opcode_int": 147,
+      "handler_snes": "$80:A103",
+      "handler_rom": "rom:C0A103",
+      "arg_bytes": 0,
+      "name": "cop_form_anim_wait_end",
+      "summary": "Step player-form animation and yield until animation completes (mirrors COP #$89)."
+    },
+    {
+      "opcode": "$94",
+      "opcode_int": 148,
+      "handler_snes": "$80:A119",
+      "handler_rom": "rom:C0A119",
+      "arg_bytes": 4,
+      "name": "cop_form_anim_set_vxy_9b0",
+      "summary": "Set form-dependent animation, X/Y velocity rings, and player action state $09B0 (args: base_anim8, vx8, vy8, state8)."
+    },
+    {
+      "opcode": "$95",
+      "opcode_int": 149,
+      "handler_snes": "$80:A159",
+      "handler_rom": "rom:C0A159",
+      "arg_bytes": 0,
+      "name": "cop_form_anim_reset_9b0",
+      "summary": "Clear player action state $09B0 and step form animation."
+    },
+    {
+      "opcode": "$96",
+      "opcode_int": 150,
+      "handler_snes": "$80:A16E",
+      "handler_rom": "rom:C0A16E",
+      "arg_bytes": 2,
+      "name": "cop_move_tile_check_a",
+      "summary": "Step tile-aligned movement checking joypad $0656 and tile collision $80:B43B; branch on block/release (args: addr16)."
+    },
+    {
+      "opcode": "$97",
+      "opcode_int": 151,
+      "handler_snes": "$80:A1B5",
+      "handler_rom": "rom:C0A1B5",
+      "arg_bytes": 2,
+      "name": "cop_move_tile_check_b",
+      "summary": "Step tile-aligned movement variant B checking joypad & collision $80:B43B (args: addr16)."
+    },
+    {
+      "opcode": "$98",
+      "opcode_int": 152,
+      "handler_snes": "$80:A200",
+      "handler_rom": "rom:C0A200",
+      "arg_bytes": 2,
+      "name": "cop_move_tile_check_c",
+      "summary": "Step tile-aligned movement variant C checking joypad & collision $80:B43B (args: addr16)."
+    },
+    {
+      "opcode": "$99",
+      "opcode_int": 153,
+      "handler_snes": "$80:A24B",
+      "handler_rom": "rom:C0A24B",
+      "arg_bytes": 3,
+      "name": "cop_spawn_before",
+      "summary": "Spawn entity before self in doubly linked list via $80:B15D at same (X,Y) (args: script_ptr24)."
+    },
+    {
+      "opcode": "$9A",
+      "opcode_int": 154,
+      "handler_snes": "$80:A267",
+      "handler_rom": "rom:C0A267",
+      "arg_bytes": 5,
+      "name": "cop_spawn_before_flags",
+      "summary": "Spawn entity before self with initial $10 flags (args: script_ptr24, flags16)."
+    },
+    {
+      "opcode": "$9B",
+      "opcode_int": 155,
+      "handler_snes": "$80:A28C",
+      "handler_rom": "rom:C0A28C",
+      "arg_bytes": 3,
+      "name": "cop_spawn_after",
+      "summary": "Spawn entity after self in linked list via $80:B189 at same (X,Y) (args: script_ptr24)."
+    },
+    {
+      "opcode": "$9C",
+      "opcode_int": 156,
+      "handler_snes": "$80:A2A8",
+      "handler_rom": "rom:C0A2A8",
+      "arg_bytes": 5,
+      "name": "cop_spawn_after_flags",
+      "summary": "Spawn entity after self with initial $10 flags (args: script_ptr24, flags16)."
+    },
+    {
+      "opcode": "$9D",
+      "opcode_int": 157,
+      "handler_snes": "$80:A2CD",
+      "handler_rom": "rom:C0A2CD",
+      "arg_bytes": 7,
+      "name": "cop_spawn_before_abs",
+      "summary": "Spawn entity before self at absolute pixel (x16, y16) (args: script_ptr24, x16, y16)."
+    },
+    {
+      "opcode": "$9E",
+      "opcode_int": 158,
+      "handler_snes": "$80:A303",
+      "handler_rom": "rom:C0A303",
+      "arg_bytes": 9,
+      "name": "cop_spawn_before_abs_flags",
+      "summary": "Spawn entity before self at absolute (x16, y16) with $10 flags (args: script_ptr24, x16, y16, flags16)."
+    },
+    {
+      "opcode": "$9F",
+      "opcode_int": 159,
+      "handler_snes": "$80:A342",
+      "handler_rom": "rom:C0A342",
+      "arg_bytes": 7,
+      "name": "cop_spawn_after_abs",
+      "summary": "Spawn entity after self at absolute pixel (x16, y16) (args: script_ptr24, x16, y16)."
+    },
+    {
+      "opcode": "$A0",
+      "opcode_int": 160,
+      "handler_snes": "$80:A370",
+      "handler_rom": "rom:C0A370",
+      "arg_bytes": 9,
+      "name": "cop_spawn_after_abs_flags",
+      "summary": "Spawn entity after self at absolute (x16, y16) with $10 flags (args: script_ptr24, x16, y16, flags16)."
+    },
+    {
+      "opcode": "$A1",
+      "opcode_int": 161,
+      "handler_snes": "$80:A3A7",
+      "handler_rom": "rom:C0A3A7",
+      "arg_bytes": 5,
+      "name": "cop_spawn_child_before",
+      "summary": "Spawn linked child entity before self ($B1CB parent-child link, $12 |= $0040) (args: script_ptr24, flags16)."
+    },
+    {
+      "opcode": "$A2",
+      "opcode_int": 162,
+      "handler_snes": "$80:A3D4",
+      "handler_rom": "rom:C0A3D4",
+      "arg_bytes": 5,
+      "name": "cop_spawn_child_after",
+      "summary": "Spawn linked child entity after self ($B1CB parent-child link, $12 |= $0040) (args: script_ptr24, flags16)."
+    },
+    {
+      "opcode": "$A3",
+      "opcode_int": 163,
+      "handler_snes": "$80:A401",
+      "handler_rom": "rom:C0A401",
+      "arg_bytes": 9,
+      "name": "cop_spawn_child_abs_flags",
+      "summary": "Spawn linked child entity at absolute (x16, y16) with $10 flags (args: script_ptr24, x16, y16, flags16)."
+    },
+    {
+      "opcode": "$A4",
+      "opcode_int": 164,
+      "handler_snes": "$80:A440",
+      "handler_rom": "rom:C0A440",
+      "arg_bytes": 7,
+      "name": "cop_spawn_rel_flags",
+      "summary": "Spawn entity at relative pixel offset (dx_s8, dy_s8) with $10 flags (args: script_ptr24, dx_s8, dy_s8, flags16)."
+    },
+    {
+      "opcode": "$A5",
+      "opcode_int": 165,
+      "handler_snes": "$80:A499",
+      "handler_rom": "rom:C0A499",
+      "arg_bytes": 7,
+      "name": "cop_spawn_tail_rel_flags",
+      "summary": "Spawn entity at list tail ($0058 via $80:B501) at relative offset (dx_s8, dy_s8) with $10 flags (args: script_ptr24, dx_s8, dy_s8, flags16)."
+    },
+    {
+      "opcode": "$A6",
+      "opcode_int": 166,
+      "handler_snes": "$80:A533",
+      "handler_rom": "rom:C0A533",
+      "arg_bytes": 8,
+      "name": "cop_spawn_tail_rel_flags_anim",
+      "summary": "Spawn entity at list tail at relative (dx_s8, dy_s8) with $10 flags and initial $28 anim (args: script_ptr24, dx_s8, dy_s8, flags16, anim8)."
+    },
+    {
+      "opcode": "$A7",
+      "opcode_int": 167,
+      "handler_snes": "$80:A5DE",
+      "handler_rom": "rom:C0A5DE",
+      "arg_bytes": 0,
+      "name": "cop_destroy_self_yield",
+      "summary": "Unlink and destroy self (cascade-destroying children via $7F:001C) and yield to scheduler."
+    },
+    {
+      "opcode": "$A8",
+      "opcode_int": 168,
+      "handler_snes": "$80:A6A1",
+      "handler_rom": "rom:C0A6A1",
+      "arg_bytes": 0,
+      "name": "cop_destroy_prev",
+      "summary": "Unlink and destroy previous entity ($04) in linked list."
+    },
+    {
+      "opcode": "$A9",
+      "opcode_int": 169,
+      "handler_snes": "$80:A6B1",
+      "handler_rom": "rom:C0A6B1",
+      "arg_bytes": 0,
+      "name": "cop_destroy_next",
+      "summary": "Unlink and destroy next entity ($06) in linked list."
+    },
+    {
+      "opcode": "$AA",
+      "opcode_int": 170,
+      "handler_snes": "$80:A6C1",
+      "handler_rom": "rom:C0A6C1",
+      "arg_bytes": 1,
+      "name": "cop_set_vx",
+      "summary": "Set entity X velocity ring pointer $2C via $80:B157 -> $81:B086 table (args: vx_idx8)."
+    },
+    {
+      "opcode": "$AB",
+      "opcode_int": 171,
+      "handler_snes": "$80:A6D7",
+      "handler_rom": "rom:C0A6D7",
+      "arg_bytes": 1,
+      "name": "cop_set_vy",
+      "summary": "Set entity Y velocity ring pointer $2E via $80:B157 -> $81:B086 table (args: vy_idx8)."
+    },
+    {
+      "opcode": "$AC",
+      "opcode_int": 172,
+      "handler_snes": "$80:A6ED",
+      "handler_rom": "rom:C0A6ED",
+      "arg_bytes": 2,
+      "name": "cop_set_vxy",
+      "summary": "Set entity X and Y velocity ring pointers $2C/$2E via $80:B157 (args: vx_idx8, vy_idx8)."
+    },
+    {
+      "opcode": "$AD",
+      "opcode_int": 173,
+      "handler_snes": "$80:A713",
+      "handler_rom": "rom:C0A713",
+      "arg_bytes": 1,
+      "name": "cop_set_state12_bit14",
+      "summary": "Set/clear $12 bit $4000 (non-zero sets, zero clears) (args: val8)."
+    },
+    {
+      "opcode": "$AE",
+      "opcode_int": 174,
+      "handler_snes": "$80:A731",
+      "handler_rom": "rom:C0A731",
+      "arg_bytes": 1,
+      "name": "cop_set_state12_bit13",
+      "summary": "Set/clear $12 bit $2000 (non-zero sets, zero clears) (args: val8)."
+    },
+    {
+      "opcode": "$AF",
+      "opcode_int": 175,
+      "handler_snes": "$80:A74F",
+      "handler_rom": "rom:C0A74F",
+      "arg_bytes": 1,
+      "name": "cop_set_state12_bits13_14",
+      "summary": "Set/clear $12 bits $6000 (args: val8)."
+    },
+    {
+      "opcode": "$B0",
+      "opcode_int": 176,
+      "handler_snes": "$80:A76D",
+      "handler_rom": "rom:C0A76D",
+      "arg_bytes": 2,
+      "name": "cop_set_tail_vxy",
+      "summary": "Set X and Y velocity ring pointers on tail entity $0058 (args: vx_idx8, vy_idx8)."
+    },
+    {
+      "opcode": "$B1",
+      "opcode_int": 177,
+      "handler_snes": "$80:A799",
+      "handler_rom": "rom:C0A799",
+      "arg_bytes": 0,
+      "name": "cop_reload_vxy_from_ext",
+      "summary": "Reload entity $2C/$2E velocity rings from saved indices in $7F:0018/$7F:001A."
+    },
+    {
+      "opcode": "$B2",
+      "opcode_int": 178,
+      "handler_snes": "$80:A7B3",
+      "handler_rom": "rom:C0A7B3",
+      "arg_bytes": 0,
+      "name": "cop_ysort_force_front_on",
+      "summary": "Set $10 bit $0002 (force sprite front / Y-sort priority override in $83:C656)."
+    },
+    {
+      "opcode": "$B3",
+      "opcode_int": 179,
+      "handler_snes": "$80:A7BE",
+      "handler_rom": "rom:C0A7BE",
+      "arg_bytes": 0,
+      "name": "cop_ysort_force_front_off",
+      "summary": "Clear $10 bit $0002 (restore normal Y-sort priority)."
+    },
+    {
+      "opcode": "$B4",
+      "opcode_int": 180,
+      "handler_snes": "$80:A7C9",
+      "handler_rom": "rom:C0A7C9",
+      "arg_bytes": 0,
+      "name": "cop_ysort_force_back_on",
+      "summary": "Set $10 bit $0001 (force sprite behind / low Y-sort priority in $83:C656)."
+    },
+    {
+      "opcode": "$B5",
+      "opcode_int": 181,
+      "handler_snes": "$80:A7D4",
+      "handler_rom": "rom:C0A7D4",
+      "arg_bytes": 0,
+      "name": "cop_ysort_force_back_off",
+      "summary": "Clear $10 bit $0001 (restore normal Y-sort priority)."
+    },
+    {
+      "opcode": "$B6",
+      "opcode_int": 182,
+      "handler_snes": "$80:A7DF",
+      "handler_rom": "rom:C0A7DF",
+      "arg_bytes": 1,
+      "name": "cop_oam_set_priority",
+      "summary": "Set OAM BG priority bits ($3000) in entity attribute word $0E (args: prio_bits8)."
+    },
+    {
+      "opcode": "$B7",
+      "opcode_int": 183,
+      "handler_snes": "$80:A7F4",
+      "handler_rom": "rom:C0A7F4",
+      "arg_bytes": 1,
+      "name": "cop_oam_set_palette",
+      "summary": "Set OAM palette bits ($0E00) in entity attribute word $0E (args: pal_bits8)."
+    },
+    {
+      "opcode": "$B8",
+      "opcode_int": 184,
+      "handler_snes": "$80:A809",
+      "handler_rom": "rom:C0A809",
+      "arg_bytes": 0,
+      "name": "cop_oam_toggle_hflip",
+      "summary": "Toggle horizontal flip bit ($4000) in entity OAM attribute word $0E."
+    },
+    {
+      "opcode": "$B9",
+      "opcode_int": 185,
+      "handler_snes": "$80:A816",
+      "handler_rom": "rom:C0A816",
+      "arg_bytes": 0,
+      "name": "cop_oam_toggle_vflip",
+      "summary": "Toggle vertical flip bit ($8000) in entity OAM attribute word $0E."
+    },
+    {
+      "opcode": "$BA",
+      "opcode_int": 186,
+      "handler_snes": "$80:A823",
+      "handler_rom": "rom:C0A823",
+      "arg_bytes": 0,
+      "name": "cop_oam_clear_hflip",
+      "summary": "Clear horizontal flip bit ($4000) in entity OAM attribute word $0E."
+    },
+    {
+      "opcode": "$BB",
+      "opcode_int": 187,
+      "handler_snes": "$80:A82E",
+      "handler_rom": "rom:C0A82E",
+      "arg_bytes": 0,
+      "name": "cop_oam_set_hflip",
+      "summary": "Set horizontal flip bit ($4000) in entity OAM attribute word $0E."
+    },
+    {
+      "opcode": "$BC",
+      "opcode_int": 188,
+      "handler_snes": "$80:A839",
+      "handler_rom": "rom:C0A839",
+      "arg_bytes": 2,
+      "name": "cop_move_pos_rel",
+      "summary": "Add signed byte offset (dx_s8, dy_s8) to entity pixel position ($14, $16) (args: dx_s8, dy_s8)."
+    },
+    {
+      "opcode": "$BD",
+      "opcode_int": 189,
+      "handler_snes": "$80:A867",
+      "handler_rom": "rom:C0A867",
+      "arg_bytes": 3,
+      "name": "cop_draw_hud_window",
+      "summary": "Execute HUD/window drawing script at ptr24 into BG3 buffer $7F:0200 via $83:EA62 and mark BG3 dirty ($09EC |= 1) (args: ptr24)."
+    },
+    {
+      "opcode": "$BE",
+      "opcode_int": 190,
+      "handler_snes": "$80:A894",
+      "handler_rom": "rom:C0A894",
+      "arg_bytes": 4,
+      "name": "cop_dialogue_choice_menu",
+      "summary": "Wait for full brightness ($0654==$0F), run dialogue choice menu $83:E849, and jump via 16-bit table (args: menu_ptr16, jmp_tbl16)."
+    },
+    {
+      "opcode": "$BF",
+      "opcode_int": 191,
+      "handler_snes": "$80:A8FB",
+      "handler_rom": "rom:C0A8FB",
+      "arg_bytes": 2,
+      "name": "cop_dialogue_inline",
+      "summary": "Freeze/flush 1 frame via $80:817D then render inline dialogue string at ptr16 (caller's bank) via $83:E255 (args: ptr16)."
+    },
+    {
+      "opcode": "$C0",
+      "opcode_int": 192,
+      "handler_snes": "$80:A9EB",
+      "handler_rom": "rom:C0A9EB",
+      "arg_bytes": 2,
+      "name": "cop_set_ext_param_0a",
+      "summary": "Store 16-bit immediate parameter into entity field $7F:000A,X (args: val16)."
+    },
+    {
+      "opcode": "$C1",
+      "opcode_int": 193,
+      "handler_snes": "$80:A9FB",
+      "handler_rom": "rom:C0A9FB",
+      "arg_bytes": 0,
+      "name": "cop_save_pc_checkpoint",
+      "summary": "Save current script PC and bank into entity coroutine resume fields ($00, $02) without yielding."
+    },
+    {
+      "opcode": "$C2",
+      "opcode_int": 194,
+      "handler_snes": "$80:AA07",
+      "handler_rom": "rom:C0AA07",
+      "arg_bytes": 0,
+      "name": "cop_yield",
+      "summary": "Save next PC/bank into ($00, $02) and yield 1 frame to entity coroutine scheduler."
+    },
+    {
+      "opcode": "$C3",
+      "opcode_int": 195,
+      "handler_snes": "$80:AA13",
+      "handler_rom": "rom:C0AA13",
+      "arg_bytes": 5,
+      "name": "cop_goto_long_wait",
+      "summary": "Set entity script PC/bank to ptr24, set sleep timer $08 = frames16, and yield (args: ptr24, frames16)."
+    },
+    {
+      "opcode": "$C4",
+      "opcode_int": 196,
+      "handler_snes": "$80:AA30",
+      "handler_rom": "rom:C0AA30",
+      "arg_bytes": 3,
+      "name": "cop_goto_long_yield",
+      "summary": "Set entity script PC/bank to ptr24, zero sleep timer $08, and yield 1 frame (args: ptr24)."
+    },
+    {
+      "opcode": "$C5",
+      "opcode_int": 197,
+      "handler_snes": "$80:AA60",
+      "handler_rom": "rom:C0AA60",
+      "arg_bytes": 0,
+      "name": "cop_script_ret",
+      "summary": "Return from local COP subroutine using saved PC in $7F:0004,X (or yield if $7F:0004==0)."
+    },
+    {
+      "opcode": "$C6",
+      "opcode_int": 198,
+      "handler_snes": "$80:AA8B",
+      "handler_rom": "rom:C0AA8B",
+      "arg_bytes": 2,
+      "name": "cop_set_ret_addr",
+      "summary": "Set local COP subroutine return address in $7F:0004,X (args: addr16)."
+    },
+    {
+      "opcode": "$C7",
+      "opcode_int": 199,
+      "handler_snes": "$80:AA9B",
+      "handler_rom": "rom:C0AA9B",
+      "arg_bytes": 3,
+      "name": "cop_jmp_long",
+      "summary": "Immediate long jump to 24-bit script address ptr24 (updates $02 and stack return PC/bank) (args: ptr24)."
+    },
+    {
+      "opcode": "$C8",
+      "opcode_int": 200,
+      "handler_snes": "$80:AAB6",
+      "handler_rom": "rom:C0AAB6",
+      "arg_bytes": 2,
+      "name": "cop_jsr_local",
+      "summary": "Call local COP script subroutine at addr16 immediately, saving return PC in $7F:0004,X (args: addr16)."
+    },
+    {
+      "opcode": "$C9",
+      "opcode_int": 201,
+      "handler_snes": "$80:AAC6",
+      "handler_rom": "rom:C0AAC6",
+      "arg_bytes": 2,
+      "name": "cop_jsr_local_yield",
+      "summary": "Call local COP script subroutine at addr16 starting next frame, saving return PC in $7F:0004,X (args: addr16)."
+    },
+    {
+      "opcode": "$CA",
+      "opcode_int": 202,
+      "handler_snes": "$80:AAD8",
+      "handler_rom": "rom:C0AAD8",
+      "arg_bytes": 1,
+      "name": "cop_loop_begin",
+      "summary": "Begin counted loop (count8 iterations), saving loop counter & PC in $7F:0014/$001E (entities) or $7F:2100/$2102 (aux) (args: count8)."
+    },
+    {
+      "opcode": "$CB",
+      "opcode_int": 203,
+      "handler_snes": "$80:AB0E",
+      "handler_rom": "rom:C0AB0E",
+      "arg_bytes": 0,
+      "name": "cop_loop_end",
+      "summary": "Decrement active loop counter and yield/branch back to COP #$CA loop start until counter reaches 0."
+    },
+    {
+      "opcode": "$CC",
+      "opcode_int": 204,
+      "handler_snes": "$80:AB41",
+      "handler_rom": "rom:C0AB41",
+      "arg_bytes": 1,
+      "name": "cop_flag_set_u8",
+      "summary": "Set global story/event flag bit (0..255) in $0A00..$0A7F via $80:B0B7 (args: flag_u8)."
+    },
+    {
+      "opcode": "$CD",
+      "opcode_int": 205,
+      "handler_snes": "$80:AB51",
+      "handler_rom": "rom:C0AB51",
+      "arg_bytes": 2,
+      "name": "cop_flag_set_u16",
+      "summary": "Set global story/event flag bit (0..1023) in $0A00..$0A7F via $80:B0B7 (args: flag_u16)."
+    },
+    {
+      "opcode": "$CE",
+      "opcode_int": 206,
+      "handler_snes": "$80:AB60",
+      "handler_rom": "rom:C0AB60",
+      "arg_bytes": 1,
+      "name": "cop_flag_clear_u8",
+      "summary": "Clear global story/event flag bit (0..255) in $0A00..$0A7F via $80:B0D8 (args: flag_u8)."
+    },
+    {
+      "opcode": "$CF",
+      "opcode_int": 207,
+      "handler_snes": "$80:AB70",
+      "handler_rom": "rom:C0AB70",
+      "arg_bytes": 2,
+      "name": "cop_flag_clear_u16",
+      "summary": "Clear global story/event flag bit (0..1023) in $0A00..$0A7F via $80:B0D8 (args: flag_u16)."
+    },
+    {
+      "opcode": "$D0",
+      "opcode_int": 208,
+      "handler_snes": "$80:AB7F",
+      "handler_rom": "rom:C0AB7F",
+      "arg_bytes": 4,
+      "name": "cop_branch_flag_u8",
+      "summary": "Test global flag u8 via $80:B0FB; branch to addr16 if flag state matches expected8 (0=clear, nonzero=set) (args: flag_u8, expected8, addr16)."
+    },
+    {
+      "opcode": "$D1",
+      "opcode_int": 209,
+      "handler_snes": "$80:AB8E",
+      "handler_rom": "rom:C0AB8E",
+      "arg_bytes": 5,
+      "name": "cop_branch_flag_u16",
+      "summary": "Test global flag u16 via $80:B0FB; branch to addr16 if flag state matches expected8 (args: flag_u16, expected8, addr16)."
+    },
+    {
+      "opcode": "$D2",
+      "opcode_int": 210,
+      "handler_snes": "$80:ABC2",
+      "handler_rom": "rom:C0ABC2",
+      "arg_bytes": 2,
+      "name": "cop_wait_flag_u8",
+      "summary": "Yield every frame until global flag u8 matches expected8 (args: flag_u8, expected8)."
+    },
+    {
+      "opcode": "$D3",
+      "opcode_int": 211,
+      "handler_snes": "$80:ABD7",
+      "handler_rom": "rom:C0ABD7",
+      "arg_bytes": 3,
+      "name": "cop_wait_flag_u16",
+      "summary": "Yield every frame until global flag u16 matches expected8 (args: flag_u16, expected8)."
+    },
+    {
+      "opcode": "$D4",
+      "opcode_int": 212,
+      "handler_snes": "$80:AC05",
+      "handler_rom": "rom:C0AC05",
+      "arg_bytes": 3,
+      "name": "cop_give_item",
+      "summary": "Give item/stat upgrade item8 via $83:EF97; branch to full_addr16 if inventory is full (args: item8, full_addr16)."
+    },
+    {
+      "opcode": "$D5",
+      "opcode_int": 213,
+      "handler_snes": "$80:AC27",
+      "handler_rom": "rom:C0AC27",
+      "arg_bytes": 1,
+      "name": "cop_remove_item",
+      "summary": "Remove first matching item8 from 16-slot inventory $0AB4..$0AC3 via $83:F08D (args: item8)."
+    },
+    {
+      "opcode": "$D6",
+      "opcode_int": 214,
+      "handler_snes": "$80:AC38",
+      "handler_rom": "rom:C0AC38",
+      "arg_bytes": 3,
+      "name": "cop_bne_has_item",
+      "summary": "Check 16-slot inventory via $83:F0B3; branch to addr16 if player does NOT possess item8 (args: item8, addr16)."
+    },
+    {
+      "opcode": "$D7",
+      "opcode_int": 215,
+      "handler_snes": "$80:AC5A",
+      "handler_rom": "rom:C0AC5A",
+      "arg_bytes": 3,
+      "name": "cop_beq_equipped_item",
+      "summary": "Branch to addr16 if currently equipped item $0AB4[$0AC4] == item8 (args: item8, addr16)."
+    },
+    {
+      "opcode": "$D8",
+      "opcode_int": 216,
+      "handler_snes": "$80:AC82",
+      "handler_rom": "rom:C0AC82",
+      "arg_bytes": 0,
+      "name": "cop_set_room_flag",
+      "summary": "Mark entity's local room clear/defeated flag ($7F:0022,X) in $0A80..$0A9F via $80:B074."
+    },
+    {
+      "opcode": "$D9",
+      "opcode_int": 217,
+      "handler_snes": "$80:AC94",
+      "handler_rom": "rom:C0AC94",
+      "arg_bytes": 4,
+      "name": "cop_jump_indexed",
+      "summary": "Read u8 index from WRAM var16 and jump to tbl16[index] in caller's bank (args: var16, tbl16)."
+    },
+    {
+      "opcode": "$DA",
+      "opcode_int": 218,
+      "handler_snes": "$80:ACC1",
+      "handler_rom": "rom:C0ACC1",
+      "arg_bytes": 1,
+      "name": "cop_sleep_u8",
+      "summary": "Sleep/yield for frames8 frames ($08 = frames8) (args: frames8)."
+    },
+    {
+      "opcode": "$DB",
+      "opcode_int": 219,
+      "handler_snes": "$80:ACD6",
+      "handler_rom": "rom:C0ACD6",
+      "arg_bytes": 2,
+      "name": "cop_sleep_u16",
+      "summary": "Sleep/yield for frames16 frames ($08 = frames16) (args: frames16)."
+    },
+    {
+      "opcode": "$DC",
+      "opcode_int": 220,
+      "handler_snes": "$80:ACDF",
+      "handler_rom": "rom:C0ACDF",
+      "arg_bytes": 0,
+      "name": "cop_camera_scroll_down",
+      "summary": "Scroll camera down by $06E2 via $80:B136, clamping to room bottom bound $06DC."
+    },
+    {
+      "opcode": "$DD",
+      "opcode_int": 221,
+      "handler_snes": "$80:AD17",
+      "handler_rom": "rom:C0AD17",
+      "arg_bytes": 0,
+      "name": "cop_camera_scroll_up",
+      "summary": "Scroll camera up by $06E2 via $80:B136, clamping to room top bound $06DA."
+    },
+    {
+      "opcode": "$DE",
+      "opcode_int": 222,
+      "handler_snes": "$80:AD57",
+      "handler_rom": "rom:C0AD57",
+      "arg_bytes": 0,
+      "name": "cop_camera_scroll_right",
+      "summary": "Scroll camera right by $06E0 via $80:B136, clamping to room right bound $06D8."
+    },
+    {
+      "opcode": "$DF",
+      "opcode_int": 223,
+      "handler_snes": "$80:AD8F",
+      "handler_rom": "rom:C0AD8F",
+      "arg_bytes": 0,
+      "name": "cop_camera_scroll_left",
+      "summary": "Scroll camera left by $06E0 via $80:B136, clamping to room left bound $06D6."
+    },
+    {
+      "opcode": "$E0",
+      "opcode_int": 224,
+      "handler_snes": "$80:A5F7",
+      "handler_rom": "rom:C0A5F7",
+      "arg_bytes": 0,
+      "name": "cop_destroy_self_immediate",
+      "summary": "Unlink and destroy self (cascade-destroying linked children) and free entity slot immediately."
+    },
+    {
+      "opcode": "$E1",
+      "opcode_int": 225,
+      "handler_snes": "$80:AA74",
+      "handler_rom": "rom:C0AA74",
+      "arg_bytes": 0,
+      "name": "cop_script_ret_ffff",
+      "summary": "Return from local COP subroutine using $7F:0004,X with A=$FFFF sentinel (or yield)."
+    },
+    {
+      "opcode": "$E2",
+      "opcode_int": 226,
+      "handler_snes": "$80:AA47",
+      "handler_rom": "rom:C0AA47",
+      "arg_bytes": 3,
+      "name": "cop_set_next_script_ptr",
+      "summary": "Set entity next-frame resume PC/bank ($00, $02) to ptr24 without jumping or yielding immediately (args: ptr24)."
+    }
+  ]
+}

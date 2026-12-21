@@ -1,0 +1,8 @@
+schema_version = 1
+
+[rom]
+slug = "gaia"
+title = "ILLUSION OF GAIA USA"
+sha256 = "32adc048fd89228a4310c03df243e83de7d436cdb2460b4cc83ade20d359b2bd"
+crc32 = "1c3848c0"
+mapper = "HiROM"

@@ -1,0 +1,8 @@
+schema_version = 1
+
+[rom]
+slug = "questformoney"
+title = "UWOLQUESTFORMONEY"
+sha256 = "dde3159ee982715d7932a96344994b75798676f7df5411f3517eb0c3b6061e90"
+crc32 = "e3bf975f"
+mapper = "LoROM"

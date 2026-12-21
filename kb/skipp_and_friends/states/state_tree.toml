@@ -1,0 +1,641 @@
+# Save State Tree & Metadata
+
+[[states]]
+slot = "00_title"
+parent_slot = ""
+title = "Skipp and Friends Title Screen"
+description = ""
+tags = ""
+summary_stats = "Frame 1576"
+frame = 1576
+
+[[states]]
+slot = "01_level1_start"
+parent_slot = "00_title"
+title = "Level 1 Start (Apple in Cell)"
+description = ""
+tags = ""
+summary_stats = "Frame 2194"
+frame = 2194
+
+[[states]]
+slot = "probe_base"
+parent_slot = "01_level1_start"
+title = "Probe Baseline"
+description = ""
+tags = ""
+summary_stats = "Frame 2198"
+frame = 2198
+
+[[states]]
+slot = "02_level2_start"
+parent_slot = "01_level1_start"
+title = "Level 2 Start (Gameplay)"
+description = ""
+tags = ""
+summary_stats = "Frame 5425"
+frame = 5425
+
+[[states]]
+slot = "03_level3_start"
+parent_slot = "02_level2_start"
+title = "Level 3 Start"
+description = ""
+tags = ""
+summary_stats = "Frame 9185"
+frame = 9185
+
+[[states]]
+slot = "04_level4_start"
+parent_slot = "03_level3_start"
+title = "Stage 4 Start"
+description = ""
+tags = ""
+summary_stats = "Frame 14812"
+frame = 14812
+
+[[states]]
+slot = "04_stage4_mid"
+parent_slot = "04_level4_start"
+title = "Stage 4 Tunnel Open"
+description = ""
+tags = ""
+summary_stats = "Frame 15817"
+frame = 15817
+
+[[states]]
+slot = "04_apple_bot"
+parent_slot = "04_stage4_mid"
+title = "Stage 4 Apple Bottom"
+description = ""
+tags = ""
+summary_stats = "Frame 16141"
+frame = 16141
+
+[[states]]
+slot = "04_ready_sprint"
+parent_slot = "04_stage4_mid"
+title = "Stage 4 Ready Sprint"
+description = ""
+tags = ""
+summary_stats = "Frame 16839"
+frame = 16839
+
+[[states]]
+slot = "05_level5_start"
+parent_slot = "04_ready_sprint"
+title = "Stage 5 Gameplay Start"
+description = ""
+tags = ""
+summary_stats = "Frame 19259"
+frame = 19259
+
+[[states]]
+slot = "04_skipp_last"
+parent_slot = "04_ready_sprint"
+title = "Stage 4 Skipp Last"
+description = ""
+tags = ""
+summary_stats = "Frame 17491"
+frame = 17491
+
+[[states]]
+slot = "04_clean_bot"
+parent_slot = "04_stage4_mid"
+title = "Stage 4 All Alive"
+description = ""
+tags = ""
+summary_stats = "Frame 16311"
+frame = 16311
+
+[[states]]
+slot = "04_skipp_bot"
+parent_slot = "04_clean_bot"
+title = "Stage 4 Skipp Ready"
+description = ""
+tags = ""
+summary_stats = "Frame 16714"
+frame = 16714
+
+[[states]]
+slot = "05_stage5_door1"
+parent_slot = "05_level5_start"
+title = "Stage 5 Top Room Open"
+description = ""
+tags = ""
+summary_stats = "Frame 20019"
+frame = 20019
+
+[[states]]
+slot = "05_clean"
+parent_slot = "05_level5_start"
+title = "Stage 5 Clean Spawn"
+description = ""
+tags = ""
+summary_stats = "Frame 19454"
+frame = 19454
+
+[[states]]
+slot = "05_mid_clean"
+parent_slot = "05_clean"
+title = "Stage 5 All Past x=25"
+description = ""
+tags = ""
+summary_stats = "Frame 21310"
+frame = 21310
+
+[[states]]
+slot = "05_e5_east"
+parent_slot = "05_mid_clean"
+title = "Stage 5 Block East"
+description = ""
+tags = ""
+summary_stats = "Frame 22284"
+frame = 22284
+
+[[states]]
+slot = "05_east_shaft"
+parent_slot = "05_clean"
+title = "Stage 5 East Shaft Full HP"
+description = ""
+tags = ""
+summary_stats = "Frame 21451"
+frame = 21451
+
+[[states]]
+slot = "05_east_full"
+parent_slot = "05_clean"
+title = "Stage 5 East Shaft Ready"
+description = ""
+tags = ""
+summary_stats = "Frame 21510"
+frame = 21510
+
+[[states]]
+slot = "05_east_ready2"
+parent_slot = "05_clean"
+title = "Stage 5 East Ready w/ Key"
+description = ""
+tags = ""
+summary_stats = "Frame 21466"
+frame = 21466
+
+[[states]]
+slot = "05_east_card1"
+parent_slot = "05_clean"
+title = "Stage 5 East w/ Cardkey=1"
+description = ""
+tags = ""
+summary_stats = "Frame 21464"
+frame = 21464
+
+[[states]]
+slot = "05_crate_x46"
+parent_slot = "05_east_card1"
+title = "05_crate_x46"
+description = ""
+tags = ""
+summary_stats = "Frame 24215"
+frame = 24215
+
+[[states]]
+slot = "05_crate_at_46_14"
+parent_slot = "05_crate_x46"
+title = "05_crate_at_46_14"
+description = ""
+tags = ""
+summary_stats = "Frame 25941"
+frame = 25941
+
+[[states]]
+slot = "05_laser21_blocked"
+parent_slot = "05_crate_x46"
+title = "05_laser21_blocked"
+description = ""
+tags = ""
+summary_stats = "Frame 25002"
+frame = 25002
+
+[[states]]
+slot = "06_level6_start"
+parent_slot = "05_laser21_blocked"
+title = "06_level6_start"
+description = ""
+tags = ""
+summary_stats = "Frame 27309"
+frame = 27309
+
+[[states]]
+slot = "06_apple_freed"
+parent_slot = "06_level6_start"
+title = "06_apple_freed"
+description = ""
+tags = ""
+summary_stats = "Frame 28347"
+frame = 28347
+
+[[states]]
+slot = "06_skipp_at_34_11"
+parent_slot = "06_level6_start"
+title = "06_skipp_at_34_11"
+description = ""
+tags = ""
+summary_stats = "Frame 28458"
+frame = 28458
+
+[[states]]
+slot = "06_wedge_freed"
+parent_slot = "06_level6_start"
+title = "06_wedge_freed"
+description = ""
+tags = ""
+summary_stats = "Frame 28298"
+frame = 28298
+
+[[states]]
+slot = "06_center_clear"
+parent_slot = "06_wedge_freed"
+title = "06_center_clear"
+description = ""
+tags = ""
+summary_stats = "Frame 29723"
+frame = 29723
+
+[[states]]
+slot = "_tmp_28_14"
+parent_slot = "06_wedge_freed"
+title = "_tmp_28_14"
+description = ""
+tags = ""
+summary_stats = "Frame 28614"
+frame = 28614
+
+[[states]]
+slot = "_tmp_29_12"
+parent_slot = "_tmp_28_14"
+title = "_tmp_29_12"
+description = ""
+tags = ""
+summary_stats = "Frame 28654"
+frame = 28654
+
+[[states]]
+slot = "_tmp_44_12"
+parent_slot = "_tmp_28_14"
+title = "_tmp_44_12"
+description = ""
+tags = ""
+summary_stats = "Frame 28841"
+frame = 28841
+
+[[states]]
+slot = "06_apple_has_key2"
+parent_slot = "06_apple_freed"
+title = "06_apple_has_key2"
+description = ""
+tags = ""
+summary_stats = "Frame 28810"
+frame = 28810
+
+[[states]]
+slot = "06_apple_safe_43_11"
+parent_slot = "06_apple_freed"
+title = "06_apple_safe_43_11"
+description = ""
+tags = ""
+summary_stats = "Frame 28826"
+frame = 28826
+
+[[states]]
+slot = "06_all_freed"
+parent_slot = "06_apple_safe_43_11"
+title = "06_all_freed"
+description = ""
+tags = ""
+summary_stats = "Frame 29211"
+frame = 29211
+
+[[states]]
+slot = "07_level7_start"
+parent_slot = "06_center_clear"
+title = "07_level7_start"
+description = ""
+tags = ""
+summary_stats = "Frame 32289"
+frame = 32289
+
+[[states]]
+slot = "07_past_start_lasers"
+parent_slot = "07_level7_start"
+title = "07_past_start_lasers"
+description = ""
+tags = ""
+summary_stats = "Frame 32804"
+frame = 32804
+
+[[states]]
+slot = "07_apple_top_ready"
+parent_slot = "07_past_start_lasers"
+title = "07_apple_top_ready"
+description = ""
+tags = ""
+summary_stats = "Frame 34550"
+frame = 34550
+
+[[states]]
+slot = "07_skipp_east"
+parent_slot = "07_level7_start"
+title = "07_skipp_east"
+description = ""
+tags = ""
+summary_stats = "Frame 32710"
+frame = 32710
+
+[[states]]
+slot = "07_skipp_apple_top"
+parent_slot = "07_skipp_east"
+title = "07_skipp_apple_top"
+description = ""
+tags = ""
+summary_stats = "Frame 33589"
+frame = 33589
+
+[[states]]
+slot = "_tmp_wedge_inv"
+parent_slot = "07_skipp_east"
+title = "_tmp_wedge_inv"
+description = ""
+tags = ""
+summary_stats = "Frame 33063"
+frame = 33063
+
+[[states]]
+slot = "07_skipp_wedge_east"
+parent_slot = "07_skipp_east"
+title = "07_skipp_wedge_east"
+description = ""
+tags = ""
+summary_stats = "Frame 33383"
+frame = 33383
+
+[[states]]
+slot = "07_all_3_east"
+parent_slot = "07_skipp_wedge_east"
+title = "07_all_3_east"
+description = ""
+tags = ""
+summary_stats = "Frame 33881"
+frame = 33881
+
+[[states]]
+slot = "08_level8_start"
+parent_slot = "07_all_3_east"
+title = "08_level8_start"
+description = ""
+tags = ""
+summary_stats = "Frame 35610"
+frame = 35610
+
+[[states]]
+slot = "_tmp_s8_t1"
+parent_slot = "08_level8_start"
+title = "_tmp_s8_t1"
+description = ""
+tags = ""
+summary_stats = "Frame 35840"
+frame = 35840
+
+[[states]]
+slot = "_tmp_s8_apple"
+parent_slot = "08_level8_start"
+title = "_tmp_s8_apple"
+description = ""
+tags = ""
+summary_stats = "Frame 35852"
+frame = 35852
+
+[[states]]
+slot = "08_all_tier2"
+parent_slot = "08_level8_start"
+title = "08_all_tier2"
+description = ""
+tags = ""
+summary_stats = "Frame 36888"
+frame = 36888
+
+[[states]]
+slot = "08_skipp_t3_ready"
+parent_slot = "08_all_tier2"
+title = "08_skipp_t3_ready"
+description = ""
+tags = ""
+summary_stats = "Frame 37996"
+frame = 37996
+
+[[states]]
+slot = "08_crates_prestaged"
+parent_slot = "08_all_tier2"
+title = "08_crates_prestaged"
+description = ""
+tags = ""
+summary_stats = "Frame 38407"
+frame = 38407
+
+[[states]]
+slot = "08_self_plugged"
+parent_slot = "08_crates_prestaged"
+title = "08_self_plugged"
+description = ""
+tags = ""
+summary_stats = "Frame 38684"
+frame = 38684
+
+[[states]]
+slot = "08_wedge_in_t3"
+parent_slot = "08_self_plugged"
+title = "08_wedge_in_t3"
+description = ""
+tags = ""
+summary_stats = "Frame 39324"
+frame = 39324
+
+[[states]]
+slot = "08_all_tier3"
+parent_slot = "08_wedge_in_t3"
+title = "08_all_tier3"
+description = ""
+tags = ""
+summary_stats = "Frame 39640"
+frame = 39640
+
+[[states]]
+slot = "08_shaft_laser_off"
+parent_slot = "08_all_tier3"
+title = "08_shaft_laser_off"
+description = ""
+tags = ""
+summary_stats = "Frame 39986"
+frame = 39986
+
+[[states]]
+slot = "08_shaft_unblocked"
+parent_slot = "08_all_tier3"
+title = "08_shaft_unblocked"
+description = ""
+tags = ""
+summary_stats = "Frame 40168"
+frame = 40168
+
+[[states]]
+slot = "08_shaft_completely_empty"
+parent_slot = "08_all_tier3"
+title = "08_shaft_completely_empty"
+description = ""
+tags = ""
+summary_stats = "Frame 40534"
+frame = 40534
+
+[[states]]
+slot = "08_ent5_dead_222"
+parent_slot = "08_all_tier2"
+title = "08_ent5_dead_222"
+description = ""
+tags = ""
+summary_stats = "Frame 37529"
+frame = 37529
+
+[[states]]
+slot = "08_self_plugged_2hp"
+parent_slot = "08_ent5_dead_222"
+title = "08_self_plugged_2hp"
+description = ""
+tags = ""
+summary_stats = "Frame 38834"
+frame = 38834
+
+[[states]]
+slot = "08_tmp_after_s3"
+parent_slot = "08_self_plugged_2hp"
+title = "08_tmp_after_s3"
+description = ""
+tags = ""
+summary_stats = "Frame 39166"
+frame = 39166
+
+[[states]]
+slot = "08_tmp_s3_clean"
+parent_slot = "08_self_plugged_2hp"
+title = "08_tmp_s3_clean"
+description = ""
+tags = ""
+summary_stats = "Frame 39058"
+frame = 39058
+
+[[states]]
+slot = "08_all_tier3_full_hp"
+parent_slot = "08_self_plugged_2hp"
+title = "08_all_tier3_full_hp"
+description = ""
+tags = ""
+summary_stats = "Frame 39580"
+frame = 39580
+
+[[states]]
+slot = "09_final_boss_start"
+parent_slot = "08_all_tier3_full_hp"
+title = "09_final_boss_start"
+description = ""
+tags = ""
+summary_stats = "Frame 41641"
+frame = 41641
+
+[[states]]
+slot = "09_boss_hp6"
+parent_slot = "09_final_boss_start"
+title = "09_boss_hp6"
+description = ""
+tags = ""
+summary_stats = "Frame 41747"
+frame = 41747
+
+[[states]]
+slot = "09_boss_hp5"
+parent_slot = "09_boss_hp6"
+title = "09_boss_hp5"
+description = ""
+tags = ""
+summary_stats = "Frame 41813"
+frame = 41813
+
+[[states]]
+slot = "09_boss_hp4"
+parent_slot = "09_boss_hp5"
+title = "09_boss_hp4"
+description = ""
+tags = ""
+summary_stats = "Frame 41919"
+frame = 41919
+
+[[states]]
+slot = "09_boss_hp3"
+parent_slot = "09_boss_hp4"
+title = "09_boss_hp3"
+description = ""
+tags = ""
+summary_stats = "Frame 42001"
+frame = 42001
+
+[[states]]
+slot = "09_boss_hp2"
+parent_slot = "09_boss_hp3"
+title = "09_boss_hp2"
+description = ""
+tags = ""
+summary_stats = "Frame 42091"
+frame = 42091
+
+[[states]]
+slot = "09_boss_hp1"
+parent_slot = "09_boss_hp2"
+title = "09_boss_hp1"
+description = ""
+tags = ""
+summary_stats = "Frame 42189"
+frame = 42189
+
+[[states]]
+slot = "09_boss_hp0"
+parent_slot = "09_boss_hp1"
+title = "09_boss_hp0"
+description = ""
+tags = ""
+summary_stats = "Frame 42255"
+frame = 42255
+
+[[states]]
+slot = "09_boss_defeated"
+parent_slot = "09_boss_hp0"
+title = "09_boss_defeated"
+description = ""
+tags = ""
+summary_stats = "Frame 42255"
+frame = 42255
+
+[[states]]
+slot = "10_ending_victory"
+parent_slot = "09_boss_defeated"
+title = "10_ending_victory"
+description = ""
+tags = ""
+summary_stats = "Frame 45147"
+frame = 45147
+
+[[states]]
+slot = "11_credits_roll"
+parent_slot = "10_ending_victory"
+title = "11_credits_roll"
+description = ""
+tags = ""
+summary_stats = "Frame 46839"
+frame = 46839
+
