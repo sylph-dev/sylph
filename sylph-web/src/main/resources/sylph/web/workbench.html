@@ -33,7 +33,9 @@
         <button id="btnPanelsMenu" class="btn teal" onclick="togglePanelsMenu(event)" data-help-title="Game Panels" data-help="Choose which game panels (from plugins: HUD, stats, items, maps...) and optional built-in views to show. Hidden panels cost nothing - they are never rendered.">🧩 Panels ▾</button>
         <div id="panelsMenu" class="panels-menu" hidden></div>
       </span>
-      <button id="btnPlayModeToggle" class="btn green" onclick="togglePlayMode()" data-help-title="Human Play Mode (60 FPS + Keyboard)" data-help="Switch to a clean 60 FPS playable emulator view with real SNES audio and ESDF / IJKL / A ; / V N keyboard controls.">🕹 Play Mode</button>
+      <button id="btnTopRec" class="btn" onclick="toggleRecording()" data-help-title="Record Gameplay Video &amp; GIF" data-help="Record live SNES gameplay at 60 FPS with S-DSP audio, then export as .webm/.mp4 video or pixel-perfect animated .gif.">⏺ Rec</button>
+      <span id="topRecBadge" class="badge rec-badge" style="display:none;">● 0:00 · 0f</span>
+      <button id="btnPlayModeToggle" class="btn green" onclick="togglePlayMode()" data-help-title="Human Play Mode (60 FPS + Keyboard)" data-help="Switch to a clean 60 FPS playable emulator view with real SNES audio and ESDF / IJKL / A ; / V (Select) N (Start) keyboard controls.">🕹 Play Mode</button>
       <button id="btnViewToggle" class="btn" onclick="toggleWorkbenchView()" data-help-title="Lean Game View / Full Workbench" data-help="Lean view shows just the game, its HUD and the panels you pick. Workbench view restores every reverse-engineering tool (disassembler, ROM map, sprites, audio...).">🔬 Workbench</button>
       <button id="btnOpenPluginModal" class="btn teal" onclick="openGamePluginModal()" data-help-title="Game-Specific UI Protocol (ui/workbench.json)" data-help="Inspect, edit, or author custom HUD gauges, joypad tooltips, what-if mod buttons, and live WRAM entity tables for this specific game!">🧩 Game UI Plugin</button>
       <button id="btnOpenIsaModal" class="btn" onclick="openIsaGuideModal()" data-help-title="65C816 Assembly &amp; SNES Hardware Reference" data-help="Searchable encyclopedia of all 92 WDC 65C816 instructions, 8/16-bit M/X flag rules, addressing modes, and SNES PPU/DMA/APU registers.">📚 65C816 &amp; SNES Guide</button>
@@ -131,6 +133,8 @@
             <select id="playSlotSelect" class="input-txt play-select" style="min-width:125px;" title="Select save state checkpoint"></select>
             <button class="btn sm" onclick="playLoadSelectedSlot()" title="Load selected checkpoint">↻ Load</button>
             <button class="btn sm teal" onclick="playQuickSave()" title="Save quick checkpoint">💾 Save</button>
+            <button id="btnPlayRec" class="btn sm" onclick="toggleRecording()" title="Record 60 FPS gameplay video (.webm/.mp4) &amp; animated GIF (.gif)">⏺ Rec</button>
+            <span id="playRecBadge" class="badge rec-badge" style="display:none;">● 0:00 · 0f</span>
             <span id="playFpsBadge" class="badge blue">PAUSED</span>
           </div>
         </div>
@@ -165,8 +169,8 @@
           </div>
           <div class="play-key-group">
             <span class="play-key-title">Menu</span>
-            <kbd class="kcap" data-btn="Start"><b>V</b> Start</kbd>
-            <kbd class="kcap" data-btn="Select"><b>N</b> Select</kbd>
+            <kbd class="kcap" data-btn="Select"><b>V</b> Select</kbd>
+            <kbd class="kcap" data-btn="Start"><b>N</b> Start</kbd>
           </div>
           <div class="play-key-group play-key-meta">
             <span><b>Space</b> Play/Pause · <b>Tab</b> 2× Hold · <b>Backspace</b> Rewind</span>
@@ -775,6 +779,61 @@
             <button class="btn sm" style="color:#f85149;border-color:rgba(248,81,73,0.4);" onclick="removeRomLabelFromModal()">🗑 Remove Manual Label</button>
             <button class="btn sm green" onclick="saveRomLabelFromModal()">💾 Save Custom Mapping</button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAMEPLAY RECORDING EXPORT MODAL (.webm/.mp4 + pure-JS GIF89a) -->
+  <div id="recExportModal" class="modal-backdrop" onclick="if (event.target === this) closeRecExportModal()">
+    <div class="modal-card" style="max-width:560px;">
+      <div class="modal-head">
+        <div>
+          <b style="font-size:13.5px;color:var(--accent-cyan);">🎬 Export Gameplay Recording</b>
+          <div id="recExportSummary" style="font-size:11px;color:var(--txt-muted);margin-top:2px;">Ready to export.</div>
+        </div>
+        <button class="btn sm" onclick="closeRecExportModal()">✕ Close</button>
+      </div>
+      <div class="modal-body" style="padding:14px;">
+        <div class="rec-export-section">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div>
+              <b style="font-size:12px;color:var(--txt-main);">1. Video Export (60 FPS + Live Audio)</b>
+              <div id="recVideoMeta" style="font-size:11px;color:var(--txt-muted);margin-top:2px;">Browser MediaRecorder (crisp 2× nearest-neighbor + stereo S-DSP audio)</div>
+            </div>
+            <button id="btnRecDownloadVideo" class="btn green" onclick="downloadRecordedVideo()">⬇ Download Video</button>
+          </div>
+        </div>
+
+        <div class="rec-export-section" style="margin-top:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <div>
+              <b style="font-size:12px;color:var(--txt-main);">2. Animated GIF Export (Pure-JS GIF89a)</b>
+              <div id="recGifMeta" style="font-size:11px;color:var(--txt-muted);margin-top:2px;">Pixel-perfect 256-color LZW GIF with dirty-rect compression (no ffmpeg needed)</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <label class="play-ctrl-lbl">Scale
+              <select id="recGifScale" class="input-txt play-select">
+                <option value="1" selected>1× (256×224)</option>
+                <option value="2">2× (512×448)</option>
+              </select>
+            </label>
+            <label class="play-ctrl-lbl">Max FPS
+              <select id="recGifFps" class="input-txt play-select">
+                <option value="20">20 fps (compact)</option>
+                <option value="30" selected>30 fps (balanced)</option>
+                <option value="50">50 fps (smooth)</option>
+              </select>
+            </label>
+            <button id="btnRecExportGif" class="btn teal" onclick="exportRecordedGif()">🎞 Export GIF (.gif)</button>
+          </div>
+          <div id="recGifProgress" class="mono" style="font-size:11px;color:var(--accent-cyan);margin-top:8px;min-height:16px;"></div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button class="btn sm" style="color:#f85149;border-color:rgba(248,81,73,0.4);" onclick="discardRecording()">🗑 Discard Recording</button>
+          <button class="btn sm" onclick="closeRecExportModal()">Done</button>
         </div>
       </div>
     </div>

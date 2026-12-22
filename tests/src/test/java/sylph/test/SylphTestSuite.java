@@ -2869,8 +2869,25 @@ public final class SylphTestSuite {
     }
     assertEquals(detB.stateHashHex(), detA.stateHashHex(), "stepLivePlayFrame must be bit-identical to sylph_step");
 
+    // 6. Verify V=Select / N=Start ergonomic keybinding swap & Gameplay Video/GIF Recorder UI+encoder hooks.
+    String wbJs = Files.readString(resolveRepoFile("sylph-web/src/main/resources/sylph/web/workbench.js"));
+    String wbHtml = Files.readString(resolveRepoFile("sylph-web/src/main/resources/sylph/web/workbench.html"));
+    assertTrue(wbJs.contains("KeyV: 'Select'"), "workbench.js maps KeyV -> Select");
+    assertTrue(wbJs.contains("KeyN: 'Start'"), "workbench.js maps KeyN -> Start");
+    assertTrue(!wbJs.contains("KeyV: 'Start'") && !wbJs.contains("KeyN: 'Select'"),
+        "workbench.js does not retain old V=Start / N=Select mapping");
+    assertTrue(wbHtml.contains("<b>V</b> Select") && wbHtml.contains("<b>N</b> Start"),
+        "workbench.html on-screen keycap legend shows V=Select and N=Start");
+    assertTrue(wbHtml.contains("id=\"btnPlayRec\"") && wbHtml.contains("id=\"btnTopRec\"")
+        && wbHtml.contains("id=\"recExportModal\""),
+        "workbench.html exposes Rec buttons in Play Mode & Workbench plus export modal");
+    assertTrue(wbJs.contains("SylphGifEncoder") && wbJs.contains("MediaRecorder")
+        && wbJs.contains("function toggleRecording()") && wbJs.contains("function downloadRecordedVideo()")
+        && wbJs.contains("async function exportRecordedGif()"),
+        "workbench.js exposes Gameplay Recorder (.webm/.mp4 + pure-JS GIF89a)");
+
     System.out.println("  -> PASS (SylphVersion=" + sylph.core.SylphVersion.current()
-        + ", LZ4 lossless, /api/play stream + FLAG_PLAY_RUNNING, agent auto-pause, rewind clear & determinism verified)");
+        + ", LZ4 lossless, /api/play stream + FLAG_PLAY_RUNNING, V=Select/N=Start, Video/GIF89a recorder & determinism verified)");
     passedTests++;
   }
 

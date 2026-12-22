@@ -64,7 +64,7 @@
 | **D-Pad** | `E` (Up), `S` (Left), `D` (Down), `F` (Right) |
 | **Face Buttons** | `I` (X), `J` (Y), `K` (B), `L` (A) |
 | **Shoulders** | `A` (L), `;` (R) |
-| **System** | `V` (Start), `N` (Select) |
+| **System** | `V` (Select), `N` (Start) |
 
 ## Using Sylph as a Java 17 Library
 

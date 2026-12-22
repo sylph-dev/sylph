@@ -78,7 +78,10 @@ Opening `?view=play` (or toggling **Play Mode** in the top bar) switches the vie
 - **Default Keyboard Layout (gamepad-friendly ergonomic split):**
   - **D-Pad:** `E` (Up), `S` (Left), `D` (Down), `F` (Right)
   - **Face Buttons:** `I` (X), `J` (Y), `K` (B), `L` (A)
-  - **Shoulders & System:** `A` (L), `;` (R), `V` (Start), `N` (Select)
+  - **Shoulders & System:** `A` (L), `;` (R), `V` (Select), `N` (Start)
+- **Gameplay Video & Animated GIF Recorder (`⏺ Rec` / `⏹ Stop`):** Available in both `?view=play` and Workbench toolbars with zero overhead when idle and zero impact on emulation determinism (`state_hash` untouched):
+  - **Video Export (`.webm` / `.mp4`):** Browser `MediaRecorder` captures the live SNES canvas at 60 FPS (crisp 2× `512×448` nearest-neighbor pixel art) mixed with the live Web Audio 32,040 Hz stereo S-DSP audio track, downloading directly as `sylph-<slug>-<timestamp>.webm` (or `.mp4`).
+  - **Animated GIF Export (`.gif`):** Built-in zero-dependency pure-JS **GIF89a** encoder (256-color lossless/quantized Local Color Table + dirty-rect bounding boxes + LZW) with configurable `1×`/`2×` scale and `20`/`30`/`50` fps cap — no `ffmpeg` required.
 - **Streaming Codec (`GET /api/play/stream`):** Per-client lossless **Indexed-8-bit + Persistent-Palette XOR-Delta + LZ4** video frames (~`1–8 KB/frame`) paired with continuous 32,040 Hz stereo S-DSP PCM audio via Web Audio, closing `/events` SSE while playing to eliminate workbench overhead. Supports optional `30fps Lite` video throttling for constrained links, carries server running/paused state in packet header bit 20, and auto-reconnects cleanly after server restarts.
 - **Control Endpoints & Agent Safety:** `POST /api/play/control` (start/pause/fps/audio/video-rate) and `POST /api/play/input` (live controller bitmask updates). Hidden browser tabs auto-pause cleanly, and state-mutating `/api/tool` calls (`sylph_step`, `sylph_run_until`, `sylph_plan`, `sylph_state` `load`/`import`/`switch_session`/`rewind`/`scrub`, `sylph_poke`, etc.) pause Play Mode automatically before executing so live emulation never races with or runs away past an agent-parked state.
 

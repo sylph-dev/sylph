@@ -148,9 +148,9 @@ const ISA_QUICK_REF = [
 ];
 
 const compImg = new Image();
-compImg.onload = () => { if (screenMode === 'composite') { ctx.clearRect(0, 0, 256, 224); ctx.drawImage(compImg, 0, 0); } };
+compImg.onload = () => { if (screenMode === 'composite') { ctx.clearRect(0, 0, 256, 224); ctx.drawImage(compImg, 0, 0); if (recActive) recCaptureFrameFromCanvas(); } };
 const sprLayerImg = new Image();
-sprLayerImg.onload = () => { if (screenMode === 'sprite_only') { ctx.clearRect(0, 0, 256, 224); ctx.drawImage(sprLayerImg, 0, 0); } };
+sprLayerImg.onload = () => { if (screenMode === 'sprite_only') { ctx.clearRect(0, 0, 256, 224); ctx.drawImage(sprLayerImg, 0, 0); if (recActive) recCaptureFrameFromCanvas(); } };
 const sheetImg = new Image();
 sheetImg.onload = () => { sctx.clearRect(0, 0, 128, 256); sctx.drawImage(sheetImg, 0, 0); };
 
@@ -2524,7 +2524,7 @@ function renderTurboBadge(perf) {
 const PLAY_BTN_BIT = {
   B: 0, Y: 1, Select: 2, Start: 3, Up: 4, Down: 5, Left: 6, Right: 7, A: 8, X: 9, L: 10, R: 11
 };
-// User ergonomic mapping: ESDF (D-pad), IJKL (X/Y/B/A), A/; (L/R), V/N (Start/Select), plus Arrow fallback
+// User ergonomic mapping: ESDF (D-pad), IJKL (X/Y/B/A), A/; (L/R), V/N (Select/Start), plus Arrow fallback
 const PLAY_KEY_TO_BTN = {
   KeyE: 'Up',
   KeyS: 'Left',
@@ -2540,8 +2540,8 @@ const PLAY_KEY_TO_BTN = {
   KeyL: 'A',
   KeyA: 'L',
   Semicolon: 'R',
-  KeyV: 'Start',
-  KeyN: 'Select'
+  KeyV: 'Select',
+  KeyN: 'Start'
 };
 
 const RGB555_LUT = new Uint32Array(32768);
@@ -2867,6 +2867,7 @@ function schedulePcmAudio(bytes, byteOffset, byteLen) {
   const src = playAudioCtx.createBufferSource();
   src.buffer = buf;
   src.connect(playAudioCtx.destination);
+  if (recAudioDest) src.connect(recAudioDest);
   src.start(playNextAudioTime);
   playNextAudioTime += buf.duration;
 }
@@ -3207,6 +3208,7 @@ async function startPlayStream(isReconnect = false) {
         }
         if (needPaint) {
           ctx.putImageData(playFrameImageData, 0, 0);
+          if (recActive) recCaptureFrameFromU32(playFrameU32);
         }
         highlightPlayButtons(lastMaskInBatch);
 
@@ -3349,6 +3351,616 @@ async function playRewindStep() {
       updatePlayUiControls();
     }
   } catch (e) { /* ignore */ }
+}
+
+// =====================================================================================
+// Gameplay Recorder: 60 FPS Video (.webm/.mp4 + live S-DSP audio) & Pure-JS GIF89a
+// =====================================================================================
+const REC_MAX_GIF_FRAMES = 1800; // cap raw 256x224 GIF frames (~30-60s active motion)
+let recActive = false;
+let recStartTimeMs = 0;
+let recElapsedMs = 0;
+let recFrameCount = 0;
+let recTimerId = null;
+let recMediaRecorder = null;
+let recVideoChunks = [];
+let recVideoBlob = null;
+let recVideoMime = '';
+let recVideoExt = 'webm';
+let recAudioDest = null;
+let recScaledCanvas = null;
+let recScaledCtx = null;
+let recGifFrames = []; // [{ pixels: Uint32Array(57344), tMs: number }]
+let recGifExporting = false;
+
+function recGameSlug() {
+  const badge = document.getElementById('cartTitleBadge');
+  const raw = (badge && badge.textContent ? badge.textContent : 'snes')
+    .replace(/^ROM:\s*/i, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return raw || 'snes';
+}
+
+function recTimestampTag() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+
+function recFormatDuration(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function updateRecUi() {
+  const btnPlay = document.getElementById('btnPlayRec');
+  const btnTop = document.getElementById('btnTopRec');
+  const badgePlay = document.getElementById('playRecBadge');
+  const badgeTop = document.getElementById('topRecBadge');
+  const label = recActive ? '⏹ Stop' : '⏺ Rec';
+  const badgeTxt = `● ${recFormatDuration(recActive ? (performance.now() - recStartTimeMs) : recElapsedMs)} · ${recFrameCount}f`;
+  for (const b of [btnPlay, btnTop]) {
+    if (!b) continue;
+    b.textContent = label;
+    b.classList.toggle('rec-active', recActive);
+  }
+  for (const bg of [badgePlay, badgeTop]) {
+    if (!bg) continue;
+    bg.style.display = recActive ? 'inline-flex' : 'none';
+    if (recActive) bg.textContent = badgeTxt;
+  }
+}
+
+function pickRecorderMime() {
+  if (typeof MediaRecorder === 'undefined') return { mime: '', ext: 'webm' };
+  const candidates = [
+    { mime: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+    { mime: 'video/webm;codecs=vp8,opus', ext: 'webm' },
+    { mime: 'video/webm', ext: 'webm' },
+    { mime: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
+    { mime: 'video/mp4', ext: 'mp4' }
+  ];
+  for (const c of candidates) {
+    try {
+      if (MediaRecorder.isTypeSupported(c.mime)) return c;
+    } catch (e) { /* ignore */ }
+  }
+  return { mime: '', ext: 'webm' };
+}
+
+function toggleRecording() {
+  if (recActive) {
+    stopRecording();
+  } else {
+    startRecording();
+  }
+}
+
+function startRecording() {
+  if (recActive) return;
+  recVideoChunks = [];
+  recVideoBlob = null;
+  recGifFrames = [];
+  recFrameCount = 0;
+  recStartTimeMs = performance.now();
+  recElapsedMs = 0;
+  recActive = true;
+
+  // Offscreen 2x nearest-neighbor canvas for razor-sharp 512x448 video capture
+  if (!recScaledCanvas) {
+    recScaledCanvas = document.createElement('canvas');
+    recScaledCanvas.width = 512;
+    recScaledCanvas.height = 448;
+    recScaledCtx = recScaledCanvas.getContext('2d');
+    if (recScaledCtx) recScaledCtx.imageSmoothingEnabled = false;
+  }
+  if (recScaledCtx) {
+    recScaledCtx.imageSmoothingEnabled = false;
+    recScaledCtx.drawImage(canvas, 0, 0, 512, 448);
+  }
+
+  // Start MediaRecorder with canvas video stream + optional live Web Audio S-DSP track
+  recMediaRecorder = null;
+  recAudioDest = null;
+  if (typeof MediaRecorder !== 'undefined' && recScaledCanvas && recScaledCanvas.captureStream) {
+    try {
+      const videoStream = recScaledCanvas.captureStream(60);
+      const tracks = [...videoStream.getVideoTracks()];
+      if (playAudioOn) {
+        ensurePlayAudioContext();
+        if (playAudioCtx && typeof playAudioCtx.createMediaStreamDestination === 'function') {
+          recAudioDest = playAudioCtx.createMediaStreamDestination();
+          tracks.push(...recAudioDest.stream.getAudioTracks());
+        }
+      }
+      const combined = new MediaStream(tracks);
+      const chosen = pickRecorderMime();
+      recVideoMime = chosen.mime;
+      recVideoExt = chosen.ext;
+      const opts = chosen.mime ? { mimeType: chosen.mime, videoBitsPerSecond: 4_000_000 } : { videoBitsPerSecond: 4_000_000 };
+      const mr = new MediaRecorder(combined, opts);
+      mr.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) recVideoChunks.push(ev.data);
+      };
+      mr.onstop = () => {
+        const type = recVideoMime || (recVideoChunks[0] && recVideoChunks[0].type) || 'video/webm';
+        recVideoBlob = recVideoChunks.length > 0 ? new Blob(recVideoChunks, { type }) : null;
+        if (type.includes('mp4')) recVideoExt = 'mp4';
+        else recVideoExt = 'webm';
+        refreshRecExportModal();
+      };
+      mr.start(250);
+      recMediaRecorder = mr;
+    } catch (e) {
+      recMediaRecorder = null;
+      recAudioDest = null;
+    }
+  }
+
+  // Capture initial frame immediately so even a short recording has at least 1 frame
+  recCaptureFrameFromCanvas();
+  if (recTimerId) clearInterval(recTimerId);
+  recTimerId = setInterval(updateRecUi, 250);
+  updateRecUi();
+}
+
+function stopRecording() {
+  if (!recActive) return;
+  recActive = false;
+  recElapsedMs = Math.max(1, performance.now() - recStartTimeMs);
+  if (recTimerId) {
+    clearInterval(recTimerId);
+    recTimerId = null;
+  }
+  recAudioDest = null;
+  if (recMediaRecorder && recMediaRecorder.state !== 'inactive') {
+    try {
+      recMediaRecorder.stop();
+    } catch (e) { /* ignore */ }
+  }
+  updateRecUi();
+  openRecExportModal();
+}
+
+function recCaptureFrameFromU32(u32) {
+  if (!recActive) return;
+  if (recScaledCtx) {
+    recScaledCtx.imageSmoothingEnabled = false;
+    recScaledCtx.drawImage(canvas, 0, 0, 512, 448);
+  }
+  recFrameCount++;
+  const tMs = performance.now() - recStartTimeMs;
+  if (recGifFrames.length < REC_MAX_GIF_FRAMES) {
+    // Deduplicate identical consecutive frames to save RAM
+    const prev = recGifFrames.length > 0 ? recGifFrames[recGifFrames.length - 1] : null;
+    if (prev && u32Equal(prev.pixels, u32)) {
+      return;
+    }
+    recGifFrames.push({ pixels: new Uint32Array(u32), tMs });
+  }
+}
+
+function recCaptureFrameFromCanvas() {
+  if (!recActive) return;
+  try {
+    const imgData = ctx.getImageData(0, 0, 256, 224);
+    const u32 = new Uint32Array(imgData.data.buffer);
+    recCaptureFrameFromU32(u32);
+  } catch (e) { /* ignore */ }
+}
+
+function u32Equal(a, b) {
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function openRecExportModal() {
+  const modal = document.getElementById('recExportModal');
+  if (!modal) return;
+  refreshRecExportModal();
+  modal.classList.add('open');
+}
+
+function closeRecExportModal() {
+  const modal = document.getElementById('recExportModal');
+  if (modal) modal.classList.remove('open');
+}
+
+function discardRecording() {
+  recVideoChunks = [];
+  recVideoBlob = null;
+  recGifFrames = [];
+  recFrameCount = 0;
+  recElapsedMs = 0;
+  const prog = document.getElementById('recGifProgress');
+  if (prog) prog.textContent = '';
+  closeRecExportModal();
+}
+
+function refreshRecExportModal() {
+  const sum = document.getElementById('recExportSummary');
+  const vMeta = document.getElementById('recVideoMeta');
+  const btnVid = document.getElementById('btnRecDownloadVideo');
+  const gMeta = document.getElementById('recGifMeta');
+  const btnGif = document.getElementById('btnRecExportGif');
+
+  const sec = (recElapsedMs / 1000).toFixed(1);
+  if (sum) {
+    sum.textContent = `Duration: ${sec}s · ${recFrameCount} painted frames (${recGifFrames.length} unique keyframes captured for GIF)`;
+  }
+  if (btnVid && vMeta) {
+    if (recVideoBlob && recVideoBlob.size > 0) {
+      const kb = (recVideoBlob.size / 1024).toFixed(1);
+      vMeta.textContent = `Ready: ${recVideoBlob.type || 'video/' + recVideoExt} · ${kb} KB (512×448 crisp nearest-neighbor${playAudioOn ? ' + S-DSP audio' : ''})`;
+      btnVid.textContent = `⬇ Download .${recVideoExt}`;
+      btnVid.disabled = false;
+    } else if (recMediaRecorder && recMediaRecorder.state !== 'inactive') {
+      vMeta.textContent = 'Finalizing video container...';
+      btnVid.disabled = true;
+    } else {
+      vMeta.textContent = 'MediaRecorder unavailable in this browser (use Animated GIF export below).';
+      btnVid.disabled = true;
+    }
+  }
+  if (btnGif && gMeta) {
+    btnGif.disabled = recGifFrames.length === 0 || recGifExporting;
+    gMeta.textContent = recGifFrames.length > 0
+      ? `Pure-JS GIF89a encoder (256-color lossless/quantized LZW + dirty-rect · ${recGifFrames.length} keyframes)`
+      : 'No frames captured yet.';
+  }
+}
+
+function triggerBlobDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function downloadRecordedVideo() {
+  if (!recVideoBlob) return;
+  const filename = `sylph-${recGameSlug()}-${recTimestampTag()}.${recVideoExt}`;
+  triggerBlobDownload(recVideoBlob, filename);
+}
+
+// Pure-JS GIF89a Encoder (zero dependencies, 256-color exact/quantized LCT + dirty-rect + LZW)
+const SylphGifEncoder = (() => {
+  function writeU16(out, v) {
+    out.push(v & 0xFF, (v >> 8) & 0xFF);
+  }
+
+  function lzwEncode(indices, minCodeSize, out) {
+    const clearCode = 1 << minCodeSize;
+    const eoiCode = clearCode + 1;
+    out.push(minCodeSize);
+
+    // Byte-packed sub-block writer (max 255 bytes per sub-block)
+    const block = new Uint8Array(256);
+    let blockLen = 0;
+    let bitBuf = 0;
+    let bitCount = 0;
+
+    function flushBlock() {
+      if (blockLen > 0) {
+        out.push(blockLen);
+        for (let i = 0; i < blockLen; i++) out.push(block[i]);
+        blockLen = 0;
+      }
+    }
+
+    function emitCode(code, codeSize) {
+      bitBuf |= (code << bitCount);
+      bitCount += codeSize;
+      while (bitCount >= 8) {
+        block[blockLen++] = bitBuf & 0xFF;
+        bitBuf >>>= 8;
+        bitCount -= 8;
+        if (blockLen === 255) flushBlock();
+      }
+    }
+
+    // Open-addressed hash table (size 8192) for fast (prefix << 8 | suffix) -> code lookup
+    const TABLE_SIZE = 8192;
+    const keys = new Int32Array(TABLE_SIZE).fill(-1);
+    const vals = new Int16Array(TABLE_SIZE);
+    let codeSize = minCodeSize + 1;
+    let nextCode = eoiCode + 1;
+
+    function resetTable() {
+      keys.fill(-1);
+      codeSize = minCodeSize + 1;
+      nextCode = eoiCode + 1;
+    }
+
+    emitCode(clearCode, codeSize);
+    if (indices.length === 0) {
+      emitCode(eoiCode, codeSize);
+    } else {
+      let prefix = indices[0];
+      for (let i = 1; i < indices.length; i++) {
+        const suffix = indices[i];
+        const key = (prefix << 8) | suffix;
+        let slot = ((key * 2654435761) >>> 19) & (TABLE_SIZE - 1);
+        let found = -1;
+        while (keys[slot] !== -1) {
+          if (keys[slot] === key) {
+            found = vals[slot];
+            break;
+          }
+          slot = (slot + 1) & (TABLE_SIZE - 1);
+        }
+        if (found !== -1) {
+          prefix = found;
+        } else {
+          emitCode(prefix, codeSize);
+          if (nextCode < 4096) {
+            keys[slot] = key;
+            vals[slot] = nextCode++;
+            if (nextCode > (1 << codeSize) && codeSize < 12) {
+              codeSize++;
+            }
+          } else {
+            emitCode(clearCode, codeSize);
+            resetTable();
+          }
+          prefix = suffix;
+        }
+      }
+      emitCode(prefix, codeSize);
+      emitCode(eoiCode, codeSize);
+    }
+
+    if (bitCount > 0) {
+      block[blockLen++] = bitBuf & 0xFF;
+    }
+    flushBlock();
+    out.push(0); // block terminator
+  }
+
+  function buildPaletteAndIndices(u32, rx, ry, rw, rh, scale) {
+    const outW = rw * scale;
+    const outH = rh * scale;
+    const indices = new Uint8Array(outW * outH);
+    const colorToIdx = new Map();
+    const palRgb = [];
+
+    // First pass: check if unique colors <= 256 (almost always true on SNES!)
+    let overflow = false;
+    for (let y = 0; y < rh && !overflow; y++) {
+      const rowOff = (ry + y) * 256 + rx;
+      for (let x = 0; x < rw; x++) {
+        const c = u32[rowOff + x] & 0x00FFFFFF;
+        if (!colorToIdx.has(c)) {
+          if (palRgb.length >= 256) {
+            overflow = true;
+            break;
+          }
+          colorToIdx.set(c, palRgb.length);
+          palRgb.push(c);
+        }
+      }
+    }
+
+    if (overflow) {
+      // >256 colors (color-math blend): popularity quantize top 256 RGB555 buckets + nearest lookup
+      const counts = new Int32Array(32768);
+      for (let y = 0; y < rh; y++) {
+        const rowOff = (ry + y) * 256 + rx;
+        for (let x = 0; x < rw; x++) {
+          const c = u32[rowOff + x];
+          const k5 = (((c & 0xFF) >> 3) << 10) | ((((c >> 8) & 0xFF) >> 3) << 5) | (((c >> 16) & 0xFF) >> 3);
+          counts[k5]++;
+        }
+      }
+      const buckets = [];
+      for (let k = 0; k < 32768; k++) {
+        if (counts[k] > 0) buckets.push(k);
+      }
+      buckets.sort((a, b) => counts[b] - counts[a]);
+      palRgb.length = 0;
+      colorToIdx.clear();
+      const palN = Math.min(256, buckets.length);
+      for (let i = 0; i < palN; i++) {
+        const k = buckets[i];
+        const r = ((k >> 10) & 31) << 3;
+        const g = ((k >> 5) & 31) << 3;
+        const b = (k & 31) << 3;
+        palRgb.push((b << 16) | (g << 8) | r);
+      }
+      const lut5 = new Uint8Array(32768);
+      for (let i = 0; i < buckets.length; i++) {
+        const k = buckets[i];
+        if (i < palN) {
+          lut5[k] = i;
+        } else {
+          const r = ((k >> 10) & 31) << 3;
+          const g = ((k >> 5) & 31) << 3;
+          const b = (k & 31) << 3;
+          let best = 0, bestD = 1e9;
+          for (let j = 0; j < palN; j++) {
+            const pc = palRgb[j];
+            const dr = r - (pc & 0xFF);
+            const dg = g - ((pc >> 8) & 0xFF);
+            const db = b - ((pc >> 16) & 0xFF);
+            const d = dr * dr + dg * dg + db * db;
+            if (d < bestD) { bestD = d; best = j; }
+          }
+          lut5[k] = best;
+        }
+      }
+      for (let y = 0; y < rh; y++) {
+        const rowOff = (ry + y) * 256 + rx;
+        for (let x = 0; x < rw; x++) {
+          const c = u32[rowOff + x];
+          const k5 = (((c & 0xFF) >> 3) << 10) | ((((c >> 8) & 0xFF) >> 3) << 5) | (((c >> 16) & 0xFF) >> 3);
+          const idx = lut5[k5];
+          if (scale === 1) {
+            indices[y * outW + x] = idx;
+          } else {
+            const dy = y * 2, dx = x * 2;
+            indices[dy * outW + dx] = idx;
+            indices[dy * outW + dx + 1] = idx;
+            indices[(dy + 1) * outW + dx] = idx;
+            indices[(dy + 1) * outW + dx + 1] = idx;
+          }
+        }
+      }
+    } else {
+      for (let y = 0; y < rh; y++) {
+        const rowOff = (ry + y) * 256 + rx;
+        for (let x = 0; x < rw; x++) {
+          const idx = colorToIdx.get(u32[rowOff + x] & 0x00FFFFFF);
+          if (scale === 1) {
+            indices[y * outW + x] = idx;
+          } else {
+            const dy = y * 2, dx = x * 2;
+            indices[dy * outW + dx] = idx;
+            indices[dy * outW + dx + 1] = idx;
+            indices[(dy + 1) * outW + dx] = idx;
+            indices[(dy + 1) * outW + dx + 1] = idx;
+          }
+        }
+      }
+    }
+
+    // Power-of-two Local Color Table size (minimum 4 entries -> bits = 2)
+    let bits = 2;
+    while ((1 << bits) < palRgb.length && bits < 8) bits++;
+    const lctCount = 1 << bits;
+    return { palRgb, lctCount, bits, indices };
+  }
+
+  function computeDirtyRect(prev, cur) {
+    if (!prev) return { x: 0, y: 0, w: 256, h: 224 };
+    let minX = 256, minY = 224, maxX = -1, maxY = -1;
+    for (let y = 0; y < 224; y++) {
+      const off = y * 256;
+      for (let x = 0; x < 256; x++) {
+        if (prev[off + x] !== cur[off + x]) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < minX) return { x: 0, y: 0, w: 1, h: 1 };
+    return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+  }
+
+  function encodeHeader(width, height) {
+    const out = [
+      0x47, 0x49, 0x46, 0x38, 0x39, 0x61 // "GIF89a"
+    ];
+    writeU16(out, width);
+    writeU16(out, height);
+    out.push(0x70, 0x00, 0x00); // no GCT, 8-bit color res
+    // NETSCAPE2.0 infinite loop extension
+    out.push(
+      0x21, 0xFF, 0x0B,
+      0x4E, 0x45, 0x54, 0x53, 0x43, 0x41, 0x50, 0x45, 0x32, 0x2E, 0x30,
+      0x03, 0x01, 0x00, 0x00, 0x00
+    );
+    return out;
+  }
+
+  function encodeFrame(out, curPixels, prevPixels, delayCs, scale) {
+    const rect = computeDirtyRect(prevPixels, curPixels);
+    const { palRgb, lctCount, bits, indices } = buildPaletteAndIndices(
+      curPixels, rect.x, rect.y, rect.w, rect.h, scale);
+
+    // Graphic Control Extension (disposal=1 keep previous, delay in centiseconds)
+    out.push(0x21, 0xF9, 0x04, 0x04);
+    writeU16(out, Math.max(2, Math.min(65535, delayCs)));
+    out.push(0x00, 0x00);
+
+    // Image Descriptor
+    out.push(0x2C);
+    writeU16(out, rect.x * scale);
+    writeU16(out, rect.y * scale);
+    writeU16(out, rect.w * scale);
+    writeU16(out, rect.h * scale);
+    out.push(0x80 | (bits - 1)); // Local Color Table present
+
+    // Local Color Table (R, G, B)
+    for (let i = 0; i < lctCount; i++) {
+      const c = i < palRgb.length ? palRgb[i] : 0;
+      out.push(c & 0xFF, (c >> 8) & 0xFF, (c >> 16) & 0xFF);
+    }
+
+    lzwEncode(indices, Math.max(2, bits), out);
+  }
+
+  return { encodeHeader, encodeFrame };
+})();
+
+async function exportRecordedGif() {
+  if (recGifExporting || recGifFrames.length === 0) return;
+  recGifExporting = true;
+  refreshRecExportModal();
+  const prog = document.getElementById('recGifProgress');
+  try {
+    const scale = Number(document.getElementById('recGifScale')?.value || '1') === 2 ? 2 : 1;
+    const targetFps = Math.max(5, Math.min(50, Number(document.getElementById('recGifFps')?.value || '30') || 30));
+    const minIntervalMs = 1000.0 / targetFps;
+
+    // Resample captured keyframes to targetFps while preserving accurate frame durations
+    const sampled = [];
+    for (let i = 0; i < recGifFrames.length; i++) {
+      const f = recGifFrames[i];
+      if (sampled.length === 0 || (f.tMs - sampled[sampled.length - 1].tMs) >= minIntervalMs - 1) {
+        sampled.push(f);
+      }
+    }
+    if (sampled.length === 0) sampled.push(recGifFrames[0]);
+
+    const chunks = [];
+    chunks.push(new Uint8Array(SylphGifEncoder.encodeHeader(256 * scale, 224 * scale)));
+
+    let prevPixels = null;
+    for (let i = 0; i < sampled.length; i++) {
+      const cur = sampled[i];
+      const nextMs = (i + 1 < sampled.length) ? sampled[i + 1].tMs : recElapsedMs;
+      const durMs = Math.max(20, nextMs - cur.tMs);
+      const delayCs = Math.max(2, Math.round(durMs / 10));
+      const frameBytes = [];
+      SylphGifEncoder.encodeFrame(frameBytes, cur.pixels, prevPixels, delayCs, scale);
+      chunks.push(new Uint8Array(frameBytes));
+      prevPixels = cur.pixels;
+
+      if ((i & 7) === 0 || i === sampled.length - 1) {
+        if (prog) {
+          const pct = Math.round(((i + 1) * 100) / sampled.length);
+          prog.textContent = `Encoding GIF89a (${scale}×, ${targetFps} fps): ${i + 1}/${sampled.length} frames (${pct}%)...`;
+        }
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    }
+    chunks.push(new Uint8Array([0x3B])); // GIF Trailer
+
+    const gifBlob = new Blob(chunks, { type: 'image/gif' });
+    const kb = (gifBlob.size / 1024).toFixed(1);
+    const filename = `sylph-${recGameSlug()}-${recTimestampTag()}.gif`;
+    triggerBlobDownload(gifBlob, filename);
+    if (prog) {
+      prog.textContent = `✓ Exported ${filename} (${kb} KB, ${sampled.length} frames, ${scale}×)`;
+    }
+  } catch (e) {
+    if (prog) prog.textContent = `GIF export error: ${e}`;
+  } finally {
+    recGifExporting = false;
+    refreshRecExportModal();
+  }
 }
 
 // Startup (after lean-view & play-mode state above are initialized)
