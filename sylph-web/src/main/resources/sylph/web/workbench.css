@@ -541,6 +541,67 @@ body.play-mode #topRecBadge { display: none !important; }
   border-radius: 6px;
   padding: 10px 12px;
 }
+
+/* Chromeless Embed Mode (?view=play&embed=1) for side-by-side Studio A/B comparators */
+body.embed-mode {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #000 !important;
+  overflow: hidden !important;
+  width: 100vw;
+  height: 100vh;
+}
+body.embed-mode .top-bar,
+body.embed-mode #bootVectorStrip,
+body.embed-mode #saveStatePanel,
+body.embed-mode .play-bar,
+body.embed-mode #playKeyHud,
+body.embed-mode #pluginHudStrip,
+body.embed-mode #pluginDock,
+body.embed-mode .panel-title,
+body.embed-mode .layout > :not(:first-child),
+body.embed-mode #stage3DWrap,
+body.embed-mode #hwStatsStrip,
+body.embed-mode .panel-foot {
+  display: none !important;
+}
+body.embed-mode .layout,
+body.embed-mode .layout > :first-child,
+body.embed-mode .layout > :first-child > .panel {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: #000 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  box-shadow: none !important;
+}
+body.embed-mode #screenWrap {
+  position: relative !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  background: #000 !important;
+}
+body.embed-mode #screen {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  image-rendering: pixelated !important;
+  image-rendering: crisp-edges !important;
+}
+body.embed-mode #overlayCanvas {
+  display: none !important;
+}
 .kcap {
   display: inline-flex;
   align-items: center;

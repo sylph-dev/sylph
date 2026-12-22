@@ -484,15 +484,29 @@ Compiled expression language shared by `sylph_step`, `sylph_run_until`, `sylph_s
 - **Example:** `{"tool": "sylph_mode", "args": {"mode": "examine"}}`
 
 #### `sylph_poke`
-- **Alias:** `sylph_freeze`
-- **Category:** `Debugger & Examine` | **Mode:** `any` (**marks session `tainted: true`** on `poke`/`freeze`)
-- **Summary:** Write a one-shot value or freeze/unfreeze a KB symbol or WRAM address across frames, or trigger an APU SFX ID.
+- **Aliases:** `sylph_freeze`, `sylph_mem` (writes; `sylph_mem` reads route to `sylph_read`)
+- **Category:** `Debugger & Examine` | **Mode:** `any` (**marks session `tainted: true`** on `poke`/`write`/`freeze`; CGRAM/VRAM pokes do not pause live Play Mode)
+- **Summary:** Write a one-shot value, bulk hex/word array, or freeze/unfreeze a KB symbol or WRAM/CGRAM/VRAM address across frames, or trigger an APU SFX ID.
 - **Parameters:**
-  - `op` (`string`, default `"poke"`): `"poke"`, `"freeze"`, `"unfreeze"`, `"unfreeze_all"`, `"trigger_sfx"`.
-  - `symbol` (`string`, optional) or `address` (`string`, optional).
-  - `value` (`integer`, optional), `type` (`"u8"` default, `"u16"`, `"i8"`, `"i16"`), `sfx_id` (`integer`, default `2`).
-- **Returns:** `{symbol, wram_offset, value, frozen, frozen_count}` (or `{frozen_count: 0}` on `unfreeze_all`, `{triggered_sfx, audio_dsp}` on `trigger_sfx`, `{symbol, frozen: false}` on `unfreeze`).
-- **Example:** `{"tool": "sylph_poke", "args": {"op": "freeze", "address": "wram:00008B", "value": 3}}`
+  - `op` (`string`, default `"poke"`): `"poke"`, `"write"`, `"freeze"`, `"unfreeze"`, `"unfreeze_all"`, `"trigger_sfx"`.
+  - `space` (`string`, default `"wram"`, alias `region`): `"wram"`, `"cgram"` (256×15-bit BGR555 / 512 B), or `"vram"` (32K words / 64 KB).
+  - `symbol` (`string`, optional) or `address` (`string|int`, optional) or `index` (`integer`, optional color/word index for CGRAM/VRAM).
+  - `value` (`integer`, optional), `values` (`array`, optional), `hex` (`string`, optional raw little-endian hex bytes for bulk CGRAM/VRAM writes), `base64` (`string`, optional), `type` (`"u8"` default, `"u16"`, `"i8"`, `"i16"`), `format` (`"u8"`, `"u16"`, `"bytes"`), `sfx_id` (`integer`, default `2`).
+- **Returns:** `{symbol, wram_offset, value, frozen, frozen_count}` for WRAM, or `{space, address, bytes_written, words_written, tainted, state_hash}` for CGRAM/VRAM.
+- **Examples:**
+  - `{"tool": "sylph_poke", "args": {"space": "cgram", "index": 0, "value": 31}}`
+  - `{"tool": "sylph_mem", "args": {"op": "write", "space": "cgram", "address": "0x00", "hex": "1f00e003007c"}}`
+  - `{"tool": "sylph_poke", "args": {"op": "freeze", "address": "wram:00008B", "value": 3}}`
+
+#### `sylph_reload_rom`
+- **Category:** `State & Time Travel` | **Mode:** `any`
+- **Summary:** Hot-swap the loaded SNES ROM in place without restarting the Sylph server, optionally preserving live emulator state across ROM edits or expansions (does not pause live Play Mode).
+- **Parameters:**
+  - `path` (`string`, required): Path to the `.sfc`/`.smc` ROM file to load.
+  - `keep_state` (`boolean`, default `true`): Snapshot current state before reload and restore it onto the new ROM.
+  - `allow_rom_mismatch` (`boolean`, default `true`): Allow restoring state even if ROM size, checksum, or header changed.
+- **Returns:** `{reloaded_path, frame, state_hash, bytes, physical_rom_bytes, keep_state, allow_rom_mismatch}`.
+- **Example:** `{"tool": "sylph_reload_rom", "args": {"path": "/path/to/modded.sfc", "keep_state": true, "allow_rom_mismatch": true}}`
 
 #### `sylph_cmd`
 - **Alias:** `cmd`

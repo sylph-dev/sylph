@@ -2588,6 +2588,8 @@ let playMeasuredAvgKb = 0;
 let playLatestFrameNo = 0;
 let playGamepadRaf = null;
 let playGamepadMask = 0;
+let playExternalMask = 0;
+let embedMode = false;
 
 function isTypingTarget(el) {
   if (!el) return false;
@@ -2598,7 +2600,16 @@ function isTypingTarget(el) {
 function initPlayMode() {
   const qView = urlParams.get('view');
   const qPlay = urlParams.get('play');
-  const wantPlay = qView === 'play' || qPlay === '1' || qPlay === 'true';
+  const qEmbed = urlParams.get('embed');
+  const qMuted = urlParams.get('muted');
+  embedMode = qEmbed === '1' || qEmbed === 'true';
+  if (qMuted === '1' || qMuted === 'true') {
+    playAudioOn = false;
+  }
+  if (embedMode) {
+    document.body.classList.add('embed-mode');
+  }
+  const wantPlay = qView === 'play' || qPlay === '1' || qPlay === 'true' || embedMode;
 
   const sp = document.getElementById('playSpeedSelect');
   if (sp) sp.value = String(playBaseFps);
@@ -2633,7 +2644,10 @@ function initPlayMode() {
 
   window.addEventListener('keydown', onPlayKeyDown, { passive: false });
   window.addEventListener('keyup', onPlayKeyUp, { passive: false });
-  window.addEventListener('blur', releaseAllPlayInputs);
+  window.addEventListener('message', onSylphPostMessage);
+  window.addEventListener('blur', () => {
+    if (!embedMode) releaseAllPlayInputs();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       releaseAllPlayInputs();
@@ -2652,6 +2666,81 @@ function initPlayMode() {
   updatePlayUiControls();
   if (wantPlay) {
     setPlayMode(true);
+  }
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'sylph:ready', embed: embedMode, muted: !playAudioOn }, '*');
+  }
+}
+
+async function onSylphPostMessage(ev) {
+  const d = ev.data;
+  if (!d || typeof d !== 'object' || typeof d.type !== 'string') return;
+  if (d.type === 'sylph:auth' && typeof d.password === 'string') {
+    try {
+      const r = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: d.password })
+      });
+      const ok = r.ok;
+      if (ev.source && ev.source.postMessage) {
+        ev.source.postMessage({ type: 'sylph:auth:ack', ok }, '*');
+      }
+      if (ok && playModeActive && !playStreamConnected) {
+        startPlayStream(true);
+      }
+    } catch (e) { /* ignore */ }
+    return;
+  }
+  if (d.type === 'sylph:joypad') {
+    if (!playModeActive) setPlayMode(true);
+    const m = (Number(d.mask) || 0) & 0x0FFF;
+    if (m !== playExternalMask) {
+      playExternalMask = m;
+      syncPlayInputMask();
+    }
+    if (m !== 0 && !playRunning && d.autoStart !== false) {
+      ensurePlayAudioContext();
+      setLivePlayRunning(true);
+    }
+    return;
+  }
+  if (d.type === 'sylph:key' && typeof d.code === 'string') {
+    if (!playModeActive) setPlayMode(true);
+    const btn = PLAY_KEY_TO_BTN[d.code];
+    if (!btn) return;
+    const isDown = !!d.down;
+    if (isDown) {
+      if (!playHeldCodes.has(d.code)) {
+        playHeldCodes.add(d.code);
+        syncPlayInputMask();
+      }
+      if (!playRunning && d.autoStart !== false) {
+        ensurePlayAudioContext();
+        setLivePlayRunning(true);
+      }
+    } else if (playHeldCodes.delete(d.code)) {
+      syncPlayInputMask();
+    }
+    return;
+  }
+  if (d.type === 'sylph:control') {
+    if (!playModeActive) setPlayMode(true);
+    if (typeof d.muted === 'boolean') {
+      playAudioOn = !d.muted;
+      if (!playAudioOn) playNextAudioTime = 0;
+      else ensurePlayAudioContext();
+      pushPlayFpsAndAudio();
+    }
+    if (typeof d.fps === 'number' && d.fps > 0) {
+      playBaseFps = d.fps;
+      pushPlayFpsAndAudio();
+    }
+    if (typeof d.running === 'boolean') {
+      if (d.running) ensurePlayAudioContext();
+      setLivePlayRunning(d.running);
+    }
+    updatePlayUiControls();
   }
 }
 
@@ -2873,7 +2962,7 @@ function schedulePcmAudio(bytes, byteOffset, byteLen) {
 }
 
 function computePlayMask() {
-  let mask = playGamepadMask;
+  let mask = playGamepadMask | playExternalMask;
   for (const code of playHeldCodes) {
     const btn = PLAY_KEY_TO_BTN[code];
     if (btn !== undefined) mask |= (1 << PLAY_BTN_BIT[btn]);

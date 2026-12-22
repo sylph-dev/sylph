@@ -584,6 +584,11 @@ public final class PluginManager {
     String op = args != null && args.get("op") != null ? String.valueOf(args.get("op")).trim().toLowerCase(Locale.ROOT) : "";
     return switch (n) {
       case "sylph_poke", "sylph_freeze", "sylph_cmd" -> Capabilities.WRITE;
+      case "sylph_mem" -> ("write".equals(op) || "poke".equals(op) || "set".equals(op)
+          || (args != null && (args.containsKey("value") || args.containsKey("values")
+              || args.containsKey("hex") || args.containsKey("base64"))))
+          ? Capabilities.WRITE : Capabilities.READ;
+      case "sylph_reload_rom" -> Capabilities.STATE;
       case "sylph_probe", "sylph_exec" -> Capabilities.PROBE;
       case "sylph_mode" -> "examine".equalsIgnoreCase(String.valueOf(args == null ? "" : args.get("mode")))
           ? Capabilities.WRITE : Capabilities.READ;

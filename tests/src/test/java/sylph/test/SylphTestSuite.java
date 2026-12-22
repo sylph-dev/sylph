@@ -29,7 +29,7 @@ import sylph.web.WebServer;
  */
 public final class SylphTestSuite {
 
-  private static final int TOTAL_TESTS = 23;
+  private static final int TOTAL_TESTS = 24;
   private static int passedTests = 0;
   private static Path testWorkDir;
 
@@ -78,6 +78,7 @@ public final class SylphTestSuite {
       test21PlayModeStreamCodecAndVersion();
       test22ReversePointerTableFinder();
       test23ModUnitTestingHarness();
+      test24EmbedModeReloadRomAndLiveCgramVramPoke();
     } finally {
       try (var s = Files.walk(testWorkDir)) {
         s.sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
@@ -1889,7 +1890,7 @@ public final class SylphTestSuite {
   private static void test16ToolCatalogDocsCompleteness() throws Exception {
     System.out.println("[Test 16/21] ToolCatalog Completeness & Markdown Docs Cross-Check...");
     List<sylph.agent.ToolCatalog.ToolSpec> specs = sylph.agent.ToolCatalog.allTools();
-    assertEquals(34, specs.size(), "ToolCatalog registers all 34 built-in tools");
+    assertEquals(35, specs.size(), "ToolCatalog registers all 35 built-in tools");
 
     Path doc11Path = resolveRepoFile("docs/11-tool-reference.md");
     Path agentsPath = resolveRepoFile("AGENTS.md");
@@ -1908,9 +1909,9 @@ public final class SylphTestSuite {
     }
     // Verify sylph_help reports matching count
     Map<String, Object> help = sylph.agent.ToolCatalog.helpPayload(Map.of());
-    assertEquals(34, ((List<?>) help.get("tools")).size(), "sylph_help returns all 34 tools");
+    assertEquals(35, ((List<?>) help.get("tools")).size(), "sylph_help returns all 35 tools");
 
-    System.out.println("  -> PASS (34/34 ToolCatalog tools documented in docs/11-tool-reference.md and AGENTS.md)");
+    System.out.println("  -> PASS (35/35 ToolCatalog tools documented in docs/11-tool-reference.md and AGENTS.md)");
     passedTests++;
   }
 
@@ -3300,6 +3301,122 @@ public final class SylphTestSuite {
     }
 
     System.out.println("  -> PASS (Checkpoint forks, Level 1 probes/RTS/RTL/journal, Level 2 stepUntil/NMI/VRAM/PNG, Level 3 parallel sweep)");
+    passedTests++;
+  }
+
+  @SuppressWarnings("unchecked")
+  private static void test24EmbedModeReloadRomAndLiveCgramVramPoke() throws Exception {
+    System.out.println("[Test 24/24] Embed Mode (?embed=1, postMessage), sylph_reload_rom & Live CGRAM/VRAM Poke...");
+    Path origRomPath = resolveSylphPath("homebrew/homebrew-quest.sfc");
+    byte[] origRom = Files.readAllBytes(origRomPath);
+
+    // Create a patched copy of the ROM (change a safe unused byte at 0x007000)
+    byte[] patchedRom = origRom.clone();
+    patchedRom[0x7000] = (byte) 0xA5;
+    patchedRom[0x7001] = (byte) 0x5A;
+    Path patchedRomPath = testWorkDir.resolve("homebrew-patched.sfc");
+    Files.write(patchedRomPath, patchedRom);
+
+    Snes snes = new Snes();
+    snes.loadRom(origRom);
+    DebugTracer tracer = new DebugTracer(snes);
+    AgentSession session = new AgentSession(snes, tracer, null);
+
+    // Boot a few frames so frame > 0 and state is live
+    session.step(8, null, "none", false);
+    int frameBefore = snes.frames;
+    assertTrue(frameBefore > 0, "Advanced past frame 0 before reload");
+
+    // 1. Test sylph_reload_rom with keep_state=true & allow_rom_mismatch=true
+    Map<String, Object> relRes = JsonLinesCli.dispatchTool(
+        session, "sylph_reload_rom",
+        Map.of("path", patchedRomPath.toString(), "keep_state", true, "allow_rom_mismatch", true));
+    assertEquals(patchedRomPath.toAbsolutePath().toString(), relRes.get("reloaded_path"), "reloaded_path matches");
+    assertEquals(frameBefore, ((Number) relRes.get("frame")).intValue(), "frame preserved across keep_state=true reload");
+    assertEquals(patchedRom.length, ((Number) relRes.get("bytes")).intValue(), "reloaded ROM byte count matches");
+    assertTrue(relRes.get("state_hash") != null && !String.valueOf(relRes.get("state_hash")).isBlank(), "state_hash returned");
+    assertEquals(0xA5, snes.peek(0x00F000) & 0xFF, "Patched ROM byte 0x7000 ($00:F000) live immediately after reload");
+    assertEquals(0x5A, snes.peek(0x00F001) & 0xFF, "Patched ROM byte 0x7001 ($00:F001) live immediately after reload");
+
+    // 2. Test live CGRAM poke via sylph_poke & bulk hex via sylph_mem
+    Map<String, Object> cgSingle = JsonLinesCli.dispatchTool(
+        session, "sylph_poke",
+        Map.of("space", "cgram", "index", 5, "value", 0x03E0));
+    assertEquals("cgram", cgSingle.get("space"), "CGRAM single poke space");
+    assertEquals(0x03E0, snes.ppu.cgram[5] & 0x7FFF, "CGRAM[5] updated to 0x03E0");
+
+    Map<String, Object> cgBulk = JsonLinesCli.dispatchTool(
+        session, "sylph_mem",
+        Map.of("op", "write", "space", "cgram", "address", "0x00", "hex", "1f00e003007c"));
+    assertEquals(6, ((Number) cgBulk.get("bytes_written")).intValue(), "Bulk CGRAM wrote 6 bytes");
+    assertEquals(0x001F, snes.ppu.cgram[0] & 0x7FFF, "CGRAM[0] == red (0x001F)");
+    assertEquals(0x03E0, snes.ppu.cgram[1] & 0x7FFF, "CGRAM[1] == green (0x03E0)");
+    assertEquals(0x7C00, snes.ppu.cgram[2] & 0x7FFF, "CGRAM[2] == blue (0x7C00)");
+
+    Map<String, Object> cgRead = JsonLinesCli.dispatchTool(
+        session, "sylph_mem",
+        Map.of("op", "read", "space", "cgram", "address", 0, "length", 3, "format", "u16"));
+    List<Number> cgVals = (List<Number>) cgRead.get("values");
+    assertEquals(0x001F, cgVals.get(0).intValue(), "sylph_mem read CGRAM[0]");
+    assertEquals(0x03E0, cgVals.get(1).intValue(), "sylph_mem read CGRAM[1]");
+    assertEquals(0x7C00, cgVals.get(2).intValue(), "sylph_mem read CGRAM[2]");
+
+    // 3. Test live VRAM poke via sylph_mem
+    Map<String, Object> vrWrite = JsonLinesCli.dispatchTool(
+        session, "sylph_mem",
+        Map.of("op", "write", "space", "vram", "address", "0x1000", "values", List.of(0x1234, 0x5678)));
+    assertEquals(2, ((Number) vrWrite.get("words_written")).intValue(), "VRAM wrote 2 words");
+    assertEquals(0x1234, snes.ppu.vram[0x1000] & 0xFFFF, "VRAM[0x1000] == 0x1234");
+    assertEquals(0x5678, snes.ppu.vram[0x1001] & 0xFFFF, "VRAM[0x1001] == 0x5678");
+
+    // 4. Test password-protected ?view=play&embed=1&muted=1 route, cookie minting & postMessage bridge
+    sylph.web.ViewerTap tap = new sylph.web.ViewerTap(2);
+    try (sylph.web.WebServer server = new sylph.web.WebServer(tap, session, 0, "sylph")) {
+      server.start();
+      int port = server.port();
+      java.net.http.HttpClient http = java.net.http.HttpClient.newHttpClient();
+
+      // Unauthenticated GET /?view=play&embed=1 must still show password login gate (with sylph:auth listener)
+      var unauthResp = http.send(
+          java.net.http.HttpRequest.newBuilder(
+              java.net.URI.create("http://127.0.0.1:" + port + "/?view=play&embed=1")).GET().build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertEquals(200, unauthResp.statusCode(), "Unauth login page returns 200");
+      assertTrue(unauthResp.body().contains("sylph:auth") && unauthResp.body().contains("Unlock Console"),
+          "Unauthenticated embed request still enforces password login gate with postMessage sylph:auth");
+
+      // Authenticated GET /?view=play&embed=1&muted=1 via X-Sylph-Password mints cookie and serves embed UI
+      var authResp = http.send(
+          java.net.http.HttpRequest.newBuilder(
+                  java.net.URI.create("http://127.0.0.1:" + port + "/?view=play&embed=1&muted=1"))
+              .header("X-Sylph-Password", "sylph")
+              .GET().build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertEquals(200, authResp.statusCode(), "Auth embed GET returns 200");
+      assertTrue(authResp.headers().allValues("Set-Cookie").stream().anyMatch(c -> c.startsWith("sylph_auth=")),
+          "Authenticated GET / mints sylph_auth cookie for seamless iframe sub-requests");
+      String body = authResp.body();
+      assertTrue(body.contains("body.embed-mode") && body.contains("image-rendering: pixelated"),
+          "Embed CSS hides chrome and sets pixelated full-bleed canvas");
+      assertTrue(body.contains("sylph:joypad") && body.contains("sylph:key") && body.contains("sylph:control"),
+          "Embed JS includes postMessage lockstep input & control bridge");
+
+      // HTTP /api/tool sylph_reload_rom with password header
+      String reloadPayload = "{\"tool\":\"sylph_reload_rom\",\"args\":{\"path\":\""
+          + patchedRomPath.toString().replace("\\", "\\\\") + "\",\"keep_state\":true}}";
+      var toolResp = http.send(
+          java.net.http.HttpRequest.newBuilder(
+                  java.net.URI.create("http://127.0.0.1:" + port + "/api/tool"))
+              .header("Content-Type", "application/json")
+              .header("X-Sylph-Password", "sylph")
+              .POST(java.net.http.HttpRequest.BodyPublishers.ofString(reloadPayload)).build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertEquals(200, toolResp.statusCode(), "HTTP /api/tool sylph_reload_rom returns 200");
+      assertTrue(toolResp.body().contains("\"ok\":true") && toolResp.body().contains("\"reloaded_path\""),
+          "HTTP sylph_reload_rom succeeded");
+    }
+
+    System.out.println("  -> PASS (?embed=1 + ?muted=1 + postMessage bridge, password auth, sylph_reload_rom keep_state=true, live CGRAM/VRAM poke)");
     passedTests++;
   }
 

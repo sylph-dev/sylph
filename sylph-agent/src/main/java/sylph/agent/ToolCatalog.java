@@ -1066,23 +1066,51 @@ public final class ToolCatalog {
 
     l.add(new ToolSpec(
         "sylph_poke",
-        List.of("sylph_freeze"),
+        List.of("sylph_freeze", "sylph_mem"),
         "Debugger & Examine",
         "any (marks tainted)",
-        "Poke a one-shot value or freeze/unfreeze a KB symbol or WRAM address across frames (for testing hypotheses like infinite HP or auditioning SFX IDs).",
+        "Poke a one-shot value, bulk hex/word array, or freeze/unfreeze a KB symbol or WRAM/CGRAM/VRAM address across frames (supports live 0 ms CGRAM palette & VRAM pokes).",
         schema(props(
-            "op", propEnum("string", List.of("poke", "freeze", "unfreeze", "unfreeze_all", "trigger_sfx"), "poke", "Operation."),
-            "symbol", prop("string", "KB symbol name (e.g. 'skipp.hp')."),
-            "address", prop("string", "WRAM address ('wram:00008B' or '0x7E008B') if symbol is omitted."),
-            "value", prop("integer", "Value to poke or freeze."),
+            "op", propEnum("string", List.of("poke", "write", "freeze", "unfreeze", "unfreeze_all", "trigger_sfx"), "poke", "Operation."),
+            "space", propEnum("string", List.of("wram", "cgram", "vram"), "wram", "Target memory space: 'wram' (default), 'cgram' (256x15-bit BGR555 / 512 B), or 'vram' (32K words / 64 KB). Alias: 'region'."),
+            "symbol", prop("string", "KB symbol name (e.g. 'hero.hp') for WRAM."),
+            "address", prop("string", "Address: WRAM ('wram:00008B' or '0x7E008B'), CGRAM byte offset (0..511 for hex/u8) or color index (0..255 for u16), VRAM byte/word address."),
+            "index", prop("integer", "Optional CGRAM color index (0..255) or VRAM word index."),
+            "value", prop("integer", "Single value to poke or freeze (15-bit BGR555 word for CGRAM, 16-bit word for VRAM)."),
+            "values", prop("array", "Optional array of integers (BGR555 words for CGRAM, 16-bit words for VRAM, or bytes when format='u8')."),
+            "hex", prop("string", "Optional hex string of raw little-endian bytes for bulk CGRAM/VRAM writes (e.g. 512B CGRAM = 1024 hex chars)."),
+            "base64", prop("string", "Optional base64 payload of raw little-endian bytes for bulk CGRAM/VRAM writes."),
             "type", propEnum("string", List.of("u8", "u16", "i8", "i16"), "u8", "Byte width when poking raw address."),
+            "format", propEnum("string", List.of("u8", "u16", "bytes"), null, "Explicit element format for values/value on CGRAM/VRAM."),
             "sfx_id", prop("integer", "Sound effect ID for op='trigger_sfx'.")),
             List.of()),
-        ret("symbol", "Target symbol or address", "wram_offset", "Normalized wram:XXXXXX address", "value", "Written value", "frozen", "Whether frozen every frame", "frozen_count", "Total active frozen symbols"),
+        ret("symbol", "Target symbol or address (WRAM)", "wram_offset", "Normalized wram:XXXXXX address", "space", "Target space (cgram/vram)", "bytes_written", "Bytes written (cgram/vram)", "words_written", "Words written (cgram/vram)", "value", "Written value", "state_hash", "Updated state hash", "frozen", "Whether frozen every frame", "frozen_count", "Total active frozen symbols"),
         List.of(
             Map.of("op", "poke", "symbol", "boss.hp", "value", 1),
-            Map.of("op", "freeze", "address", "wram:00008B", "value", 3),
-            Map.of("op", "unfreeze", "address", "wram:00008B"))));
+            Map.of("op", "poke", "space", "cgram", "index", 0, "value", 0x001F),
+            Map.of("op", "poke", "space", "cgram", "address", "0x00", "hex", "1f00e003007c"),
+            Map.of("op", "freeze", "address", "wram:00008B", "value", 3))));
+
+    l.add(new ToolSpec(
+        "sylph_reload_rom",
+        List.of(),
+        "State & Time Travel",
+        "any",
+        "Hot-swap the loaded SNES ROM in place without restarting the Sylph server, optionally preserving live gameplay state across ROM edits/expansions.",
+        schema(props(
+            "path", prop("string", "Path to the .sfc/.smc ROM file to load."),
+            "keep_state", propDefault("boolean", true, "If true (default), snapshot current state before reload and restore it onto the new ROM."),
+            "allow_rom_mismatch", propDefault("boolean", true, "If true (default), allow restoring state when ROM size/checksum/header changed.")),
+            List.of("path")),
+        ret("reloaded_path", "Absolute path of the reloaded ROM",
+            "frame", "Current emulator frame after reload",
+            "state_hash", "Deterministic 64-bit state hash after reload",
+            "bytes", "Raw ROM file size in bytes",
+            "physical_rom_bytes", "Physical ROM size in bytes",
+            "keep_state", "Whether state was preserved",
+            "allow_rom_mismatch", "Whether ROM mismatch was permitted during restore"),
+        List.of(
+            Map.of("path", "/path/to/modded.sfc", "keep_state", true, "allow_rom_mismatch", true))));
 
     l.add(new ToolSpec(
         "sylph_cmd",

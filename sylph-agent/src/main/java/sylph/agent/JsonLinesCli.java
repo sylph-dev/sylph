@@ -162,6 +162,25 @@ public final class JsonLinesCli {
       case "sylph_extract", "sylph_export_assets" -> session.extractAssets(safeArgs);
       case "sylph_export_java", "sylph_java_export" -> session.exportJavaEngine(safeArgs);
       case "sylph_poke", "sylph_freeze" -> session.pokeOrFreeze(safeArgs);
+      case "sylph_mem" -> {
+        String op = String.valueOf(safeArgs.getOrDefault("op", "")).trim().toLowerCase();
+        boolean isWrite = "write".equals(op) || "poke".equals(op) || "set".equals(op)
+            || safeArgs.containsKey("value") || safeArgs.containsKey("values")
+            || safeArgs.containsKey("hex") || safeArgs.containsKey("base64");
+        if (isWrite) {
+          yield session.pokeOrFreeze(safeArgs);
+        }
+        String region = safeArgs.get("space") != null
+            ? String.valueOf(safeArgs.get("space"))
+            : (safeArgs.get("region") != null ? String.valueOf(safeArgs.get("region")) : "wram");
+        int address = "wram".equalsIgnoreCase(region) && safeArgs.get("address") != null
+            ? sylph.core.SnesAddress.parseWramOffset(safeArgs.get("address"))
+            : parseIntArg(safeArgs.get("address"), 0);
+        int length = parseIntArg(safeArgs.get("length"), 16);
+        String fmt = safeArgs.get("format") != null ? String.valueOf(safeArgs.get("format")) : "u8";
+        yield session.read(region, address, length, fmt);
+      }
+      case "sylph_reload_rom" -> session.reloadRom(safeArgs);
       case "sylph_audio", "sylph_dsp" -> session.getAudioDspSnapshot();
       case "sylph_timetravel", "sylph_trajectory" -> session.getTimeTravelAndTrajectoryMap();
       case "sylph_inspect_point" -> {

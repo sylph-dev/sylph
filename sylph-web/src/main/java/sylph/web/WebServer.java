@@ -101,6 +101,12 @@ public final class WebServer implements AutoCloseable {
     }
     return ex -> {
       if (isAuthenticated(ex)) {
+        if (htmlLoginFallback && !hasValidAuthCookie(ex)) {
+          String tok = issueAuthToken(Instant.now().getEpochSecond() + AUTH_TTL_SECONDS);
+          ex.getResponseHeaders().add(
+              "Set-Cookie",
+              AUTH_COOKIE_NAME + "=" + tok + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + AUTH_TTL_SECONDS);
+        }
         delegate.handle(ex);
         return;
       }
@@ -159,15 +165,7 @@ public final class WebServer implements AutoCloseable {
         candidate.getBytes(StandardCharsets.UTF_8));
   }
 
-  private boolean isAuthenticated(HttpExchange ex) {
-    if (password == null) return true;
-    String hdrPw = ex.getRequestHeaders().getFirst("X-Sylph-Password");
-    if (matchesPassword(hdrPw)) return true;
-    String authHdr = ex.getRequestHeaders().getFirst("Authorization");
-    if (authHdr != null && authHdr.startsWith("Bearer ")) {
-      String bearer = authHdr.substring(7).trim();
-      if (matchesPassword(bearer) || verifyToken(bearer)) return true;
-    }
+  private boolean hasValidAuthCookie(HttpExchange ex) {
     List<String> cookies = ex.getRequestHeaders().get("Cookie");
     if (cookies != null) {
       for (String header : cookies) {
@@ -180,6 +178,19 @@ public final class WebServer implements AutoCloseable {
         }
       }
     }
+    return false;
+  }
+
+  private boolean isAuthenticated(HttpExchange ex) {
+    if (password == null) return true;
+    String hdrPw = ex.getRequestHeaders().getFirst("X-Sylph-Password");
+    if (matchesPassword(hdrPw)) return true;
+    String authHdr = ex.getRequestHeaders().getFirst("Authorization");
+    if (authHdr != null && authHdr.startsWith("Bearer ")) {
+      String bearer = authHdr.substring(7).trim();
+      if (matchesPassword(bearer) || verifyToken(bearer)) return true;
+    }
+    if (hasValidAuthCookie(ex)) return true;
     String q = ex.getRequestURI().getQuery();
     if (q != null) {
       for (String kv : q.split("&")) {
@@ -317,6 +328,27 @@ public final class WebServer implements AutoCloseable {
             <input id="pw" name="password" type="password" autofocus required placeholder="Password">
             <button type="submit">Unlock Console</button>
           </form>
+          <script>
+            window.addEventListener('message', async (ev) => {
+              const d = ev.data;
+              if (!d || d.type !== 'sylph:auth' || typeof d.password !== 'string') return;
+              try {
+                const r = await fetch('/api/login', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ password: d.password })
+                });
+                const ok = r.ok;
+                if (ev.source && ev.source.postMessage) {
+                  ev.source.postMessage({ type: 'sylph:auth:ack', ok }, '*');
+                }
+                if (ok) location.reload();
+              } catch (e) { /* ignore */ }
+            });
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage({ type: 'sylph:auth:required' }, '*');
+            }
+          </script>
         </body>
         </html>
         """.replace("%ERR%", errHtml);
@@ -610,10 +642,14 @@ public final class WebServer implements AutoCloseable {
           default -> false;
         };
       }
-      case "sylph_poke", "sylph_freeze" -> {
+      case "sylph_poke", "sylph_freeze", "sylph_mem" -> {
+        if (Boolean.TRUE.equals(args.get("keep_playing"))) yield false;
+        String sp = String.valueOf(args.getOrDefault("space", args.getOrDefault("region", "wram"))).trim().toLowerCase();
+        if ("cgram".equals(sp) || "vram".equals(sp)) yield false;
         String op = String.valueOf(args.getOrDefault("op", "poke")).trim().toLowerCase();
-        yield !"list".equals(op) && !"get".equals(op);
+        yield !"list".equals(op) && !"get".equals(op) && !"read".equals(op);
       }
+      case "sylph_reload_rom" -> false;
       case "sylph_cmd" -> {
         String cmd = String.valueOf(args.getOrDefault("command", "")).trim().toLowerCase();
         yield cmd.startsWith("write");

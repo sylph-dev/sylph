@@ -1541,7 +1541,8 @@ public final class AgentSession {
   }
 
   /**
-   * Implements `sylph_poke`: Live Memory Poke, Freeze/Unfreeze, and Sound Effect Triggering.
+   * Implements `sylph_poke` (and `sylph_mem` writes): Live WRAM / CGRAM / VRAM Poke,
+   * Freeze/Unfreeze, and Sound Effect Triggering.
    */
   public Map<String, Object> pokeOrFreeze(Map<String, Object> args) {
     invalidateFrameReplay();
@@ -1560,6 +1561,15 @@ public final class AgentSession {
       res.put("triggered_sfx", sfxId);
       res.put("audio_dsp", getAudioDspSnapshot());
       return res;
+    }
+
+    String rawSpace = args.containsKey("space") && args.get("space") != null
+        ? String.valueOf(args.get("space")).trim().toLowerCase()
+        : (args.containsKey("region") && args.get("region") != null
+            ? String.valueOf(args.get("region")).trim().toLowerCase()
+            : "wram");
+    if ("cgram".equals(rawSpace) || "vram".equals(rawSpace)) {
+      return pokePpuMemory(rawSpace, args);
     }
 
     String symName = args.containsKey("symbol") ? String.valueOf(args.get("symbol")).trim() : null;
@@ -1613,6 +1623,160 @@ public final class AgentSession {
     res.put("value", val);
     res.put("frozen", frozenSymbols.containsKey(keyName));
     res.put("frozen_count", frozenSymbols.size());
+    return res;
+  }
+
+  private Map<String, Object> pokePpuMemory(String space, Map<String, Object> args) {
+    boolean isCgram = "cgram".equals(space);
+    int maxBytes = isCgram ? 512 : 65536;
+    int maxWords = isCgram ? 256 : 32768;
+    int wordMask = isCgram ? 0x7FFF : 0xFFFF;
+    int[] targetArr = isCgram ? snes.ppu.cgram : snes.ppu.vram;
+
+    int addr = 0;
+    boolean hasIndex = args.containsKey("index") && args.get("index") != null;
+    if (hasIndex) {
+      addr = parseNumberToken(String.valueOf(args.get("index")));
+    } else if (args.containsKey("address") && args.get("address") != null) {
+      addr = parseNumberToken(String.valueOf(args.get("address")));
+    }
+    String fmt = args.containsKey("format") && args.get("format") != null
+        ? String.valueOf(args.get("format")).trim().toLowerCase()
+        : (args.containsKey("type") && args.get("type") != null
+            ? String.valueOf(args.get("type")).trim().toLowerCase()
+            : "");
+
+    int bytesWritten = 0;
+    int wordsWritten = 0;
+
+    if (args.containsKey("hex") && args.get("hex") != null) {
+      byte[] raw = decodeHexBytes(String.valueOf(args.get("hex")));
+      int byteBase = hasIndex ? ((addr * 2) & (maxBytes - 1)) : (addr & (maxBytes - 1));
+      writePpuBytes(targetArr, maxBytes, wordMask, byteBase, raw);
+      bytesWritten = raw.length;
+      wordsWritten = (raw.length + 1) / 2;
+    } else if (args.containsKey("base64") && args.get("base64") != null) {
+      byte[] raw = Base64.getDecoder().decode(String.valueOf(args.get("base64")).trim());
+      int byteBase = hasIndex ? ((addr * 2) & (maxBytes - 1)) : (addr & (maxBytes - 1));
+      writePpuBytes(targetArr, maxBytes, wordMask, byteBase, raw);
+      bytesWritten = raw.length;
+      wordsWritten = (raw.length + 1) / 2;
+    } else if (args.get("values") instanceof List<?> list) {
+      if ("u8".equals(fmt) || "bytes".equals(fmt)) {
+        byte[] raw = new byte[list.size()];
+        for (int i = 0; i < list.size(); i++) {
+          raw[i] = (byte) (parseNumberToken(String.valueOf(list.get(i))) & 0xFF);
+        }
+        int byteBase = hasIndex ? ((addr * 2) & (maxBytes - 1)) : (addr & (maxBytes - 1));
+        writePpuBytes(targetArr, maxBytes, wordMask, byteBase, raw);
+        bytesWritten = raw.length;
+        wordsWritten = (raw.length + 1) / 2;
+      } else {
+        int wordBase = addr & (maxWords - 1);
+        for (int i = 0; i < list.size(); i++) {
+          int w = parseNumberToken(String.valueOf(list.get(i))) & wordMask;
+          targetArr[(wordBase + i) & (maxWords - 1)] = w;
+        }
+        wordsWritten = list.size();
+        bytesWritten = list.size() * 2;
+      }
+    } else if (args.containsKey("value") && args.get("value") != null) {
+      int v = parseNumberToken(String.valueOf(args.get("value")));
+      if ("u8".equals(fmt) || "bytes".equals(fmt)) {
+        int byteAddr = (hasIndex ? (addr * 2) : addr) & (maxBytes - 1);
+        writePpuBytes(targetArr, maxBytes, wordMask, byteAddr, new byte[] {(byte) (v & 0xFF)});
+        bytesWritten = 1;
+        wordsWritten = 1;
+      } else {
+        int wordAddr = addr & (maxWords - 1);
+        targetArr[wordAddr] = v & wordMask;
+        wordsWritten = 1;
+        bytesWritten = 2;
+      }
+    } else {
+      throw new IllegalArgumentException(
+          "PPU poke (" + space + ") requires 'value', 'values', 'hex', or 'base64'");
+    }
+
+    this.tainted = true;
+    Map<String, Object> res = new LinkedHashMap<>();
+    res.put("space", space);
+    res.put("address", String.format("0x%04X", addr));
+    res.put("bytes_written", bytesWritten);
+    res.put("words_written", wordsWritten);
+    res.put("tainted", this.tainted);
+    res.put("state_hash", snes.stateHashHex());
+    return res;
+  }
+
+  private static void writePpuBytes(int[] arr, int maxBytes, int wordMask, int byteBase, byte[] raw) {
+    int mask = maxBytes - 1;
+    for (int i = 0; i < raw.length; i++) {
+      int bAddr = (byteBase + i) & mask;
+      int wIdx = bAddr >> 1;
+      int cur = arr[wIdx] & wordMask;
+      int b = raw[i] & 0xFF;
+      if ((bAddr & 1) == 0) {
+        arr[wIdx] = ((cur & 0xFF00) | b) & wordMask;
+      } else {
+        arr[wIdx] = ((cur & 0x00FF) | (b << 8)) & wordMask;
+      }
+    }
+  }
+
+  private static byte[] decodeHexBytes(String hex) {
+    String clean = hex.replaceAll("[^0-9A-Fa-f]", "");
+    if ((clean.length() & 1) != 0) {
+      throw new IllegalArgumentException("Hex payload must have an even number of hex digits");
+    }
+    byte[] out = new byte[clean.length() / 2];
+    for (int i = 0; i < out.length; i++) {
+      int hi = Character.digit(clean.charAt(i * 2), 16);
+      int lo = Character.digit(clean.charAt(i * 2 + 1), 16);
+      out[i] = (byte) ((hi << 4) | lo);
+    }
+    return out;
+  }
+
+  /**
+   * Implements `sylph_reload_rom`: Hot-swaps the loaded SNES ROM in place without restarting
+   * the web server or session, optionally preserving live emulator state across ROM edits.
+   */
+  public Map<String, Object> reloadRom(Map<String, Object> args) throws IOException {
+    Object rawPath = args.get("path");
+    if (rawPath == null || String.valueOf(rawPath).isBlank()) {
+      throw new IllegalArgumentException("sylph_reload_rom requires a non-empty 'path'");
+    }
+    Path romPath = Path.of(String.valueOf(rawPath).trim());
+    if (!Files.isRegularFile(romPath)) {
+      throw new IllegalArgumentException("ROM file not found: " + romPath);
+    }
+    boolean keepState = !Boolean.FALSE.equals(args.get("keep_state"));
+    boolean allowRomMismatch = !Boolean.FALSE.equals(args.get("allow_rom_mismatch"));
+
+    byte[] romBytes = Files.readAllBytes(romPath);
+    if (romBytes.length < 0x8000) {
+      throw new IllegalArgumentException("ROM file too small (" + romBytes.length + " bytes): " + romPath);
+    }
+
+    byte[] savedState = keepState ? SaveState.save(snes) : null;
+    snes.loadRom(romBytes);
+    if (tracer != null) {
+      tracer.reallocateCdl();
+    }
+    if (savedState != null) {
+      SaveState.load(snes, savedState, allowRomMismatch);
+    }
+    invalidateFrameReplay();
+
+    Map<String, Object> res = new LinkedHashMap<>();
+    res.put("reloaded_path", romPath.toAbsolutePath().toString());
+    res.put("frame", snes.frames);
+    res.put("state_hash", snes.stateHashHex());
+    res.put("bytes", romBytes.length);
+    res.put("physical_rom_bytes", snes.cart.physicalRomSize);
+    res.put("keep_state", keepState);
+    res.put("allow_rom_mismatch", allowRomMismatch);
     return res;
   }
 

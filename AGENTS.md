@@ -195,6 +195,7 @@ Standard JSON-RPC 2.0 MCP server (`initialize`, `tools/list`, `tools/call`). Eve
 | **Execution** | `sylph_plan` | In-engine beam-search input planner to `(target_x, target_y)` or `goal` while pruning `avoid` |
 | **Execution** | `sylph_run_until` | Run (idle or repeating `timeline`) up to `max_frames` until `until` fires |
 | **State** | `sylph_state` | `save`, `load`, `list`, `describe`, `rewind`, `scrub`, `export`, `import`, `fork`, `switch`, `delete` (ephemeral `tmp:` slots) |
+| **State** | `sylph_reload_rom` | Hot-swap the loaded ROM in place (`path`, `keep_state`, `allow_rom_mismatch`) without restarting server |
 | **State** | `sylph_timetravel` | Rolling frame-scrubber history & `(frame, x, y)` trajectory breadcrumbs |
 | **Observation** | `sylph_observe` | Structured snapshot (`compact` or `full`) of PPU, sprites, KB symbols, tables & events |
 | **Observation** | `sylph_screenshot` | Render 256×224 framebuffer to `path` PNG or `png_base64` (`scale`, `grid`) |
