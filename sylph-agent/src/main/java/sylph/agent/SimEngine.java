@@ -55,7 +55,7 @@ final class SimEngine {
       "probes", "then", "accept", "score", "minimize", "maximize", "generate", "workers", "lean",
       "abort_if", "max_frames", "keep_handles", "max_handles", "from_handle", "from_slot",
       "commit_handle", "stop_on_first_accept", "dedupe", "fields", "top", "commit_mode", "commit",
-      "engine");
+      "allow_rom_mismatch", "engine");
 
   static boolean wantsV2(Map<String, Object> args) {
     if (args == null) {
@@ -125,6 +125,7 @@ final class SimEngine {
     int paceMs;
     String fromSlot;
     String fromHandle;
+    boolean allowRomMismatch;
     Predicate<BranchView> acceptFn;
     ToDoubleFunction<BranchView> scoreFn;
 
@@ -249,6 +250,7 @@ final class SimEngine {
     s.paceMs = intOr(a.get("pace_ms"), 0);
     s.fromSlot = str(a.get("from_slot"));
     s.fromHandle = str(a.get("from_handle"));
+    s.allowRomMismatch = Boolean.TRUE.equals(a.get("allow_rom_mismatch"));
     if (s.fromSlot != null && s.fromHandle != null) {
       throw new IllegalArgumentException("use either from_slot or from_handle, not both");
     }
@@ -701,12 +703,16 @@ final class SimEngine {
     final int stateLen = SaveState.save(live).length;
 
     // The base WRAM (for changed()) is the base state's WRAM: load it once into a scratch worker.
+    final byte[] baseWram;
     Snes scratch = acquire(live);
-    SaveState.load(scratch, baseState);
-    final byte[] baseWram = scratch.ram.clone();
-    res.baseFrame = scratch.frames;
-    res.baseHash = scratch.stateHashHex();
-    release(scratch);
+    try {
+      SaveState.load(scratch, baseState, spec.allowRomMismatch);
+      baseWram = scratch.ram.clone();
+      res.baseFrame = scratch.frames;
+      res.baseHash = scratch.stateHashHex();
+    } finally {
+      release(scratch);
+    }
 
     int workers = spec.workers > 0 ? Math.min(Math.min(spec.workers, MAX_WORKERS), n) : autoWorkers(n);
     res.workers = workers;
@@ -844,7 +850,7 @@ final class SimEngine {
       boolean capture,
       BooleanSupplier cancel) {
     Snes s = wk.snes;
-    SaveState.load(s, baseState);
+    SaveState.load(s, baseState, spec.allowRomMismatch);
     s.ppu.renderEnabled = false;
     s.setDebugHooks(wk.tracer);
     if (wk.tracer != null) {
@@ -1016,11 +1022,13 @@ final class SimEngine {
    * Runs an exact input sequence from a base state on a worker and returns the end state plus the
    * start-of-last-frame snapshot (for framebuffer regeneration). Used for handle commits.
    */
-  Kept replayHeadless(Snes live, byte[] baseState, List<TimelineParser.FrameInput> inputs, int[][] frozen) {
+  Kept replayHeadless(
+      Snes live, byte[] baseState, List<TimelineParser.FrameInput> inputs, int[][] frozen,
+      boolean allowRomMismatch) {
     Snes ws = acquire(live);
     try {
       Worker wk = new Worker(ws, false);
-      SaveState.load(ws, baseState);
+      SaveState.load(ws, baseState, allowRomMismatch);
       ws.ppu.renderEnabled = false;
       ws.setDebugHooks(null);
       byte[] lastStart = null;

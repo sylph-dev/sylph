@@ -73,11 +73,15 @@ public final class ProbeManager {
   }
 
   ExecSession openExec(String from) {
+    return openExec(from, false);
+  }
+
+  ExecSession openExec(String from, boolean allowRomMismatch) {
     String f = normalizeFrom(from);
     if ("live".equals(f)) {
       return ExecSession.fork(session.snes());
     }
-    return ExecSession.fromState(session.snes(), session.slotStateBytes(f.substring(5)));
+    return ExecSession.fromState(session.snes(), session.slotStateBytes(f.substring(5)), allowRomMismatch);
   }
 
   BooleanSupplier cancelSupplier() {
@@ -149,7 +153,8 @@ public final class ProbeManager {
           + "): close one with {\"op\":\"close\",\"handle\":...} or {\"op\":\"close_all\"}");
     }
     String from = normalizeFrom(a.get("from") == null ? null : String.valueOf(a.get("from")));
-    ExecSession exec = openExec(from);
+    boolean allowRomMismatch = boolArg(a.get("allow_rom_mismatch"), false);
+    ExecSession exec = openExec(from, allowRomMismatch);
     if (boolArg(a.get("journal"), false)) {
       exec.setJournaling(true);
     }

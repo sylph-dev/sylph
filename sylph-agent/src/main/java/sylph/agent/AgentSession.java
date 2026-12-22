@@ -2481,7 +2481,7 @@ public final class AgentSession {
               + spec.fromHandle + "' (re-run the sim from live, or commit=none)");
         }
       } else {
-        loadSlotForCommit(rootSlot);
+        loadSlotForCommit(rootSlot, spec.allowRomMismatch);
       }
       if ("replay".equals(mode)) {
         if (rootPath == null) {
@@ -2493,13 +2493,14 @@ public final class AgentSession {
         }
       }
     } else if (spec.fromSlot != null) {
-      loadSlotForCommit(spec.fromSlot);
+      loadSlotForCommit(spec.fromSlot, spec.allowRomMismatch);
     }
     boolean taint = spec.fromHandle != null || spec.fromSlot != null ? baseTainted : tainted;
     if ("load".equals(mode)) {
       SimEngine.Kept k = r.commitTarget;
       if (k == null || k.branch != wb) {
-        k = simEngine.replayHeadless(snes, base, SimEngine.executedInputs(spec, wb), frozenSnapshot());
+        k = simEngine.replayHeadless(
+            snes, base, SimEngine.executedInputs(spec, wb), frozenSnapshot(), spec.allowRomMismatch);
       }
       loadCommittedState(k.endState, k.lastFrameStart, k.lastP1, k.lastP2, taint, summary);
     } else {
@@ -2530,7 +2531,7 @@ public final class AgentSession {
             + "': the live state no longer matches the state its sim chain started from");
       }
     } else {
-      loadSlotForCommit(h.rootSlot());
+      loadSlotForCommit(h.rootSlot(), false);
     }
     String summary = "sim handle " + id;
     if ("replay".equals(mode) && h.path() != null) {
@@ -2550,12 +2551,12 @@ public final class AgentSession {
     return out;
   }
 
-  private void loadSlotForCommit(String slotName) {
+  private void loadSlotForCommit(String slotName, boolean allowRomMismatch) {
     SavedSlot slot = slotName == null ? null : namedSlots.get(slotName);
     if (slot == null) {
       throw new IllegalArgumentException("State slot not found: " + slotName);
     }
-    SaveState.load(snes, slot.stateBytes());
+    SaveState.load(snes, slot.stateBytes(), allowRomMismatch);
     this.tainted = slot.tainted();
     this.activeSlotName = slotName;
     markExternalStateLoaded();

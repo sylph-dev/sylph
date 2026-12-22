@@ -614,6 +614,21 @@ public final class WebServer implements AutoCloseable {
     }
   }
 
+  private static boolean isCommittingSimArgs(Map<String, Object> args) {
+    if (Boolean.TRUE.equals(args.get("auto_commit")) || args.get("commit_index") != null) {
+      return true;
+    }
+    if (args.get("commit_handle") != null && !String.valueOf(args.get("commit_handle")).isBlank()) {
+      return true;
+    }
+    Object commit = args.get("commit");
+    if (commit == null) return false;
+    if (commit instanceof Boolean b) return b;
+    if (commit instanceof Number) return true;
+    String s = String.valueOf(commit).trim().toLowerCase();
+    return !s.isEmpty() && !"none".equals(s) && !"false".equals(s);
+  }
+
   @SuppressWarnings("unchecked")
   private static boolean shouldPausePlayForTool(String toolName, Map<String, Object> req) {
     if (toolName == null) return false;
@@ -628,12 +643,11 @@ public final class WebServer implements AutoCloseable {
       case "sylph_step" -> {
         if (Boolean.TRUE.equals(args.get("dry_run"))) yield false;
         if (args.get("candidates") instanceof List<?> || args.get("branches") instanceof List<?>) {
-          yield Boolean.TRUE.equals(args.get("auto_commit")) || args.get("commit_index") != null;
+          yield isCommittingSimArgs(args);
         }
         yield true;
       }
-      case "sylph_sim", "sylph_simulate" ->
-          Boolean.TRUE.equals(args.get("auto_commit")) || args.get("commit_index") != null;
+      case "sylph_sim", "sylph_simulate" -> isCommittingSimArgs(args);
       case "sylph_run_until", "sylph_plan", "sylph_reach" -> true;
       case "sylph_state" -> {
         String op = String.valueOf(args.getOrDefault("op", "save")).trim().toLowerCase();

@@ -3414,9 +3414,141 @@ public final class SylphTestSuite {
       assertEquals(200, toolResp.statusCode(), "HTTP /api/tool sylph_reload_rom returns 200");
       assertTrue(toolResp.body().contains("\"ok\":true") && toolResp.body().contains("\"reloaded_path\""),
           "HTTP sylph_reload_rom succeeded");
+
+      // 5. Verify Play Mode stays running on non-committing sylph_sim, and auto-pauses on explicit v2 commit="best"
+      http.send(
+          java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/play/control"))
+              .header("Content-Type", "application/json")
+              .header("X-Sylph-Password", "sylph")
+              .POST(java.net.http.HttpRequest.BodyPublishers.ofString("{\"running\":true}")).build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      var simNoCommit = http.send(
+          java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/tool"))
+              .header("Content-Type", "application/json")
+              .header("X-Sylph-Password", "sylph")
+              .POST(java.net.http.HttpRequest.BodyPublishers.ofString(
+                  "{\"tool\":\"sylph_sim\",\"args\":{\"candidates\":[\"-*3\"],\"max_frames\":5,\"commit\":\"none\",\"lean\":true}}"))
+              .build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertEquals(200, simNoCommit.statusCode(), "Non-committing sylph_sim returns 200");
+      var playAfterNoCommit = http.send(
+          java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/play/control"))
+              .header("Content-Type", "application/json")
+              .header("X-Sylph-Password", "sylph")
+              .POST(java.net.http.HttpRequest.BodyPublishers.ofString("{}")).build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertTrue(playAfterNoCommit.body().contains("\"running\":true"),
+          "Non-committing sylph_sim keeps Play Mode running");
+
+      var simCommit = http.send(
+          java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/tool"))
+              .header("Content-Type", "application/json")
+              .header("X-Sylph-Password", "sylph")
+              .POST(java.net.http.HttpRequest.BodyPublishers.ofString(
+                  "{\"tool\":\"sylph_sim\",\"args\":{\"candidates\":[\"-*3\"],\"max_frames\":5,\"accept\":\"true\",\"commit\":\"best\",\"commit_mode\":\"load\",\"lean\":true}}"))
+              .build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertEquals(200, simCommit.statusCode(), "Committing sylph_sim v2 returns 200");
+      var playAfterCommit = http.send(
+          java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/play/control"))
+              .header("Content-Type", "application/json")
+              .header("X-Sylph-Password", "sylph")
+              .POST(java.net.http.HttpRequest.BodyPublishers.ofString("{}")).build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertTrue(playAfterCommit.body().contains("\"running\":false"),
+          "Explicit sylph_sim v2 commit='best' auto-pauses Play Mode");
     }
 
-    System.out.println("  -> PASS (?embed=1 + ?muted=1 + postMessage bridge, password auth, sylph_reload_rom keep_state=true, live CGRAM/VRAM poke)");
+    // 6. Test opt-in allow_rom_mismatch (default false, SRAM size enforced) on sylph_sim & sylph_probe
+    JsonLinesCli.dispatchTool(session, "sylph_state", Map.of("op", "save", "slot", "van_cp"));
+
+    // Persistent slot deletion must still be refused
+    boolean refusedPersistDelete = false;
+    try {
+      JsonLinesCli.dispatchTool(session, "sylph_state", Map.of("op", "delete", "slot", "van_cp"));
+    } catch (IllegalArgumentException expected) {
+      refusedPersistDelete = true;
+    }
+    assertTrue(refusedPersistDelete, "sylph_state op=delete still refuses persistent non-tmp slots");
+
+    // Expand ROM from 32 KB -> 64 KB (same SRAM=0) and hot-reload
+    byte[] expandedRom = new byte[65536];
+    System.arraycopy(patchedRom, 0, expandedRom, 0, patchedRom.length);
+    expandedRom[0x7FD7] = 0x06; // 64 KB
+    Path expandedRomPath = testWorkDir.resolve("homebrew-expanded-64k.sfc");
+    Files.write(expandedRomPath, expandedRom);
+    JsonLinesCli.dispatchTool(
+        session, "sylph_reload_rom",
+        Map.of("path", expandedRomPath.toString(), "keep_state", true, "allow_rom_mismatch", true));
+
+    // Negative: default allow_rom_mismatch=false rejects expanded ROM on sylph_sim & sylph_probe
+    boolean simDefaultRejected = false;
+    try {
+      JsonLinesCli.dispatchTool(
+          session, "sylph_sim",
+          Map.of("from_slot", "van_cp", "candidates", List.of("-*3"), "max_frames", 5, "lean", true));
+    } catch (IllegalArgumentException expected) {
+      simDefaultRejected = expected.getMessage().contains("does not match");
+    }
+    assertTrue(simDefaultRejected, "sylph_sim rejects ROM mismatch by default (allow_rom_mismatch=false)");
+
+    boolean probeDefaultRejected = false;
+    try {
+      JsonLinesCli.dispatchTool(
+          session, "sylph_probe", Map.of("op", "open", "from", "van_cp"));
+    } catch (IllegalArgumentException expected) {
+      probeDefaultRejected = expected.getMessage().contains("does not match");
+    }
+    assertTrue(probeDefaultRejected, "sylph_probe rejects ROM mismatch by default (allow_rom_mismatch=false)");
+
+    // Positive: opt-in allow_rom_mismatch=true succeeds on expanded ROM for both sylph_sim & sylph_probe
+    Map<String, Object> simOptIn = JsonLinesCli.dispatchTool(
+        session, "sylph_sim",
+        Map.of("from_slot", "van_cp", "allow_rom_mismatch", true,
+            "candidates", List.of("-*3"), "max_frames", 5, "lean", true));
+    assertEquals(1, ((Number) simOptIn.get("evaluated")).intValue(), "sylph_sim allow_rom_mismatch=true evaluated branch");
+
+    Map<String, Object> probeOptIn = JsonLinesCli.dispatchTool(
+        session, "sylph_probe",
+        Map.of("op", "open", "from", "van_cp", "allow_rom_mismatch", true));
+    String ph = String.valueOf(probeOptIn.get("handle"));
+    Map<String, Object> pf = JsonLinesCli.dispatchTool(
+        session, "sylph_probe", Map.of("op", "frames", "handle", ph, "count", 2));
+    assertEquals(2, ((Number) pf.get("frames_run")).intValue(), "sylph_probe allow_rom_mismatch=true ran 2 frames");
+    JsonLinesCli.dispatchTool(session, "sylph_probe", Map.of("op", "close", "handle", ph));
+
+    // Negative SRAM guard: 64 KB ROM with 2 KB SRAM (header ramSize=1) MUST be rejected even with allow_rom_mismatch=true
+    byte[] sramRom = expandedRom.clone();
+    sramRom[0x7FD6] = 0x02; // ROM + RAM + Battery
+    sramRom[0x7FD8] = 0x01; // 2 KB SRAM (was 0)
+    Path sramRomPath = testWorkDir.resolve("homebrew-expanded-sram.sfc");
+    Files.write(sramRomPath, sramRom);
+    JsonLinesCli.dispatchTool(
+        session, "sylph_reload_rom",
+        Map.of("path", sramRomPath.toString(), "keep_state", false));
+
+    boolean simSramRejected = false;
+    try {
+      JsonLinesCli.dispatchTool(
+          session, "sylph_sim",
+          Map.of("from_slot", "van_cp", "allow_rom_mismatch", true,
+              "candidates", List.of("-*3"), "max_frames", 5, "lean", true));
+    } catch (IllegalArgumentException expected) {
+      simSramRejected = expected.getMessage().contains("does not match");
+    }
+    assertTrue(simSramRejected, "sylph_sim still rejects SRAM size mismatch even when allow_rom_mismatch=true");
+
+    boolean probeSramRejected = false;
+    try {
+      JsonLinesCli.dispatchTool(
+          session, "sylph_probe",
+          Map.of("op", "open", "from", "van_cp", "allow_rom_mismatch", true));
+    } catch (IllegalArgumentException expected) {
+      probeSramRejected = expected.getMessage().contains("does not match");
+    }
+    assertTrue(probeSramRejected, "sylph_probe still rejects SRAM size mismatch even when allow_rom_mismatch=true");
+
+    System.out.println("  -> PASS (?embed=1 + postMessage, sylph_reload_rom, live CGRAM/VRAM poke, opt-in allow_rom_mismatch + SRAM guard, sim commit Play pause)");
     passedTests++;
   }
 
