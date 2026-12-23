@@ -2667,6 +2667,14 @@ function initPlayMode() {
   if (wantPlay) {
     setPlayMode(true);
   }
+  if (embedMode) {
+    const sw = document.getElementById('screenWrap');
+    if (sw) {
+      sw.addEventListener('pointerdown', () => {
+        try { window.focus(); } catch (e) { /* ignore */ }
+      });
+    }
+  }
   if (window.parent && window.parent !== window) {
     window.parent.postMessage({ type: 'sylph:ready', embed: embedMode, muted: !playAudioOn }, '*');
   }
@@ -2705,11 +2713,40 @@ async function onSylphPostMessage(ev) {
     }
     return;
   }
+  if (d.type === 'sylph:release') {
+    releaseAllPlayInputs();
+    return;
+  }
   if (d.type === 'sylph:key' && typeof d.code === 'string') {
     if (!playModeActive) setPlayMode(true);
+    const isDown = !!d.down;
+    if (d.code === 'Space') {
+      if (isDown && !d.repeat) {
+        ensurePlayAudioContext();
+        toggleLivePlay();
+      }
+      return;
+    }
+    if (d.code === 'Tab') {
+      if (isDown) {
+        if (!playTurboHeld) {
+          playTurboHeld = true;
+          pushPlayFpsAndAudio();
+        }
+      } else if (playTurboHeld) {
+        playTurboHeld = false;
+        pushPlayFpsAndAudio();
+      }
+      return;
+    }
+    if (d.code === 'Backspace') {
+      if (isDown && !d.repeat) {
+        playRewindStep();
+      }
+      return;
+    }
     const btn = PLAY_KEY_TO_BTN[d.code];
     if (!btn) return;
-    const isDown = !!d.down;
     if (isDown) {
       if (!playHeldCodes.has(d.code)) {
         playHeldCodes.add(d.code);
@@ -3016,6 +3053,7 @@ function releaseAllPlayInputs() {
   playHeldCodes.clear();
   playMouseHeldBtns.clear();
   playGamepadMask = 0;
+  playExternalMask = 0;
   if (playTurboHeld) {
     playTurboHeld = false;
     pushPlayFpsAndAudio();

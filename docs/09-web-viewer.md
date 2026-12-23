@@ -90,7 +90,8 @@ Opening `?view=play` (or toggling **Play Mode** in the top bar) switches the vie
   - **Authentication:** Preserves `--password` security (`X-Sylph-Password` header, `sylph_auth` cookie minted automatically on authenticated `GET /`, or `postMessage({ type: 'sylph:auth', password })` which posts to `/api/login` and replies `{ type: 'sylph:auth:ack', ok }`).
   - **Lockstep Input & Control Bridge (`window.postMessage`):**
     - `{ type: 'sylph:joypad', mask: <12-bit SNES mask>, autoStart?: true }` — drives controller bitmask directly (B=0, Y=1, Select=2, Start=3, Up=4, Down=5, Left=6, Right=7, A=8, X=9, L=10, R=11).
-    - `{ type: 'sylph:key', code: 'ArrowRight', down: true|false, autoStart?: true }` — forwards keyboard events using the Play Mode key map.
+    - `{ type: 'sylph:key', code: 'ArrowRight' | 'Space' | 'Tab' | 'Backspace', down: true|false, repeat?: boolean, autoStart?: true }` — forwards keyboard events using the Play Mode key map, including `Space` (play/pause toggle), `Tab` (2× turbo hold), and `Backspace` (rewind).
+    - `{ type: 'sylph:release' }` — releases all held buttons, external joypad mask, and `Tab` turbo hold (e.g. on parent window blur).
     - `{ type: 'sylph:control', running?: boolean, fps?: number, muted?: boolean }` — starts/pauses, adjusts speed, or toggles audio in lockstep.
     - Emits `{ type: 'sylph:ready', embed: true, muted: boolean }` (or `{ type: 'sylph:auth:required' }` on the login gate) to `window.parent`.
 

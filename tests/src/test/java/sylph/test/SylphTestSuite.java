@@ -3398,8 +3398,12 @@ public final class SylphTestSuite {
       String body = authResp.body();
       assertTrue(body.contains("body.embed-mode") && body.contains("image-rendering: pixelated"),
           "Embed CSS hides chrome and sets pixelated full-bleed canvas");
-      assertTrue(body.contains("sylph:joypad") && body.contains("sylph:key") && body.contains("sylph:control"),
-          "Embed JS includes postMessage lockstep input & control bridge");
+      assertTrue(body.contains("sylph:joypad") && body.contains("sylph:key") && body.contains("sylph:control")
+          && body.contains("sylph:release"),
+          "Embed JS includes postMessage lockstep input, control & release bridge");
+      assertTrue(body.contains("d.code === 'Space'") && body.contains("d.code === 'Tab'")
+          && body.contains("d.code === 'Backspace'") && body.contains("window.focus()"),
+          "Embed JS handles Space/Tab/Backspace via sylph:key and focuses iframe on canvas click");
 
       // HTTP /api/tool sylph_reload_rom with password header
       String reloadPayload = "{\"tool\":\"sylph_reload_rom\",\"args\":{\"path\":\""
