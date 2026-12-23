@@ -345,6 +345,43 @@ public final class SaveState {
     }
   }
 
+  /**
+   * Validates that {@code data} is a well-formed SaveState compatible with {@code cart}.
+   * SRAM size compatibility is always strictly enforced even when {@code allowRomMismatch} is true.
+   */
+  public static void validateCompatibility(Cart cart, byte[] data, boolean allowRomMismatch) {
+    try {
+      In in = new In(data);
+      int magic = in.readInt();
+      int version = in.readInt();
+      if (magic != MAGIC || version != VERSION) {
+        throw new IllegalArgumentException("Invalid save state header");
+      }
+      int cartType = in.readInt();
+      int romSize = in.readInt();
+      int ramSize = in.readInt();
+      if (ramSize != cart.ramSize
+          || (!allowRomMismatch && (cartType != cart.type || romSize != cart.romSize))) {
+        throw new IllegalArgumentException(
+            "Save state does not match loaded cartridge (state type="
+                + cartType
+                + " romSize="
+                + romSize
+                + " ramSize="
+                + ramSize
+                + ", loaded type="
+                + cart.type
+                + " romSize="
+                + cart.romSize
+                + " ramSize="
+                + cart.ramSize
+                + ")");
+      }
+    } catch (IOException e) {
+      throw new IllegalStateException("SaveState deserialization failed", e);
+    }
+  }
+
   public static void load(Snes snes, byte[] data) {
     load(snes, data, false);
   }

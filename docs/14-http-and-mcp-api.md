@@ -41,7 +41,8 @@ Executes one tool under `synchronized (session)` and updates `ViewerTap`:
 ### 1.3 Lock-Free Control & Introspection Endpoints
 | Endpoint | Response / Notes |
 | :--- | :--- |
-| `GET /api/status` | **Never blocks on session lock:** `{busy, running_tool, elapsed_ms, queued, cancel_requested, frame?, mode?, tainted?, last_input?, plugin_log_last_seq?}`. |
+| `GET /api/status` | **Never blocks on session lock:** `{busy, running_tool, elapsed_ms, queued, cancel_requested, frame?, mode?, tainted?, last_input?, rom_name?, plugin_log_last_seq?}`. |
+| `POST /api/rom/swap` | Password-guarded on-demand ROM reload/swap (`application/json` `{path?, mode?, slot?, keep_state?, allow_rom_mismatch?}` or `application/octet-stream` raw `.sfc`/`.smc` upload up to 16 MiB with headers `X-Sylph-Rom-Name`, `X-Sylph-Reload-Mode`, `X-Sylph-Slot`, `X-Sylph-Allow-Rom-Mismatch`, written atomically into `<kb_dir>/swapped/<safe_name>`). Returns `{"ok": true, "reloaded_path", "rom_name", "mode", "loaded_slot"?, "frame", "state_hash", "bytes", "physical_rom_bytes", "keep_state", "allow_rom_mismatch"}`. |
 | `POST /api/cancel` | **Never blocks on session lock:** signals cooperative cancel -> `{"ok":true,"cancel_requested":true}`. |
 | `GET /api/help` | `?tool=<name>` or `?topic=<topic>` or no args -> `ToolCatalog` JSON. |
 | `GET /api/sessions` | `{connected_clients, published_frames, skipped_frames, frame?, session?, mode?, tainted?, last_input?, observation?}`. |

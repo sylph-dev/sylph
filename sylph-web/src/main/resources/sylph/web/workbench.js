@@ -2860,7 +2860,7 @@ function updatePlayUiControls() {
     }
   }
   const fb = document.getElementById('frameBadge');
-  if (fb && playLatestFrameNo > 0) fb.textContent = 'frame: ' + playLatestFrameNo;
+  if (fb && typeof playLatestFrameNo === 'number' && playLatestFrameNo >= 0) fb.textContent = 'frame: ' + playLatestFrameNo;
 }
 
 function effectivePlayFps() {
@@ -2873,7 +2873,8 @@ async function syncPlayControlFromServer() {
     const d = await r.json();
     if (d.ok) {
       playRunning = !!d.running;
-      if (d.frame) playLatestFrameNo = d.frame;
+      if (d.frame !== undefined) playLatestFrameNo = d.frame;
+      if (d.rom_name) updateCurrentRomNameUi(d.rom_name);
       updatePlayUiControls();
     }
   } catch (e) { /* ignore */ }
@@ -3068,6 +3069,10 @@ function releaseAllPlayInputs() {
 
 function onPlayKeyDown(ev) {
   if (!playModeActive) return;
+  if (isRomSwapModalOpen()) {
+    if (ev.code === 'Escape') closeRomSwapModal();
+    return;
+  }
   if (isTypingTarget(ev.target)) return;
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
 
@@ -4090,9 +4095,280 @@ async function exportRecordedGif() {
   }
 }
 
+// =====================================================================================
+// On-Demand ROM Reload / Swap Modal (Keep state / Load state / Cold boot)
+// =====================================================================================
+let currentRomNameCache = '';
+let romSwapBusy = false;
+
+function isRomSwapModalOpen() {
+  const m = document.getElementById('romSwapModal');
+  return !!(m && m.classList.contains('open'));
+}
+
+function updateCurrentRomNameUi(romName) {
+  if (!romName || typeof romName !== 'string') return;
+  currentRomNameCache = romName;
+  const pill = document.getElementById('romSwapCurrentName');
+  if (pill) pill.textContent = romName;
+  const sub = document.getElementById('romSwapCurrentFile');
+  if (sub) sub.textContent = romName;
+  const badge = document.getElementById('cartTitleBadge');
+  if (badge && (playModeActive || badge.textContent === 'ROM: --' || badge.textContent.startsWith('ROM: '))) {
+    badge.textContent = 'ROM: ' + romName;
+  }
+}
+
+async function fetchStatusRomName() {
+  try {
+    const r = await fetch('/api/status', { cache: 'no-store' });
+    if (!r.ok) return;
+    const d = await r.json();
+    if (d && d.rom_name) {
+      updateCurrentRomNameUi(d.rom_name);
+    }
+  } catch (e) { /* ignore */ }
+}
+
+function setRomSwapStatus(kind, msg) {
+  const el = document.getElementById('romSwapStatus');
+  if (!el) return;
+  if (!msg) {
+    el.className = 'rom-swap-status mono';
+    el.textContent = '';
+    return;
+  }
+  el.className = `rom-swap-status mono show ${kind || 'info'}`;
+  el.textContent = msg;
+}
+
+function getSelectedRomSwapMode() {
+  const checked = document.querySelector('input[name="romSwapMode"]:checked');
+  return checked ? checked.value : 'keep_state';
+}
+
+function onRomSwapModeChange() {
+  const mode = getSelectedRomSwapMode();
+  const slotRow = document.getElementById('romSwapSlotRow');
+  if (slotRow) {
+    slotRow.style.display = mode === 'load_state' ? 'flex' : 'none';
+  }
+  if (mode === 'load_state') {
+    refreshRomSwapSlots();
+  }
+}
+
+async function refreshRomSwapSlots() {
+  const sel = document.getElementById('romSwapSlotSelect');
+  if (!sel) return;
+  try {
+    const r = await fetch('/api/tool', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tool: 'sylph_state', args: { op: 'list' } })
+    });
+    const d = await r.json();
+    const slots = (d.result && d.result.slots) || [];
+    const activeSlot = d.result && d.result.active_slot;
+    const prev = sel.value;
+    sel.innerHTML = '';
+    if (!slots.length) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = '(no saved checkpoints yet)';
+      sel.appendChild(opt);
+      return;
+    }
+    for (const s of slots) {
+      const id = typeof s === 'string' ? s : (s.slot || s.name || s.id);
+      const fr = (typeof s === 'object' && s.frame !== undefined) ? ` [f:${s.frame}]` : '';
+      const title = (typeof s === 'object' && s.title && s.title !== id) ? ` — ${s.title}` : '';
+      const opt = document.createElement('option');
+      opt.value = id;
+      opt.textContent = `${id}${title}${fr}`;
+      sel.appendChild(opt);
+    }
+    if (prev && [...sel.options].some(o => o.value === prev)) {
+      sel.value = prev;
+    } else if (activeSlot && [...sel.options].some(o => o.value === activeSlot)) {
+      sel.value = activeSlot;
+    }
+  } catch (e) { /* ignore */ }
+}
+
+function onRomSwapFileSelected() {
+  const inp = document.getElementById('romSwapFileInput');
+  const lbl = document.getElementById('romSwapFileName');
+  const btn = document.getElementById('btnRomUploadSwap');
+  const file = inp && inp.files && inp.files[0];
+  if (!file) {
+    if (lbl) lbl.textContent = 'No file selected';
+    if (btn) btn.disabled = true;
+    return;
+  }
+  const kb = (file.size / 1024).toFixed(0);
+  if (lbl) lbl.textContent = `${file.name} (${kb} KB)`;
+  if (btn) btn.disabled = romSwapBusy;
+}
+
+function setRomSwapBusy(busy) {
+  romSwapBusy = !!busy;
+  const bRel = document.getElementById('btnRomReloadCurrent');
+  const bUp = document.getElementById('btnRomUploadSwap');
+  const inp = document.getElementById('romSwapFileInput');
+  if (bRel) bRel.disabled = romSwapBusy;
+  if (bUp) bUp.disabled = romSwapBusy || !(inp && inp.files && inp.files[0]);
+}
+
+function openRomSwapModal() {
+  if (embedMode) return;
+  const m = document.getElementById('romSwapModal');
+  if (!m) return;
+  if (playModeActive) releaseAllPlayInputs();
+  setRomSwapStatus('', '');
+  if (currentRomNameCache) {
+    updateCurrentRomNameUi(currentRomNameCache);
+  }
+  onRomSwapModeChange();
+  onRomSwapFileSelected();
+  m.classList.add('open');
+  fetchStatusRomName();
+  refreshRomSwapSlots();
+}
+
+function closeRomSwapModal() {
+  const m = document.getElementById('romSwapModal');
+  if (m) m.classList.remove('open');
+}
+
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && isRomSwapModalOpen()) {
+    closeRomSwapModal();
+  }
+});
+
+async function handleRomSwapSuccess(d) {
+  const name = d.rom_name || currentRomNameCache || 'ROM';
+  updateCurrentRomNameUi(name);
+  const hash8 = d.state_hash ? String(d.state_hash).slice(0, 8) : '';
+  const slotPart = d.loaded_slot ? ` (${d.loaded_slot})` : '';
+  setRomSwapStatus('ok', `✓ Loaded ${name} · ${d.mode}${slotPart} · frame ${d.frame}${hash8 ? ' · #' + hash8 : ''}`);
+
+  if (typeof d.frame === 'number') {
+    playLatestFrameNo = d.frame;
+    const fb = document.getElementById('frameBadge');
+    if (fb) fb.textContent = 'frame: ' + d.frame;
+  }
+  if (d.mode === 'load_state') {
+    playRunning = false;
+    playNextAudioTime = 0;
+  }
+  if (playModeActive) {
+    updatePlayUiControls();
+    await syncPlayControlFromServer();
+    await refreshPlaySlots();
+    if (!playStreamConnected) {
+      startPlayStream(true);
+    }
+  } else {
+    await refreshInspect(false);
+  }
+}
+
+async function submitRomReloadCurrent() {
+  if (romSwapBusy) return;
+  const mode = getSelectedRomSwapMode();
+  const allowMismatch = !!document.getElementById('romSwapAllowMismatch')?.checked;
+  const payload = { mode, allow_rom_mismatch: allowMismatch };
+  if (mode === 'load_state') {
+    const slot = (document.getElementById('romSwapSlotSelect')?.value || '').trim();
+    if (!slot) {
+      setRomSwapStatus('err', '✗ Select a saved checkpoint slot for Load state mode.');
+      return;
+    }
+    payload.slot = slot;
+  }
+  setRomSwapBusy(true);
+  setRomSwapStatus('info', `Reloading current ROM (${mode})…`);
+  try {
+    const r = await fetch('/api/rom/swap', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) {
+      setRomSwapStatus('err', `✗ ${d.error || ('HTTP ' + r.status)}`);
+      return;
+    }
+    await handleRomSwapSuccess(d);
+  } catch (e) {
+    setRomSwapStatus('err', `✗ Reload failed: ${e}`);
+  } finally {
+    setRomSwapBusy(false);
+  }
+}
+
+async function submitRomFileUpload() {
+  if (romSwapBusy) return;
+  const inp = document.getElementById('romSwapFileInput');
+  const file = inp && inp.files && inp.files[0];
+  if (!file) {
+    setRomSwapStatus('err', '✗ Choose a .sfc or .smc ROM file first.');
+    return;
+  }
+  if (file.size < 32768) {
+    setRomSwapStatus('err', `✗ File too small (${file.size} bytes; minimum 32 KiB).`);
+    return;
+  }
+  if (file.size > 16 * 1024 * 1024) {
+    setRomSwapStatus('err', '✗ File exceeds maximum size of 16 MiB.');
+    return;
+  }
+  const mode = getSelectedRomSwapMode();
+  const allowMismatch = !!document.getElementById('romSwapAllowMismatch')?.checked;
+  const headers = {
+    'Content-Type': 'application/octet-stream',
+    'X-Sylph-Rom-Name': file.name,
+    'X-Sylph-Reload-Mode': mode,
+    'X-Sylph-Allow-Rom-Mismatch': allowMismatch ? 'true' : 'false'
+  };
+  if (mode === 'load_state') {
+    const slot = (document.getElementById('romSwapSlotSelect')?.value || '').trim();
+    if (!slot) {
+      setRomSwapStatus('err', '✗ Select a saved checkpoint slot for Load state mode.');
+      return;
+    }
+    headers['X-Sylph-Slot'] = slot;
+  }
+  setRomSwapBusy(true);
+  setRomSwapStatus('info', `Uploading ${file.name} (${(file.size / 1024).toFixed(0)} KB, ${mode})…`);
+  try {
+    const buf = await file.arrayBuffer();
+    const r = await fetch('/api/rom/swap', {
+      method: 'POST',
+      headers,
+      body: buf
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) {
+      setRomSwapStatus('err', `✗ ${d.error || ('HTTP ' + r.status)}`);
+      return;
+    }
+    await handleRomSwapSuccess(d);
+  } catch (e) {
+    setRomSwapStatus('err', `✗ Swap upload failed: ${e}`);
+  } finally {
+    setRomSwapBusy(false);
+  }
+}
+
 // Startup (after lean-view & play-mode state above are initialized)
 initGameDock();
 initPlayMode();
+if (!embedMode) {
+  fetchStatusRomName();
+}
 if (!playModeActive) {
   connectSse();
   refreshInspect(leanMode);

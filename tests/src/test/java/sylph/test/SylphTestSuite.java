@@ -3320,23 +3320,73 @@ public final class SylphTestSuite {
     Snes snes = new Snes();
     snes.loadRom(origRom);
     DebugTracer tracer = new DebugTracer(snes);
-    AgentSession session = new AgentSession(snes, tracer, null);
+    Path test24KbDir = testWorkDir.resolve("kb-test24");
+    Files.createDirectories(test24KbDir);
+    KnowledgeBase test24Kb = new KnowledgeBase(
+        test24KbDir, "test24", snes.cart.header.name, snes.cart.header.sha256,
+        snes.cart.header.crc32, snes.cart.header.mappingName());
+    AgentSession session = new AgentSession(snes, tracer, test24Kb);
+    session.setCurrentRomPath(origRomPath);
 
     // Boot a few frames so frame > 0 and state is live
     session.step(8, null, "none", false);
     int frameBefore = snes.frames;
     assertTrue(frameBefore > 0, "Advanced past frame 0 before reload");
 
-    // 1. Test sylph_reload_rom with keep_state=true & allow_rom_mismatch=true
+    // 1. Test sylph_reload_rom with legacy keep_state=true & allow_rom_mismatch=true
     Map<String, Object> relRes = JsonLinesCli.dispatchTool(
         session, "sylph_reload_rom",
         Map.of("path", patchedRomPath.toString(), "keep_state", true, "allow_rom_mismatch", true));
     assertEquals(patchedRomPath.toAbsolutePath().toString(), relRes.get("reloaded_path"), "reloaded_path matches");
+    assertEquals("homebrew-patched.sfc", relRes.get("rom_name"), "rom_name matches basename");
+    assertEquals("keep_state", relRes.get("mode"), "legacy keep_state=true maps to mode=keep_state");
+    assertEquals(Boolean.TRUE, relRes.get("keep_state"), "keep_state flag true");
     assertEquals(frameBefore, ((Number) relRes.get("frame")).intValue(), "frame preserved across keep_state=true reload");
     assertEquals(patchedRom.length, ((Number) relRes.get("bytes")).intValue(), "reloaded ROM byte count matches");
     assertTrue(relRes.get("state_hash") != null && !String.valueOf(relRes.get("state_hash")).isBlank(), "state_hash returned");
     assertEquals(0xA5, snes.peek(0x00F000) & 0xFF, "Patched ROM byte 0x7000 ($00:F000) live immediately after reload");
     assertEquals(0x5A, snes.peek(0x00F001) & 0xFF, "Patched ROM byte 0x7001 ($00:F001) live immediately after reload");
+
+    // Save a checkpoint at frameBefore for load_state mode tests, then advance further
+    JsonLinesCli.dispatchTool(session, "sylph_state", Map.of("op", "save", "slot", "swap_cp"));
+    String cpHash = snes.stateHashHex();
+    session.step(6, null, "none", false);
+    int frameAfterStep = snes.frames;
+    assertTrue(frameAfterStep > frameBefore, "Advanced past swap_cp frame");
+
+    // 1b. Omit path / empty path reloads current ROM from disk with mode=keep_state
+    byte[] patchedDiskV2 = patchedRom.clone();
+    patchedDiskV2[0x7000] = (byte) 0x3C;
+    Files.write(patchedRomPath, patchedDiskV2);
+    Map<String, Object> reloadCurrentRes = JsonLinesCli.dispatchTool(
+        session, "sylph_reload_rom", Map.of("path", "", "mode", "keep_state"));
+    assertEquals("homebrew-patched.sfc", reloadCurrentRes.get("rom_name"), "empty path reloads current ROM");
+    assertEquals(frameAfterStep, ((Number) reloadCurrentRes.get("frame")).intValue(), "keep_state preserves frame on disk reload");
+    assertEquals(0x3C, snes.peek(0x00F000) & 0xFF, "Updated disk byte live after reload with omitted/empty path");
+    // Restore patchedRom bytes on disk for downstream checks
+    Files.write(patchedRomPath, patchedRom);
+
+    // 1c. mode=load_state restores named checkpoint onto swapped ROM
+    Map<String, Object> loadStateRel = JsonLinesCli.dispatchTool(
+        session, "sylph_reload_rom",
+        Map.of("path", patchedRomPath.toString(), "mode", "load_state", "slot", "swap_cp"));
+    assertEquals("load_state", loadStateRel.get("mode"), "mode=load_state returned");
+    assertEquals("swap_cp", loadStateRel.get("loaded_slot"), "loaded_slot matches swap_cp");
+    assertEquals(Boolean.FALSE, loadStateRel.get("keep_state"), "keep_state is false for load_state mode");
+    assertEquals(frameBefore, ((Number) loadStateRel.get("frame")).intValue(), "frame matches checkpoint slot");
+    assertEquals(cpHash, String.valueOf(loadStateRel.get("state_hash")), "state_hash matches checkpoint slot");
+    assertEquals(0xA5, snes.peek(0x00F000) & 0xFF, "Swapped ROM byte live after load_state reload");
+
+    // 1d. mode=cold_boot resets cleanly to frame 0
+    Map<String, Object> coldBootRel = JsonLinesCli.dispatchTool(
+        session, "sylph_reload_rom",
+        Map.of("mode", "cold_boot"));
+    assertEquals("cold_boot", coldBootRel.get("mode"), "mode=cold_boot returned");
+    assertEquals(Boolean.FALSE, coldBootRel.get("keep_state"), "keep_state is false for cold_boot mode");
+    assertEquals(0, ((Number) coldBootRel.get("frame")).intValue(), "cold_boot resets frame to 0");
+    assertEquals(0, snes.frames, "snes.frames is 0 after cold_boot");
+    // Step back up and reload swap_cp for downstream checks
+    JsonLinesCli.dispatchTool(session, "sylph_state", Map.of("op", "load", "slot", "swap_cp"));
 
     // 2. Test live CGRAM poke via sylph_poke & bulk hex via sylph_mem
     Map<String, Object> cgSingle = JsonLinesCli.dispatchTool(
@@ -3404,6 +3454,176 @@ public final class SylphTestSuite {
       assertTrue(body.contains("d.code === 'Space'") && body.contains("d.code === 'Tab'")
           && body.contains("d.code === 'Backspace'") && body.contains("window.focus()"),
           "Embed JS handles Space/Tab/Backspace via sylph:key and focuses iframe on canvas click");
+      assertTrue(body.contains("btnTopRomSwap") && body.contains("btnPlayRomSwap")
+          && body.contains("romSwapModal") && body.contains("/api/rom/swap")
+          && body.contains("body.embed-mode #romSwapModal"),
+          "Web UI exposes Reload/Swap ROM modal in Workbench & Play Mode and hides it in embed mode");
+
+      // GET /api/status exposes rom_name (basename only)
+      var statusResp = http.send(
+          java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/status"))
+              .header("X-Sylph-Password", "sylph").GET().build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertEquals(200, statusResp.statusCode(), "GET /api/status returns 200");
+      Map<String, Object> statusJson = sylph.agent.JsonUtil.parseObject(statusResp.body());
+      assertEquals("homebrew-patched.sfc", statusJson.get("rom_name"), "GET /api/status returns basename rom_name");
+
+      // POST /api/rom/swap unauthenticated -> 401
+      var unauthSwap = http.send(
+          java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/rom/swap"))
+              .header("Content-Type", "application/json")
+              .POST(java.net.http.HttpRequest.BodyPublishers.ofString("{\"mode\":\"keep_state\"}")).build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertEquals(401, unauthSwap.statusCode(), "Unauthenticated POST /api/rom/swap returns 401");
+
+      // POST /api/rom/swap JSON: keep_state (omitted path reloads current ROM from disk)
+      var jsonKeepResp = http.send(
+          java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/rom/swap"))
+              .header("Content-Type", "application/json")
+              .header("X-Sylph-Password", "sylph")
+              .POST(java.net.http.HttpRequest.BodyPublishers.ofString("{\"mode\":\"keep_state\"}")).build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertEquals(200, jsonKeepResp.statusCode(), "POST /api/rom/swap JSON keep_state returns 200");
+      Map<String, Object> jsonKeep = sylph.agent.JsonUtil.parseObject(jsonKeepResp.body());
+      assertEquals(Boolean.TRUE, jsonKeep.get("ok"), "JSON keep_state ok");
+      assertEquals("keep_state", jsonKeep.get("mode"), "JSON keep_state mode");
+      assertEquals("homebrew-patched.sfc", jsonKeep.get("rom_name"), "JSON keep_state rom_name");
+      assertEquals(frameBefore, ((Number) jsonKeep.get("frame")).intValue(), "JSON keep_state preserves frame");
+
+      // POST /api/rom/swap JSON: cold_boot -> frame 0
+      var jsonColdResp = http.send(
+          java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/rom/swap"))
+              .header("Content-Type", "application/json")
+              .header("X-Sylph-Password", "sylph")
+              .POST(java.net.http.HttpRequest.BodyPublishers.ofString("{\"mode\":\"cold_boot\"}")).build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertEquals(200, jsonColdResp.statusCode(), "POST /api/rom/swap JSON cold_boot returns 200");
+      Map<String, Object> jsonCold = sylph.agent.JsonUtil.parseObject(jsonColdResp.body());
+      assertEquals("cold_boot", jsonCold.get("mode"), "JSON cold_boot mode");
+      assertEquals(0, ((Number) jsonCold.get("frame")).intValue(), "JSON cold_boot resets frame to 0");
+
+      // POST /api/rom/swap JSON: load_state -> restores swap_cp
+      var jsonLoadResp = http.send(
+          java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/rom/swap"))
+              .header("Content-Type", "application/json")
+              .header("X-Sylph-Password", "sylph")
+              .POST(java.net.http.HttpRequest.BodyPublishers.ofString(
+                  "{\"mode\":\"load_state\",\"slot\":\"swap_cp\"}")).build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertEquals(200, jsonLoadResp.statusCode(), "POST /api/rom/swap JSON load_state returns 200");
+      Map<String, Object> jsonLoad = sylph.agent.JsonUtil.parseObject(jsonLoadResp.body());
+      assertEquals("load_state", jsonLoad.get("mode"), "JSON load_state mode");
+      assertEquals("swap_cp", jsonLoad.get("loaded_slot"), "JSON load_state loaded_slot");
+      assertEquals(frameBefore, ((Number) jsonLoad.get("frame")).intValue(), "JSON load_state restored frame");
+
+      // POST /api/rom/swap binary upload (application/octet-stream) into <kb_dir>/swapped/<safe_name>
+      byte[] uploadedRom = patchedRom.clone();
+      uploadedRom[0x7000] = (byte) 0x77;
+      uploadedRom[0x7001] = (byte) 0x88;
+      var binUploadResp = http.send(
+          java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/rom/swap"))
+              .header("Content-Type", "application/octet-stream")
+              .header("X-Sylph-Password", "sylph")
+              .header("X-Sylph-Rom-Name", "custom upload v2.sfc")
+              .header("X-Sylph-Reload-Mode", "keep_state")
+              .header("X-Sylph-Allow-Rom-Mismatch", "true")
+              .POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(uploadedRom)).build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertEquals(200, binUploadResp.statusCode(), "POST /api/rom/swap binary upload returns 200");
+      Map<String, Object> binJson = sylph.agent.JsonUtil.parseObject(binUploadResp.body());
+      assertEquals(Boolean.TRUE, binJson.get("ok"), "binary upload ok");
+      assertEquals("custom_upload_v2.sfc", binJson.get("rom_name"), "sanitized rom_name returned");
+      Path expectedSwapped = test24KbDir.resolve("swapped").resolve("custom_upload_v2.sfc").toAbsolutePath().normalize();
+      assertEquals(expectedSwapped.toString(), binJson.get("reloaded_path"), "uploaded ROM stored in <kb_dir>/swapped/");
+      assertTrue(Files.isRegularFile(expectedSwapped), "swapped ROM file exists on disk");
+      assertEquals(0x77, snes.peek(0x00F000) & 0xFF, "uploaded ROM byte 0x7000 live");
+      assertEquals(0x88, snes.peek(0x00F001) & 0xFF, "uploaded ROM byte 0x7001 live");
+
+      // Verify GET /api/status updated rom_name to uploaded ROM basename
+      var statusAfterUp = http.send(
+          java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/status"))
+              .header("X-Sylph-Password", "sylph").GET().build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertEquals("custom_upload_v2.sfc",
+          sylph.agent.JsonUtil.parseObject(statusAfterUp.body()).get("rom_name"),
+          "GET /api/status reflects uploaded rom_name");
+
+      // Binary upload with load_state mode
+      var binLoadResp = http.send(
+          java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/rom/swap"))
+              .header("Content-Type", "application/octet-stream")
+              .header("X-Sylph-Password", "sylph")
+              .header("X-Sylph-Rom-Name", "slot_swap.smc")
+              .header("X-Sylph-Reload-Mode", "load_state")
+              .header("X-Sylph-Slot", "swap_cp")
+              .header("X-Sylph-Allow-Rom-Mismatch", "true")
+              .POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(uploadedRom)).build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertEquals(200, binLoadResp.statusCode(), "Binary upload load_state returns 200");
+      Map<String, Object> binLoadJson = sylph.agent.JsonUtil.parseObject(binLoadResp.body());
+      assertEquals("slot_swap.smc", binLoadJson.get("rom_name"), "binary upload .smc suffix preserved");
+      assertEquals("swap_cp", binLoadJson.get("loaded_slot"), "binary upload load_state loaded_slot");
+
+      // 400 checks: invalid slot, missing slot, bad filenames, oversized upload, SRAM mismatch
+      var badSlotResp = http.send(
+          java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/rom/swap"))
+              .header("Content-Type", "application/json")
+              .header("X-Sylph-Password", "sylph")
+              .POST(java.net.http.HttpRequest.BodyPublishers.ofString(
+                  "{\"mode\":\"load_state\",\"slot\":\"no_such_slot\"}")).build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertEquals(400, badSlotResp.statusCode(), "Invalid slot returns 400");
+
+      var missingSlotResp = http.send(
+          java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/rom/swap"))
+              .header("Content-Type", "application/json")
+              .header("X-Sylph-Password", "sylph")
+              .POST(java.net.http.HttpRequest.BodyPublishers.ofString("{\"mode\":\"load_state\"}")).build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertEquals(400, missingSlotResp.statusCode(), "Missing slot for load_state returns 400");
+
+      for (String badFn : List.of("../escape.sfc", "dir/rom.sfc", "bad.txt", ".sfc", "   ")) {
+        var badFnResp = http.send(
+            java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/rom/swap"))
+                .header("Content-Type", "application/octet-stream")
+                .header("X-Sylph-Password", "sylph")
+                .header("X-Sylph-Rom-Name", badFn)
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(uploadedRom)).build(),
+            java.net.http.HttpResponse.BodyHandlers.ofString());
+        assertEquals(400, badFnResp.statusCode(), "Bad filename '" + badFn + "' returns 400");
+      }
+
+      // Oversized (> 16 MiB) upload returns 400
+      byte[] oversized = new byte[16 * 1024 * 1024 + 1024];
+      var oversizedResp = http.send(
+          java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/rom/swap"))
+              .header("Content-Type", "application/octet-stream")
+              .header("X-Sylph-Password", "sylph")
+              .header("X-Sylph-Rom-Name", "too_big.sfc")
+              .POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(oversized)).build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertEquals(400, oversizedResp.statusCode(), "Oversized >16 MiB ROM upload returns 400");
+
+      // SRAM mismatch rejection via POST /api/rom/swap (even with allow_rom_mismatch=true) + transactional check
+      byte[] badSramUpload = patchedRom.clone();
+      badSramUpload[0x7FD6] = 0x02; // ROM + RAM + Battery
+      badSramUpload[0x7FD8] = 0x01; // 2 KB SRAM (mismatches 0 KB live state)
+      int frameBeforeFailedSram = snes.frames;
+      var sramFailResp = http.send(
+          java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + port + "/api/rom/swap"))
+              .header("Content-Type", "application/octet-stream")
+              .header("X-Sylph-Password", "sylph")
+              .header("X-Sylph-Rom-Name", "sram_mismatch.sfc")
+              .header("X-Sylph-Reload-Mode", "keep_state")
+              .header("X-Sylph-Allow-Rom-Mismatch", "true")
+              .POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(badSramUpload)).build(),
+          java.net.http.HttpResponse.BodyHandlers.ofString());
+      assertEquals(400, sramFailResp.statusCode(), "SRAM mismatch swap rejected with 400");
+      assertTrue(sramFailResp.body().contains("does not match"), "SRAM mismatch error message explains cartridge mismatch");
+      assertEquals(frameBeforeFailedSram, snes.frames, "Failed SRAM swap leaves live emulator frame untouched");
+      assertEquals(0x77, snes.peek(0x00F000) & 0xFF, "Failed SRAM swap leaves live ROM bytes untouched");
+      assertTrue(!Files.exists(test24KbDir.resolve("swapped").resolve("sram_mismatch.sfc")),
+          "Failed SRAM swap does not leave rejected file in <kb_dir>/swapped/");
 
       // HTTP /api/tool sylph_reload_rom with password header
       String reloadPayload = "{\"tool\":\"sylph_reload_rom\",\"args\":{\"path\":\""

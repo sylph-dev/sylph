@@ -199,7 +199,9 @@ public final class SylphTestHarness implements AutoCloseable {
     Objects.requireNonNull(romPath, "romPath");
     byte[] romBytes = Files.readAllBytes(romPath);
     String stem = romPath.getFileName().toString().replaceAll("\\.[^.]+$", "");
-    return create(romBytes, stem, config == null ? Config.defaults() : config);
+    SylphTestHarness h = create(romBytes, stem, config == null ? Config.defaults() : config);
+    h.session.setCurrentRomPath(romPath);
+    return h;
   }
 
   /** Opens a headless test harness directly from an in-memory ROM byte array. */

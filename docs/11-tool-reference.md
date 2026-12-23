@@ -500,13 +500,18 @@ Compiled expression language shared by `sylph_step`, `sylph_run_until`, `sylph_s
 
 #### `sylph_reload_rom`
 - **Category:** `State & Time Travel` | **Mode:** `any`
-- **Summary:** Hot-swap the loaded SNES ROM in place without restarting the Sylph server, optionally preserving live emulator state across ROM edits or expansions (does not pause live Play Mode).
+- **Summary:** Hot-swap or reload the loaded SNES ROM in place without restarting the Sylph server, with 3 explicit transition modes: `keep_state` (default), `load_state` (loads a named checkpoint slot onto the swapped ROM), or `cold_boot` (clean reset from frame 0). Transactional: incompatible state/SRAM swaps fail without mutating the live emulator.
 - **Parameters:**
-  - `path` (`string`, required): Path to the `.sfc`/`.smc` ROM file to load.
-  - `keep_state` (`boolean`, default `true`): Snapshot current state before reload and restore it onto the new ROM.
-  - `allow_rom_mismatch` (`boolean`, default `true`): Allow restoring state even if ROM size, checksum, or header changed.
-- **Returns:** `{reloaded_path, frame, state_hash, bytes, physical_rom_bytes, keep_state, allow_rom_mismatch}`.
-- **Example:** `{"tool": "sylph_reload_rom", "args": {"path": "/path/to/modded.sfc", "keep_state": true, "allow_rom_mismatch": true}}`
+  - `path` (`string`, optional): Path to the `.sfc`/`.smc` ROM file to load. Omit or pass `""` to reload the currently loaded ROM file from disk.
+  - `mode` (`string`, default `"keep_state"`): `"keep_state"` (preserve live state), `"load_state"` (restore named checkpoint `slot` onto swapped ROM), or `"cold_boot"` (clean reset from frame 0).
+  - `slot` (`string`, optional): Named checkpoint slot required when `mode="load_state"` (see `sylph_state(op="list")`).
+  - `keep_state` (`boolean`, default `true`): Legacy backward-compatible shortcut used when `mode` is omitted (`true` → `"keep_state"`, `false` → `"cold_boot"`).
+  - `allow_rom_mismatch` (`boolean`, default `true`): Allow restoring state when ROM size, mapper, or header changed (SRAM size compatibility is always strictly enforced).
+- **Returns:** `{reloaded_path, rom_name, mode, loaded_slot?, frame, state_hash, bytes, physical_rom_bytes, keep_state, allow_rom_mismatch}`.
+- **Examples:**
+  - `{"tool": "sylph_reload_rom", "args": {"mode": "keep_state"}}`
+  - `{"tool": "sylph_reload_rom", "args": {"path": "/path/to/modded.sfc", "mode": "load_state", "slot": "stage1_start"}}`
+  - `{"tool": "sylph_reload_rom", "args": {"path": "/path/to/modded.sfc", "mode": "cold_boot"}}`
 
 #### `sylph_cmd`
 - **Alias:** `cmd`

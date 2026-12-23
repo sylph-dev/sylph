@@ -32,6 +32,8 @@ import sylph.discovery.ScriptTextEngine;
 public final class AgentSession {
 
   private static final int REWIND_CAPACITY = 600; // 10 seconds at 60 fps
+  public static final int MIN_ROM_BYTES = 0x8000; // 32 KiB
+  public static final int MAX_ROM_BYTES = 16 * 1024 * 1024; // 16 MiB
 
   public record SavedSlot(byte[] stateBytes, boolean tainted, int frame) {}
 
@@ -70,6 +72,7 @@ public final class AgentSession {
   private final sylph.debug.HookBus hookBus;
   private ProbeManager probeManager;
   private KnowledgeBase kb;
+  private volatile Path currentRomPath;
 
   private String mode = "play"; // "play" | "examine"
   private boolean tainted = false;
@@ -890,6 +893,22 @@ public final class AgentSession {
   public Map<String, Integer> currentSymbolValues() { return sampleScalarSymbols(); }
   public KnowledgeBase kb() { return kb; }
   public void setKb(KnowledgeBase kb) { this.kb = kb; }
+  public Path currentRomPath() { return currentRomPath; }
+  public void setCurrentRomPath(Path romPath) {
+    this.currentRomPath = romPath == null ? null : romPath.toAbsolutePath().normalize();
+  }
+  /** Basename of the currently loaded ROM file (or cartridge header title fallback if untracked). */
+  public String currentRomName() {
+    Path p = this.currentRomPath;
+    if (p != null && p.getFileName() != null) {
+      return p.getFileName().toString();
+    }
+    if (snes != null && snes.cart != null && snes.cart.header != null
+        && snes.cart.header.name != null && !snes.cart.header.name.isBlank()) {
+      return snes.cart.header.name.trim();
+    }
+    return "";
+  }
   public String mode() { return mode; }
   public boolean isTainted() { return tainted; }
   public String currentSessionName() { return currentSessionName; }
@@ -1738,45 +1757,192 @@ public final class AgentSession {
     return out;
   }
 
+  private record ParsedReloadOptions(
+      String mode, String slotKey, SavedSlot slotToLoad, boolean allowRomMismatch) {}
+
+  public static String resolveReloadMode(Map<String, Object> args) {
+    if (args == null) return "keep_state";
+    Object rawMode = args.get("mode");
+    if (rawMode != null && !String.valueOf(rawMode).isBlank()) {
+      String norm = String.valueOf(rawMode).trim().toLowerCase(java.util.Locale.ROOT);
+      return switch (norm) {
+        case "keep_state", "load_state", "cold_boot" -> norm;
+        default -> throw new IllegalArgumentException(
+            "Invalid reload mode: '" + rawMode + "'. Expected one of: keep_state, load_state, cold_boot");
+      };
+    }
+    if (args.containsKey("keep_state") && args.get("keep_state") != null) {
+      Object rawKeep = args.get("keep_state");
+      boolean keep;
+      if (rawKeep instanceof Boolean b) {
+        keep = b;
+      } else {
+        String s = String.valueOf(rawKeep).trim().toLowerCase(java.util.Locale.ROOT);
+        if ("true".equals(s)) keep = true;
+        else if ("false".equals(s)) keep = false;
+        else throw new IllegalArgumentException("Invalid keep_state boolean: '" + rawKeep + "'");
+      }
+      return keep ? "keep_state" : "cold_boot";
+    }
+    return "keep_state";
+  }
+
+  private static boolean resolveAllowRomMismatch(Map<String, Object> args) {
+    if (args == null || !args.containsKey("allow_rom_mismatch") || args.get("allow_rom_mismatch") == null) {
+      return true;
+    }
+    Object raw = args.get("allow_rom_mismatch");
+    if (raw instanceof Boolean b) return b;
+    String s = String.valueOf(raw).trim().toLowerCase(java.util.Locale.ROOT);
+    if ("true".equals(s)) return true;
+    if ("false".equals(s)) return false;
+    throw new IllegalArgumentException("Invalid allow_rom_mismatch boolean: '" + raw + "'");
+  }
+
+  private ParsedReloadOptions parseReloadOptions(Map<String, Object> args) {
+    String mode = resolveReloadMode(args);
+    boolean allowRomMismatch = resolveAllowRomMismatch(args);
+    String slotKey = null;
+    SavedSlot slotToLoad = null;
+    if ("load_state".equals(mode)) {
+      Object rawSlot = args == null ? null : args.get("slot");
+      if (rawSlot == null || String.valueOf(rawSlot).isBlank()) {
+        throw new IllegalArgumentException("sylph_reload_rom mode='load_state' requires a non-empty 'slot'");
+      }
+      slotKey = String.valueOf(rawSlot).trim();
+      slotToLoad = namedSlots.get(slotKey);
+      if (slotToLoad == null) {
+        throw new IllegalArgumentException("State slot not found: " + slotKey);
+      }
+    }
+    return new ParsedReloadOptions(mode, slotKey, slotToLoad, allowRomMismatch);
+  }
+
   /**
-   * Implements `sylph_reload_rom`: Hot-swaps the loaded SNES ROM in place without restarting
-   * the web server or session, optionally preserving live emulator state across ROM edits.
+   * Validates ROM bytes and reload options against the live session without mutating emulator state.
+   */
+  public void validateReloadBytes(byte[] romBytes, Map<String, Object> args) {
+    if (romBytes == null || romBytes.length < MIN_ROM_BYTES) {
+      throw new IllegalArgumentException(
+          "ROM file too small (" + (romBytes == null ? 0 : romBytes.length) + " bytes; min " + MIN_ROM_BYTES + ")");
+    }
+    if (romBytes.length > MAX_ROM_BYTES) {
+      throw new IllegalArgumentException(
+          "ROM exceeds maximum size of 16 MiB (" + MAX_ROM_BYTES + " bytes)");
+    }
+    ParsedReloadOptions opts = parseReloadOptions(args);
+    sylph.core.CartHeader candidateHeader = sylph.core.CartHeader.parse(romBytes);
+    byte[] stateToValidate = switch (opts.mode()) {
+      case "keep_state" -> SaveState.save(snes);
+      case "load_state" -> opts.slotToLoad().stateBytes();
+      default -> null;
+    };
+    if (stateToValidate != null) {
+      sylph.core.Cart candidateCart = new sylph.core.Cart(null);
+      candidateCart.load(candidateHeader, romBytes);
+      SaveState.validateCompatibility(candidateCart, stateToValidate, opts.allowRomMismatch());
+    }
+  }
+
+  /**
+   * Implements `sylph_reload_rom`: Hot-swaps or reloads the SNES ROM in place without restarting
+   * the web server or session, with 3 explicit modes: {@code keep_state} (default),
+   * {@code load_state} (requires {@code slot}), or {@code cold_boot} (clean reset from frame 0).
    */
   public Map<String, Object> reloadRom(Map<String, Object> args) throws IOException {
-    Object rawPath = args.get("path");
+    Map<String, Object> safeArgs = args == null ? Map.of() : args;
+    Object rawPath = safeArgs.get("path");
+    Path romPath;
     if (rawPath == null || String.valueOf(rawPath).isBlank()) {
-      throw new IllegalArgumentException("sylph_reload_rom requires a non-empty 'path'");
+      romPath = this.currentRomPath;
+      if (romPath == null) {
+        throw new IllegalArgumentException(
+            "sylph_reload_rom requires 'path' when no current ROM path is tracked");
+      }
+    } else {
+      romPath = Path.of(String.valueOf(rawPath).trim()).toAbsolutePath().normalize();
     }
-    Path romPath = Path.of(String.valueOf(rawPath).trim());
-    if (!Files.isRegularFile(romPath)) {
-      throw new IllegalArgumentException("ROM file not found: " + romPath);
+    if (!Files.isRegularFile(romPath) || !Files.isReadable(romPath)) {
+      throw new IllegalArgumentException("ROM file not found or unreadable: " + romPath);
     }
-    boolean keepState = !Boolean.FALSE.equals(args.get("keep_state"));
-    boolean allowRomMismatch = !Boolean.FALSE.equals(args.get("allow_rom_mismatch"));
-
+    long fileSize = Files.size(romPath);
+    if (fileSize < MIN_ROM_BYTES) {
+      throw new IllegalArgumentException("ROM file too small (" + fileSize + " bytes): " + romPath);
+    }
+    if (fileSize > MAX_ROM_BYTES) {
+      throw new IllegalArgumentException(
+          "ROM exceeds maximum size of 16 MiB (" + MAX_ROM_BYTES + " bytes): " + romPath);
+    }
     byte[] romBytes = Files.readAllBytes(romPath);
-    if (romBytes.length < 0x8000) {
-      throw new IllegalArgumentException("ROM file too small (" + romBytes.length + " bytes): " + romPath);
+    return reloadRomBytes(romBytes, romPath, safeArgs);
+  }
+
+  /**
+   * Loads already-read ROM bytes from {@code romPath} with transactional state/SRAM compatibility
+   * validation before mutating the live emulator.
+   */
+  public Map<String, Object> reloadRomBytes(byte[] romBytes, Path romPath, Map<String, Object> args) {
+    if (romBytes == null || romBytes.length < MIN_ROM_BYTES) {
+      throw new IllegalArgumentException(
+          "ROM file too small (" + (romBytes == null ? 0 : romBytes.length) + " bytes): " + romPath);
+    }
+    if (romBytes.length > MAX_ROM_BYTES) {
+      throw new IllegalArgumentException(
+          "ROM exceeds maximum size of 16 MiB (" + MAX_ROM_BYTES + " bytes): " + romPath);
+    }
+    ParsedReloadOptions opts = parseReloadOptions(args);
+    sylph.core.CartHeader candidateHeader = sylph.core.CartHeader.parse(romBytes);
+    byte[] stateToRestore = switch (opts.mode()) {
+      case "keep_state" -> SaveState.save(snes);
+      case "load_state" -> opts.slotToLoad().stateBytes();
+      default -> null;
+    };
+    if (stateToRestore != null) {
+      sylph.core.Cart candidateCart = new sylph.core.Cart(null);
+      candidateCart.load(candidateHeader, romBytes);
+      SaveState.validateCompatibility(candidateCart, stateToRestore, opts.allowRomMismatch());
     }
 
-    byte[] savedState = keepState ? SaveState.save(snes) : null;
     snes.loadRom(romBytes);
     if (tracer != null) {
       tracer.reallocateCdl();
     }
-    if (savedState != null) {
-      SaveState.load(snes, savedState, allowRomMismatch);
+    switch (opts.mode()) {
+      case "keep_state" -> {
+        SaveState.load(snes, stateToRestore, opts.allowRomMismatch());
+        invalidateFrameReplay();
+      }
+      case "load_state" -> {
+        SaveState.load(snes, stateToRestore, opts.allowRomMismatch());
+        this.tainted = opts.slotToLoad().tainted();
+        this.activeSlotName = opts.slotKey();
+        markExternalStateLoaded();
+      }
+      case "cold_boot" -> {
+        this.tainted = false;
+        this.activeSlotName = null;
+        markExternalStateLoaded();
+      }
+      default -> throw new IllegalStateException("Unexpected reload mode: " + opts.mode());
     }
-    invalidateFrameReplay();
+
+    Path absPath = romPath.toAbsolutePath().normalize();
+    this.currentRomPath = absPath;
+    String romName = absPath.getFileName() != null ? absPath.getFileName().toString() : absPath.toString();
 
     Map<String, Object> res = new LinkedHashMap<>();
-    res.put("reloaded_path", romPath.toAbsolutePath().toString());
+    res.put("reloaded_path", absPath.toString());
+    res.put("rom_name", romName);
+    res.put("mode", opts.mode());
+    if ("load_state".equals(opts.mode())) {
+      res.put("loaded_slot", opts.slotKey());
+    }
     res.put("frame", snes.frames);
     res.put("state_hash", snes.stateHashHex());
     res.put("bytes", romBytes.length);
     res.put("physical_rom_bytes", snes.cart.physicalRomSize);
-    res.put("keep_state", keepState);
-    res.put("allow_rom_mismatch", allowRomMismatch);
+    res.put("keep_state", "keep_state".equals(opts.mode()));
+    res.put("allow_rom_mismatch", opts.allowRomMismatch());
     return res;
   }
 

@@ -160,7 +160,7 @@ Standard JSON-RPC 2.0 MCP server (`initialize`, `tools/list`, `tools/call`). Eve
   - Every step result has `perf: {emu_fps, rendered, skipped}`.
 - **Stop a long call** with `POST /api/cancel`, or the ⏹ Stop button in the console. It does not take the session lock.
 - **Tool calls are serialized.** Do not stack calls behind a long one:
-  - `GET /api/status` is lock-free and shows `busy`, `running_tool`, `elapsed_ms` and `queued`.
+  - `GET /api/status` is lock-free and shows `busy`, `running_tool`, `elapsed_ms`, `queued`, and `rom_name`.
   - Add `"wait": false` to a `POST /api/tool` body to fail fast with `busy: true` instead of queueing.
   - Add `"timeout_ms": N` so the call cancels itself if it runs too long, for example when your client times out.
 - **Scratch checkpoints:** save to `tmp:<name>` slots (`sylph_state op=save slot=tmp:retry`). They live in memory only, are never written to the KB, and are cleared with `op=delete slot=tmp:*`. Keep persistent slots for real milestones.
@@ -195,7 +195,7 @@ Standard JSON-RPC 2.0 MCP server (`initialize`, `tools/list`, `tools/call`). Eve
 | **Execution** | `sylph_plan` | In-engine beam-search input planner to `(target_x, target_y)` or `goal` while pruning `avoid` |
 | **Execution** | `sylph_run_until` | Run (idle or repeating `timeline`) up to `max_frames` until `until` fires |
 | **State** | `sylph_state` | `save`, `load`, `list`, `describe`, `rewind`, `scrub`, `export`, `import`, `fork`, `switch`, `delete` (ephemeral `tmp:` slots) |
-| **State** | `sylph_reload_rom` | Hot-swap the loaded ROM in place (`path`, `keep_state`, `allow_rom_mismatch`) without restarting server |
+| **State** | `sylph_reload_rom` | Hot-swap or reload the ROM in place (`path?`, `mode`: `keep_state`\|`load_state`\|`cold_boot`, `slot?`, `keep_state?`, `allow_rom_mismatch`) without restarting server (also `POST /api/rom/swap`) |
 | **State** | `sylph_timetravel` | Rolling frame-scrubber history & `(frame, x, y)` trajectory breadcrumbs |
 | **Observation** | `sylph_observe` | Structured snapshot (`compact` or `full`) of PPU, sprites, KB symbols, tables & events |
 | **Observation** | `sylph_screenshot` | Render 256×224 framebuffer to `path` PNG or `png_base64` (`scale`, `grid`) |

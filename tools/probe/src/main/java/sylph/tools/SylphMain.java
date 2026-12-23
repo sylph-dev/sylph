@@ -82,6 +82,7 @@ public final class SylphMain {
           kb.loadIfExists();
         }
         AgentSession session = new AgentSession(snes, tracer, kb);
+        session.setCurrentRomPath(romPath);
         java.util.Map<String, Object> res = session.romMap(
             java.util.Map.of("op", "prescan", "apply", apply, "only_unmapped", true));
         System.out.println("=== SYLPH FRAME-0 STATIC ROM PRE-SCAN ===");
@@ -135,6 +136,7 @@ public final class SylphMain {
             snes.cart.header.mappingName());
         kb.loadIfExists();
         AgentSession session = new AgentSession(snes, tracer, kb);
+        session.setCurrentRomPath(romPath);
         String renderFlag = findFlag(args, "--render", "auto").trim().toLowerCase();
         session.setRenderPolicy("always".equals(renderFlag)
             ? AgentSession.RenderPolicy.ALWAYS

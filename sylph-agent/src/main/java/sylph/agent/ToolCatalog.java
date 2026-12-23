@@ -1097,21 +1097,29 @@ public final class ToolCatalog {
         List.of(),
         "State & Time Travel",
         "any",
-        "Hot-swap the loaded SNES ROM in place without restarting the Sylph server, optionally preserving live gameplay state across ROM edits/expansions.",
+        "Hot-swap or reload the SNES ROM in place without restarting the Sylph server, supporting keep_state (default), load_state (with named checkpoint slot), or cold_boot (clean reset from frame 0). Omit path (or pass empty string) to reload the currently loaded ROM from disk.",
         schema(props(
-            "path", prop("string", "Path to the .sfc/.smc ROM file to load."),
-            "keep_state", propDefault("boolean", true, "If true (default), snapshot current state before reload and restore it onto the new ROM."),
-            "allow_rom_mismatch", propDefault("boolean", true, "If true (default), allow restoring state when ROM size/checksum/header changed.")),
-            List.of("path")),
+            "path", prop("string", "Optional path to the .sfc/.smc ROM file to load (omit or pass '' to reload the currently loaded ROM from disk)."),
+            "mode", propEnum("string", List.of("keep_state", "load_state", "cold_boot"), "keep_state",
+                "Reload mode: 'keep_state' (default; preserves current live state), 'load_state' (loads named 'slot' onto swapped ROM), or 'cold_boot' (clean reset from frame 0)."),
+            "slot", prop("string", "Named checkpoint slot to load when mode='load_state' (see sylph_state op='list')."),
+            "keep_state", propDefault("boolean", true, "Legacy boolean shortcut when 'mode' is omitted: true -> 'keep_state', false -> 'cold_boot'."),
+            "allow_rom_mismatch", propDefault("boolean", true, "If true (default), allow restoring state when ROM size/mapper/header changed (SRAM size compatibility is always strictly enforced).")),
+            List.of()),
         ret("reloaded_path", "Absolute path of the reloaded ROM",
+            "rom_name", "Basename of the reloaded ROM file",
+            "mode", "Resolved reload mode (keep_state, load_state, or cold_boot)",
+            "loaded_slot", "Checkpoint slot loaded (present only when mode='load_state')",
             "frame", "Current emulator frame after reload",
             "state_hash", "Deterministic 64-bit state hash after reload",
             "bytes", "Raw ROM file size in bytes",
             "physical_rom_bytes", "Physical ROM size in bytes",
-            "keep_state", "Whether state was preserved",
-            "allow_rom_mismatch", "Whether ROM mismatch was permitted during restore"),
+            "keep_state", "Whether live state was preserved (true iff mode='keep_state')",
+            "allow_rom_mismatch", "Whether ROM size/mapper mismatch was permitted during restore"),
         List.of(
-            Map.of("path", "/path/to/modded.sfc", "keep_state", true, "allow_rom_mismatch", true))));
+            Map.of("mode", "keep_state", "allow_rom_mismatch", true),
+            Map.of("path", "/path/to/modded.sfc", "mode", "load_state", "slot", "stage1_start"),
+            Map.of("path", "/path/to/modded.sfc", "mode", "cold_boot"))));
 
     l.add(new ToolSpec(
         "sylph_cmd",

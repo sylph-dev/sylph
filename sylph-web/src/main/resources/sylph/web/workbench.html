@@ -33,6 +33,7 @@
         <button id="btnPanelsMenu" class="btn teal" onclick="togglePanelsMenu(event)" data-help-title="Game Panels" data-help="Choose which game panels (from plugins: HUD, stats, items, maps...) and optional built-in views to show. Hidden panels cost nothing - they are never rendered.">🧩 Panels ▾</button>
         <div id="panelsMenu" class="panels-menu" hidden></div>
       </span>
+      <button id="btnTopRomSwap" class="btn" onclick="openRomSwapModal()" data-help-title="Reload or Swap SNES ROM" data-help="Reload the current ROM from disk or upload a replacement .sfc/.smc file in Keep state, Load state, or Cold boot mode.">📀 ROM</button>
       <button id="btnTopRec" class="btn" onclick="toggleRecording()" data-help-title="Record Gameplay Video &amp; GIF" data-help="Record live SNES gameplay at 60 FPS with S-DSP audio, then export as .webm/.mp4 video or pixel-perfect animated .gif.">⏺ Rec</button>
       <span id="topRecBadge" class="badge rec-badge" style="display:none;">● 0:00 · 0f</span>
       <button id="btnPlayModeToggle" class="btn green" onclick="togglePlayMode()" data-help-title="Human Play Mode (60 FPS + Keyboard)" data-help="Switch to a clean 60 FPS playable emulator view with real SNES audio and ESDF / IJKL / A ; / V (Select) N (Start) keyboard controls.">🕹 Play Mode</button>
@@ -133,6 +134,7 @@
             <select id="playSlotSelect" class="input-txt play-select" style="min-width:125px;" title="Select save state checkpoint"></select>
             <button class="btn sm" onclick="playLoadSelectedSlot()" title="Load selected checkpoint">↻ Load</button>
             <button class="btn sm teal" onclick="playQuickSave()" title="Save quick checkpoint">💾 Save</button>
+            <button id="btnPlayRomSwap" class="btn sm" onclick="openRomSwapModal()" title="Reload current ROM from disk or swap to a .sfc/.smc file">📀 ROM</button>
             <button id="btnPlayRec" class="btn sm" onclick="toggleRecording()" title="Record 60 FPS gameplay video (.webm/.mp4) &amp; animated GIF (.gif)">⏺ Rec</button>
             <span id="playRecBadge" class="badge rec-badge" style="display:none;">● 0:00 · 0f</span>
             <span id="playFpsBadge" class="badge blue">PAUSED</span>
@@ -780,6 +782,85 @@
             <button class="btn sm green" onclick="saveRomLabelFromModal()">💾 Save Custom Mapping</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ON-DEMAND ROM RELOAD / SWAP MODAL (Keep state / Load state / Cold boot) -->
+  <div id="romSwapModal" class="modal-backdrop" onclick="if (event.target === this) closeRomSwapModal()">
+    <div class="modal-card rom-swap-card" role="dialog" aria-modal="true" aria-labelledby="romSwapModalTitle">
+      <div class="modal-hdr">
+        <div class="rom-swap-hdr-left">
+          <span id="romSwapModalTitle">📀 Reload / Swap ROM</span>
+          <span id="romSwapCurrentName" class="badge amber">--</span>
+        </div>
+        <button id="btnRomSwapClose" class="btn sm" onclick="closeRomSwapModal()" aria-label="Close Reload / Swap ROM modal">✕ Close</button>
+      </div>
+      <div class="modal-body rom-swap-body">
+        <div class="rom-swap-section">
+          <div class="rom-swap-section-lbl">1. State Transition Mode</div>
+          <div class="rom-swap-modes" role="radiogroup" aria-label="ROM reload mode">
+            <label class="rom-mode-opt" for="romSwapModeKeep">
+              <input id="romSwapModeKeep" type="radio" name="romSwapMode" value="keep_state" checked onchange="onRomSwapModeChange()">
+              <span class="rom-mode-copy">
+                <strong>Keep state</strong>
+                <small>Preserve live CPU, WRAM, VRAM &amp; audio across ROM edits</small>
+              </span>
+            </label>
+            <label class="rom-mode-opt" for="romSwapModeLoad">
+              <input id="romSwapModeLoad" type="radio" name="romSwapMode" value="load_state" onchange="onRomSwapModeChange()">
+              <span class="rom-mode-copy">
+                <strong>Load state</strong>
+                <small>Restore a named checkpoint slot onto the swapped ROM</small>
+              </span>
+            </label>
+            <label class="rom-mode-opt" for="romSwapModeCold">
+              <input id="romSwapModeCold" type="radio" name="romSwapMode" value="cold_boot" onchange="onRomSwapModeChange()">
+              <span class="rom-mode-copy">
+                <strong>Cold boot</strong>
+                <small>Clean hardware power-on reset from frame 0</small>
+              </span>
+            </label>
+          </div>
+
+          <div id="romSwapSlotRow" class="rom-swap-slot-row" style="display:none;">
+            <label for="romSwapSlotSelect" class="rom-swap-slot-lbl">Checkpoint slot</label>
+            <select id="romSwapSlotSelect" class="input-txt rom-swap-slot-select"></select>
+            <button type="button" class="btn sm" onclick="refreshRomSwapSlots()" title="Refresh checkpoint list">↻</button>
+          </div>
+
+          <label class="rom-swap-check" for="romSwapAllowMismatch">
+            <input id="romSwapAllowMismatch" type="checkbox" checked>
+            <span>
+              <strong>Allow ROM mismatch (size/mapper)</strong>
+              <small>Permits loading state across resized or re-mapped ROMs; SRAM size compatibility is always enforced.</small>
+            </span>
+          </label>
+        </div>
+
+        <div class="rom-swap-section">
+          <div class="rom-swap-section-lbl">2. Reload or Upload ROM</div>
+          <div class="rom-swap-action-row">
+            <div class="rom-swap-action-info">
+              <div class="rom-swap-action-title">Reload current ROM from disk</div>
+              <div id="romSwapCurrentFile" class="rom-swap-action-sub mono">--</div>
+            </div>
+            <button id="btnRomReloadCurrent" type="button" class="btn green" onclick="submitRomReloadCurrent()">↻ Reload Current</button>
+          </div>
+
+          <div class="rom-swap-divider"><span>or upload replacement (.sfc / .smc, max 16 MiB)</span></div>
+
+          <div class="rom-swap-action-row">
+            <div class="rom-swap-upload-picker">
+              <input id="romSwapFileInput" class="rom-swap-file-input" type="file" accept=".sfc,.smc" onchange="onRomSwapFileSelected()">
+              <label for="romSwapFileInput" class="btn">📂 Choose .sfc / .smc…</label>
+              <span id="romSwapFileName" class="rom-swap-file-label mono">No file selected</span>
+            </div>
+            <button id="btnRomUploadSwap" type="button" class="btn teal" onclick="submitRomFileUpload()" disabled>⇄ Swap ROM</button>
+          </div>
+        </div>
+
+        <div id="romSwapStatus" class="rom-swap-status mono" role="status" aria-live="polite"></div>
       </div>
     </div>
   </div>

@@ -93,6 +93,7 @@ public final class WebServer implements AutoCloseable {
     this.server.createContext("/api/play/control", guard(this::handlePlayControlApi, false));
     this.server.createContext("/api/play/input", guard(this::handlePlayInputApi, false));
     this.server.createContext("/api/play/stream", guard(this::handlePlayStream, false));
+    this.server.createContext("/api/rom/swap", guard(this::handleRomSwapApi, false));
   }
 
   private HttpHandler guard(HttpHandler delegate, boolean htmlLoginFallback) {
@@ -503,6 +504,9 @@ public final class WebServer implements AutoCloseable {
       st.put("tainted", snap.tainted);
       st.put("last_input", snap.lastInputSummary);
     }
+    if (session != null) {
+      st.put("rom_name", session.currentRomName());
+    }
     sylph.agent.PluginManager pm = session == null ? null : session.pluginsIfPresent();
     if (pm != null) {
       Object lastSeq = pm.logs(Long.MAX_VALUE, 1, null).get("last_seq");
@@ -663,7 +667,10 @@ public final class WebServer implements AutoCloseable {
         String op = String.valueOf(args.getOrDefault("op", "poke")).trim().toLowerCase();
         yield !"list".equals(op) && !"get".equals(op) && !"read".equals(op);
       }
-      case "sylph_reload_rom" -> false;
+      case "sylph_reload_rom" -> {
+        String m = String.valueOf(args.getOrDefault("mode", "")).trim().toLowerCase(java.util.Locale.ROOT);
+        yield "load_state".equals(m);
+      }
       case "sylph_cmd" -> {
         String cmd = String.valueOf(args.getOrDefault("command", "")).trim().toLowerCase();
         yield cmd.startsWith("write");
@@ -741,6 +748,10 @@ public final class WebServer implements AutoCloseable {
           }
           try {
             respJson = sylph.agent.JsonLinesCli.handleJsonLine(session, reqBody);
+            if ("sylph_reload_rom".equalsIgnoreCase(toolName) || "reload_rom".equalsIgnoreCase(toolName)) {
+              heavyCache = null;
+              heavyCacheNanos = 0L;
+            }
             if (!playRunning) {
               tap.onFrameCompleted(session, true);
               publishStaticPlayPacketFromSession();
@@ -1068,6 +1079,303 @@ public final class WebServer implements AutoCloseable {
   private Thread playLoopThread = null;
 
   /**
+   * Password-guarded on-demand ROM reload/swap endpoint (`POST /api/rom/swap`).
+   * Supports:
+   * 1) `application/json`: `{ path?, mode?, slot?, keep_state?, allow_rom_mismatch? }`
+   * 2) `application/octet-stream`: raw ROM upload (32 KiB..16 MiB) with headers
+   *    `X-Sylph-Rom-Name`, `X-Sylph-Reload-Mode`, `X-Sylph-Slot`, `X-Sylph-Allow-Rom-Mismatch`.
+   */
+  private void handleRomSwapApi(HttpExchange ex) throws IOException {
+    if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
+      sendJson(ex, 405, Map.of("ok", false, "error", "Method not allowed"));
+      return;
+    }
+    if (session == null) {
+      sendJson(ex, 500, Map.of("ok", false, "error", "No AgentSession bound"));
+      return;
+    }
+
+    String ct = String.valueOf(ex.getRequestHeaders().getFirst("Content-Type"))
+        .trim().toLowerCase(java.util.Locale.ROOT);
+    boolean isBinary = ct.startsWith("application/octet-stream");
+
+    try {
+      Map<String, Object> reloadRes;
+      if (isBinary) {
+        String safeName = sanitizeUploadRomName(ex.getRequestHeaders().getFirst("X-Sylph-Rom-Name"));
+        String mode = parseSwapModeHeader(ex.getRequestHeaders().getFirst("X-Sylph-Reload-Mode"));
+        String rawSlot = ex.getRequestHeaders().getFirst("X-Sylph-Slot");
+        boolean allowRomMismatch = parseBooleanHeader(
+            ex.getRequestHeaders().getFirst("X-Sylph-Allow-Rom-Mismatch"), true);
+
+        String contentLenHdr = ex.getRequestHeaders().getFirst("Content-Length");
+        if (contentLenHdr != null && !contentLenHdr.isBlank()) {
+          try {
+            long declaredLen = Long.parseLong(contentLenHdr.trim());
+            if (declaredLen > sylph.agent.AgentSession.MAX_ROM_BYTES) {
+              throw new IllegalArgumentException(
+                  "ROM exceeds maximum size of 16 MiB (" + sylph.agent.AgentSession.MAX_ROM_BYTES + " bytes)");
+            }
+          } catch (NumberFormatException ignored) {
+            // rely on streaming bound check below
+          }
+        }
+
+        byte[] rawBytes = readBoundedBytes(ex.getRequestBody(), sylph.agent.AgentSession.MAX_ROM_BYTES);
+        if (rawBytes.length < sylph.agent.AgentSession.MIN_ROM_BYTES) {
+          throw new IllegalArgumentException(
+              "Uploaded ROM too small (" + rawBytes.length + " bytes; min "
+                  + sylph.agent.AgentSession.MIN_ROM_BYTES + ")");
+        }
+
+        Map<String, Object> swapArgs = new LinkedHashMap<>();
+        swapArgs.put("mode", mode);
+        swapArgs.put("allow_rom_mismatch", allowRomMismatch);
+        if (rawSlot != null && !rawSlot.isBlank()) {
+          swapArgs.put("slot", rawSlot.trim());
+        }
+
+        Path rawSwappedDir = (session.kb() != null && session.kb().rootDir() != null)
+            ? session.kb().rootDir().resolve("swapped")
+            : Path.of(System.getProperty("java.io.tmpdir"), "sylph-swapped");
+        final Path swappedDir = rawSwappedDir.toAbsolutePath().normalize();
+        Path targetPath = swappedDir.resolve(safeName).normalize();
+        if (!targetPath.startsWith(swappedDir)) {
+          throw new IllegalArgumentException("Invalid upload target path");
+        }
+
+        reloadRes = runSerializedRomSwap(mode, () -> {
+          session.validateReloadBytes(rawBytes, swapArgs);
+          writeBytesAtomically(swappedDir, targetPath, rawBytes);
+          return session.reloadRomBytes(rawBytes, targetPath, swapArgs);
+        });
+      } else {
+        byte[] jsonBytes = readBoundedBytes(ex.getRequestBody(), 65536);
+        String body = new String(jsonBytes, StandardCharsets.UTF_8);
+        Map<String, Object> req;
+        try {
+          req = body.isBlank() ? Map.of() : JsonUtil.parseObject(body);
+        } catch (RuntimeException e) {
+          throw new IllegalArgumentException("Invalid JSON body: " + e.getMessage());
+        }
+        String mode = sylph.agent.AgentSession.resolveReloadMode(req);
+        Object rawPath = req.get("path");
+        Path resolvedPath;
+        if (rawPath == null || String.valueOf(rawPath).isBlank()) {
+          resolvedPath = session.currentRomPath();
+          if (resolvedPath == null) {
+            throw new IllegalArgumentException("No current ROM path tracked; provide 'path' or upload a ROM");
+          }
+        } else {
+          resolvedPath = Path.of(String.valueOf(rawPath).trim()).toAbsolutePath().normalize();
+        }
+        validateRomExtensionAndFile(resolvedPath);
+
+        Map<String, Object> normalizedReq = new LinkedHashMap<>(req);
+        normalizedReq.put("path", resolvedPath.toString());
+        reloadRes = runSerializedRomSwap(mode, () -> session.reloadRom(normalizedReq));
+      }
+
+      Map<String, Object> resp = new LinkedHashMap<>();
+      resp.put("ok", true);
+      resp.putAll(reloadRes);
+      sendJson(ex, 200, resp);
+    } catch (IllegalArgumentException e) {
+      sendJson(ex, 400, Map.of("ok", false, "error", e.getMessage() != null ? e.getMessage() : "Bad request"));
+    } catch (IOException e) {
+      sendJson(ex, 500, Map.of("ok", false, "error", "ROM swap I/O error: " + e.getMessage()));
+    } catch (RuntimeException e) {
+      sendJson(ex, 500, Map.of("ok", false, "error", "ROM swap failed: " + e.getMessage()));
+    }
+  }
+
+  @FunctionalInterface
+  private interface RomSwapAction {
+    Map<String, Object> run() throws IOException;
+  }
+
+  private Map<String, Object> runSerializedRomSwap(String mode, RomSwapAction action) throws IOException {
+    toolsInFlight.incrementAndGet();
+    try {
+      if ("load_state".equals(mode) && playRunning) {
+        stopPlayLoop();
+      }
+      synchronized (session) {
+        currentTool = "sylph_reload_rom";
+        currentToolStartMs = System.currentTimeMillis();
+        try {
+          Map<String, Object> res = action.run();
+          heavyCache = null;
+          heavyCacheNanos = 0L;
+          if (!playRunning) {
+            tap.onFrameCompleted(session, true);
+            publishStaticPlayPacketFromSession();
+          } else if (tap.connectedClients() > 0) {
+            tap.onFrameCompleted(session, true);
+          }
+          return res;
+        } finally {
+          currentTool = null;
+        }
+      }
+    } finally {
+      toolsInFlight.decrementAndGet();
+    }
+  }
+
+  private static void validateRomExtensionAndFile(Path romPath) throws IOException {
+    String fn = romPath.getFileName() != null
+        ? romPath.getFileName().toString().toLowerCase(java.util.Locale.ROOT)
+        : "";
+    if (!fn.endsWith(".sfc") && !fn.endsWith(".smc")) {
+      throw new IllegalArgumentException("ROM path must end with .sfc or .smc: " + romPath.getFileName());
+    }
+    if (!Files.isRegularFile(romPath) || !Files.isReadable(romPath)) {
+      throw new IllegalArgumentException("ROM file not found or unreadable: " + romPath);
+    }
+    long size = Files.size(romPath);
+    if (size < sylph.agent.AgentSession.MIN_ROM_BYTES) {
+      throw new IllegalArgumentException(
+          "ROM file too small (" + size + " bytes; min " + sylph.agent.AgentSession.MIN_ROM_BYTES + ")");
+    }
+    if (size > sylph.agent.AgentSession.MAX_ROM_BYTES) {
+      throw new IllegalArgumentException(
+          "ROM exceeds maximum size of 16 MiB (" + sylph.agent.AgentSession.MAX_ROM_BYTES + " bytes)");
+    }
+  }
+
+  private static String parseSwapModeHeader(String raw) {
+    if (raw == null || raw.isBlank()) {
+      return "keep_state";
+    }
+    String norm = raw.trim().toLowerCase(java.util.Locale.ROOT);
+    return switch (norm) {
+      case "keep_state", "load_state", "cold_boot" -> norm;
+      default -> throw new IllegalArgumentException(
+          "Invalid X-Sylph-Reload-Mode: '" + raw + "'. Expected keep_state, load_state, or cold_boot");
+    };
+  }
+
+  private static boolean parseBooleanHeader(String raw, boolean defaultVal) {
+    if (raw == null || raw.isBlank()) {
+      return defaultVal;
+    }
+    String s = raw.trim().toLowerCase(java.util.Locale.ROOT);
+    if ("true".equals(s) || "1".equals(s)) return true;
+    if ("false".equals(s) || "0".equals(s)) return false;
+    throw new IllegalArgumentException("Invalid boolean header value: '" + raw + "'");
+  }
+
+  private static byte[] readBoundedBytes(InputStream in, int maxBytes) throws IOException {
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    byte[] buf = new byte[16384];
+    int total = 0;
+    int n;
+    while ((n = in.read(buf)) >= 0) {
+      if (n == 0) continue;
+      total += n;
+      if (total > maxBytes) {
+        throw new IllegalArgumentException(
+            "Payload exceeds maximum allowed size (" + maxBytes + " bytes)");
+      }
+      out.write(buf, 0, n);
+    }
+    return out.toByteArray();
+  }
+
+  private static void writeBytesAtomically(Path dir, Path target, byte[] data) throws IOException {
+    Files.createDirectories(dir);
+    Path tmp = Files.createTempFile(dir, ".swap-", ".tmp");
+    try {
+      Files.write(tmp, data);
+      try {
+        Files.move(
+            tmp,
+            target,
+            java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+            java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+      } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+        Files.move(tmp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+      }
+    } finally {
+      try {
+        Files.deleteIfExists(tmp);
+      } catch (IOException ignored) {
+        // best-effort cleanup
+      }
+    }
+  }
+
+  static String sanitizeUploadRomName(String raw) {
+    if (raw == null) {
+      return "swapped.sfc";
+    }
+    String trimmed = raw.trim();
+    if (trimmed.isEmpty()) {
+      throw new IllegalArgumentException("Invalid X-Sylph-Rom-Name: filename is empty");
+    }
+    for (int i = 0; i < trimmed.length(); i++) {
+      char c = trimmed.charAt(i);
+      if (c < 0x20 || c == 0x7F) {
+        throw new IllegalArgumentException("Invalid X-Sylph-Rom-Name: control characters not allowed");
+      }
+    }
+    if (trimmed.contains("..") || trimmed.contains("/") || trimmed.contains("\\")) {
+      throw new IllegalArgumentException(
+          "Invalid X-Sylph-Rom-Name: path separators or traversal not allowed");
+    }
+    StringBuilder sb = new StringBuilder(trimmed.length());
+    for (int i = 0; i < trimmed.length(); i++) {
+      char c = trimmed.charAt(i);
+      if ((c >= 'A' && c <= 'Z')
+          || (c >= 'a' && c <= 'z')
+          || (c >= '0' && c <= '9')
+          || c == '.' || c == '_' || c == '-') {
+        sb.append(c);
+      } else {
+        sb.append('_');
+      }
+    }
+    String clean = sb.toString();
+    if (clean.isEmpty() || clean.startsWith(".")) {
+      throw new IllegalArgumentException(
+          "Invalid X-Sylph-Rom-Name: filename cannot be empty or start with '.'");
+    }
+    String lower = clean.toLowerCase(java.util.Locale.ROOT);
+    String stem;
+    String ext;
+    int lastDot = clean.lastIndexOf('.');
+    if (lastDot < 0) {
+      stem = clean;
+      ext = ".sfc";
+    } else {
+      String rawExt = lower.substring(lastDot);
+      if (!".sfc".equals(rawExt) && !".smc".equals(rawExt)) {
+        throw new IllegalArgumentException(
+            "Invalid X-Sylph-Rom-Name: extension must be .sfc or .smc (got '" + rawExt + "')");
+      }
+      stem = clean.substring(0, lastDot);
+      ext = rawExt;
+    }
+    boolean hasAlphaNum = false;
+    for (int i = 0; i < stem.length(); i++) {
+      char c = stem.charAt(i);
+      if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+        hasAlphaNum = true;
+        break;
+      }
+    }
+    if (!hasAlphaNum) {
+      throw new IllegalArgumentException(
+          "Invalid X-Sylph-Rom-Name: filename stem must contain alphanumeric characters");
+    }
+    if (stem.length() > 120) {
+      stem = stem.substring(0, 120);
+    }
+    return stem + ext;
+  }
+
+  /**
    * Lock-free live joypad state update for human Play Mode (`POST /api/play/input`).
    * Never blocks on `synchronized (session)` so keyboard presses register in sub-millisecond time.
    */
@@ -1135,6 +1443,9 @@ public final class WebServer implements AutoCloseable {
     st.put("audio", playAudioEnabled);
     st.put("p1_mask", playP1Mask);
     st.put("clients", playStreamClients.get());
+    if (session != null) {
+      st.put("rom_name", session.currentRomName());
+    }
     LiveFrame lf = latestPlayFrame;
     ViewerTap.Snapshot snap = tap.latestSnapshot();
     st.put("frame", lf != null ? lf.frameNumber : (snap != null ? snap.frameNumber : 0));
