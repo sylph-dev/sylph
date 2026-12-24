@@ -132,16 +132,19 @@ jobs:
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
           notes_file="build/release/RELEASE_NOTES.md"
-          cat > "${notes_file}" <<EOF
+          if [[ -f "docs/releases/${tag}.md" ]]; then
+            cp -f "docs/releases/${tag}.md" "${notes_file}"
+          else
+            cat > "${notes_file}" <<EOF
           ## Sylph ${tag}
 
-          Deterministic pure-Java 17 Super Famicom (SNES) emulator, reverse-engineering workbench, 60 FPS Play Mode viewer, and LLM agent harness.
+          Deterministic pure-Java 17 Super Famicom (SNES) emulator, research workbench, 60 FPS Play Mode viewer, in-process mod testing harness, and LLM agent suite.
 
           ### Highlights
           - Pure Java 17 (\`--release 17\`, zero external runtime dependencies)
           - Deterministic 65C816 CPU, scanline PPU (exact color-math clip & 5-bit brightness scaling), SPC700/S-DSP audio, LoROM/HiROM/ExHiROM mappers
-          - 60 FPS Human Play Mode (\`?view=play\`) with lossless Indexed-8 + XOR-delta + LZ4 streaming, 32,040 Hz stereo PCM16 audio, and ergonomic keyboard controls
-          - 34 built-in agent tools across HTTP RPC, stdio MCP JSON-RPC 2.0, and JSON-Lines CLI, plus isolated Java plugins (\`sylph-plugin-api\`) and instruction-level execution probes (\`sylph_probe\` / \`ExecSession\`)
+          - 60 FPS Human Play Mode (\`?view=play\`, \`?embed=1\`) with lossless Indexed-8 + XOR-delta + LZ4 streaming, 32,040 Hz stereo PCM16 audio, Gameplay Video/GIF89a Recorder, and on-demand ROM reload/swap
+          - 35 built-in agent tools across HTTP RPC, stdio MCP JSON-RPC 2.0, and JSON-Lines CLI, isolated Java plugins (\`sylph-plugin-api\`), instruction-level execution probes (\`sylph_probe\` / \`ExecSession\`), and in-process mod unit testing harness (\`sylph.harness\`)
 
           ### Binary Downloads
           - \`sylph-${VERSION}.tar.gz\` — Self-contained launcher, jars, docs, and reference plugin
@@ -153,7 +156,11 @@ jobs:
           - \`io.github.sylph-dev:sylph:${VERSION}\`
           - \`io.github.sylph-dev:sylph-plugin-api:${VERSION}\`
           EOF
+          fi
           if gh release view "${tag}" >/dev/null 2>&1; then
+            gh release edit "${tag}" \
+              --title "Sylph ${tag}" \
+              --notes-file "${notes_file}"
             gh release upload "${tag}" --clobber \
               "build/release/sylph-${VERSION}.tar.gz" \
               "build/release/sylph-${VERSION}.jar" \

@@ -68,8 +68,8 @@ Reads one JSON-RPC 2.0 request object per line from `stdin` and writes one JSON-
 
 | Method | Request Params | Response `result` |
 | :--- | :--- | :--- |
-| `initialize` | `{}` | `{protocolVersion: "2024-11-05", capabilities: {tools: {}}, serverInfo: {name: "sylph-mcp", version: "0.1.0"}}` |
-| `tools/list` | `{}` | `{tools: [...]}` (all 34 `ToolCatalog` definitions + loaded `PluginManager` definitions, each with `name`, `description`, `inputSchema`). |
+| `initialize` | `{}` | `{protocolVersion: "2024-11-05", capabilities: {tools: {}}, serverInfo: {name: "sylph-mcp", version: "0.2.0"}}` |
+| `tools/list` | `{}` | `{tools: [...]}` (all 35 `ToolCatalog` definitions + loaded `PluginManager` definitions, each with `name`, `description`, `inputSchema`). |
 | `tools/call` | `{"name": "<tool>", "arguments": {...}}` | `{content: [{"type": "text", "text": "<json>"}], structuredContent: <toolResult>}` |
 | `<tool_name>` | `{...}` | Direct fallback dispatching `JsonLinesCli.dispatchTool(session, method, params)`. |
 

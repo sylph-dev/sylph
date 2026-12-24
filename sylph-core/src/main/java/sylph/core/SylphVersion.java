@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
 /** Provides the build version string embedded from the top-level {@code VERSION} file. */
 public final class SylphVersion {
 
-  private static final String FALLBACK = "0.1.0";
+  private static final String FALLBACK = "0.2.0";
   private static final String CURRENT = loadVersion();
 
   private SylphVersion() {}

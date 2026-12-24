@@ -5,13 +5,13 @@ Everything you need is documented here, in [docs/11-tool-reference.md](docs/11-t
 - **Tool call:** `{"tool": "sylph_help", "args": {}}` (or `{"tool": "sylph_help", "args": {"tool": "sylph_rom_map"}}` / `{"topic": "quickstart"}`)
 - **HTTP GET:** `GET http://127.0.0.1:<port>/api/help` (`?tool=<name>` or `?topic=<topic>`)
 - **CLI:** `./sylph help` (`./sylph help sylph_rom_map`, `./sylph help quickstart`)
-- **MCP `tools/list`:** Exposes complete JSON Schema `inputSchema` (`properties`, `enum` op lists, `default` values, `required` fields, and `Returns:` summaries) for all **34 built-in Sylph tools** plus every loaded plugin tool (`plugin_<id>_<tool>`).
+- **MCP `tools/list`:** Exposes complete JSON Schema `inputSchema` (`properties`, `enum` op lists, `default` values, `required` fields, and `Returns:` summaries) for all **35 built-in Sylph tools** plus every loaded plugin tool (`plugin_<id>_<tool>`).
 
 ---
 
 ## 1. Connecting to Sylph (3 Transports, Identical Tool Set)
 
-Every transport dispatches the exact same tools (34 built-in + loaded plugin tools) and JSON arguments:
+Every transport dispatches the exact same tools (35 built-in + loaded plugin tools) and JSON arguments:
 
 ### A. Live HTTP Workbench + Agent RPC (Recommended when a human is watching)
 ```bash
@@ -228,6 +228,14 @@ For exhaustive parameter tables, `op` enums, and response JSON shapes for every 
 ---
 
 **Revision log**
+- **v0.2.0:**
+  - **On-Demand ROM Reload & Swap (`sylph_reload_rom`, `POST /api/rom/swap`, Web UI Modal):** Added `sylph_reload_rom` (35th built-in tool) and password-guarded `POST /api/rom/swap` supporting JSON path reloads and atomic raw `.sfc`/`.smc` uploads (32 KiB–16 MiB into `<kb_dir>/swapped/`) across `keep_state`, `load_state` (with named slot), and `cold_boot` modes, strict transactional SRAM compatibility checks, `rom_name` in `GET /api/status`, and a Workbench / Play Mode swap modal.
+  - **Chromeless Embed Mode (`?embed=1`) & `postMessage` Lockstep Bridge:** Added full-bleed `?view=play&embed=1[&muted=1]` iframe support with pixelated canvas scaling, `sylph_auth` cookie minting, click-to-focus canvas, and parent-frame `postMessage` bridge (`sylph:joypad`, `sylph:key` including `Space`/`Tab`/`Backspace`, `sylph:control`, `sylph:release`, and `sylph:auth`).
+  - **Live CGRAM/VRAM Poke & Opt-In `allow_rom_mismatch`:** Extended `sylph_poke` / `sylph_mem` with live CGRAM (`BGR555`) and VRAM word writes/reads; added opt-in `allow_rom_mismatch` (default `false`, SRAM size always enforced) to `sylph_sim` and `sylph_probe`; auto-paused Play Mode on explicit `sylph_sim` v2 commits.
+  - **In-Process Mod Unit Testing Harness (`sylph.harness`):** Added pure-Java 17 in-process harness (`SylphTestHarness`, `ProbeResult`, `StepResult`, `SweepSpec`, `SweepResult`) covering Level 1 instruction-level probes, Level 2 fast scenario stepping/assertions/PNG capture, and Level 3 parallel sweeps ([docs/15-mod-testing-harness.md](docs/15-mod-testing-harness.md)).
+  - **Reverse Pointer-Table Finder (`sylph_rom_map op=find_pointer_tables`):** Added high-speed `abs24`, `bank16`, `split24`, and `offset24` (`table_start` / `bank_start`) pointer-table discovery across HiROM/LoROM/ExHiROM with live provenance auto-seeding and non-overwriting `apply=true` KB annotation.
+  - **Play Mode Lifecycle Hardening, Controls & Gameplay Recorder:** Hardened generation-guarded Play Mode loop lifecycle, automatic pause before state-mutating `/api/tool` calls, `SYLP` header `FLAG_PLAY_RUNNING` (bit 20), rewind/history buffer clearing on external state loads, `V`=Select / `N`=Start ergonomic mapping, and client-side Gameplay Video (`.webm`/`.mp4`) + pure-JS GIF89a Recorder.
+  - **Verification Suite:** Expanded end-to-end verification suite to 24 suites (`./sylph test`).
 - **v0.1.0 (Initial Public Release):**
   - **60 FPS Human Play Mode (`?view=play`) & Gameplay Recorder:** Added low-latency binary streaming (`GET /api/play/stream`, `POST /api/play/control`, `POST /api/play/input`) using lossless Indexed-8 + persistent-palette XOR-delta + LZ4 video with RGB555+LZ4 fallback, 32,040 Hz stereo S-DSP PCM16 audio, adaptive TCP backpressure pacing, optional 30fps Lite mode, ergonomic default controls (`ESDF` D-pad, `IJKL` X/Y/B/A, `A`/`;` L/R, `V`/`N` Select/Start), and client-side `⏺ Rec` / `⏹ Stop` gameplay recording with `.webm`/`.mp4` video + pure-JS GIF89a export.
   - **Core accuracy (NTSC/PAL):** Suppressed `CGADSUB` `halfColor` division in `Ppu` when `CGWSEL` clips the main-screen pixel to black; quantized `INIDISP` master brightness on 5-bit channels (`(c * brightness) / 15`) prior to 5→8-bit expansion; aligned `Snes` NTSC/PAL SPC700 master-clock ratios to `21,477,272 Hz` and `21,281,370 Hz`.

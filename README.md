@@ -1,15 +1,15 @@
 # Sylph — Deterministic SNES Emulator, Agent Harness & Game Discovery Suite
 
-**Sylph** is a pure-Java 17, deterministic Super Famicom (SNES) emulator, reverse-engineering workbench, 60 FPS web Play Mode viewer, and self-describing LLM agent suite (`sylph-*`).
+**Sylph** is a pure-Java 17, deterministic Super Famicom (SNES) emulator, research workbench, 60 FPS web Play Mode viewer, and self-describing LLM agent suite (`sylph-*`).
 
 - **Zero external runtime dependencies** — builds and runs on any standard JDK 17+ toolchain.
 - **Bit-exact determinism** — fixed power-on RAM, save/load/rewind/fork state hashing, and lock-free viewer sampling with zero emulation drift.
-- **34 built-in agent tools + droppable Java plugins** — identical tool set over HTTP RPC, stdio MCP JSON-RPC 2.0, and interactive JSON-Lines CLI.
-- **60 FPS Live Web Workbench & Play Mode (`?view=play`)** — lossless Indexed-8 + XOR-delta + LZ4 streaming with 32,040 Hz stereo S-DSP audio, Click-to-Inspect PPU/OAM/VRAM/ROM/Code/Audio tabs, and ergonomic keyboard controls.
+- **35 built-in agent tools + droppable Java plugins** — identical tool set over HTTP RPC, stdio MCP JSON-RPC 2.0, and interactive JSON-Lines CLI.
+- **60 FPS Live Web Workbench & Play Mode (`?view=play`)** — lossless Indexed-8 + XOR-delta + LZ4 streaming with 32,040 Hz stereo S-DSP audio, chromeless `?embed=1` iframe mode + `postMessage` bridge, Gameplay Video/GIF89a Recorder, on-demand Reload / Swap ROM modal, Click-to-Inspect PPU/OAM/VRAM/ROM/Code/Audio tabs, and ergonomic keyboard controls.
 
 > **AI / LLM Agents — Start Here (Zero Source Code Needed):**
-> - Read **[AGENTS.md](AGENTS.md)** for the 5-step autonomous discovery & playthrough workflow, Python HTTP helper, address/timeline/condition rules, turbo + plugin notes, and the 34-tool directory.
-> - Read **[docs/11-tool-reference.md](docs/11-tool-reference.md)** for the complete 1:1 parameter, `op` enum, and return-key reference for all 34 tools.
+> - Read **[AGENTS.md](AGENTS.md)** for the 5-step autonomous discovery & playthrough workflow, Python HTTP helper, address/timeline/condition rules, turbo + plugin notes, and the 35-tool directory.
+> - Read **[docs/11-tool-reference.md](docs/11-tool-reference.md)** for the complete 1:1 parameter, `op` enum, and return-key reference for all 35 tools.
 > - Read **[docs/12-plugins.md](docs/12-plugins.md)** (Plugin API), **[docs/13-simulation-and-expressions.md](docs/13-simulation-and-expressions.md)** (Expressions, Timelines & `SimEngine` v2), **[docs/14-http-and-mcp-api.md](docs/14-http-and-mcp-api.md)** (HTTP, Auth, Play Mode Stream, SSE & MCP Wire Protocols), and **[docs/15-mod-testing-harness.md](docs/15-mod-testing-harness.md)** (In-Process Mod Unit Testing Harness `sylph.harness`).
 > - Or query Sylph directly at runtime via `./sylph help [tool|topic]`, `GET /api/help`, or `{"tool": "sylph_help", "args": {}}`.
 
@@ -24,7 +24,7 @@
 # Build all modules (JDK 17 bytecode via --release 17, atomic jar packaging) and compile tests
 ./build.sh
 
-# Run the end-to-end verification test suite (21 suites)
+# Run the end-to-end verification test suite (24 suites)
 ./sylph test
 
 # Print build version and built-in CLI & agent tool documentation
@@ -70,8 +70,8 @@
 
 Install locally via `./scripts/publish-local.sh` (or consume from [GitHub Packages](https://github.com/sylph-dev/sylph/packages) / [GitHub Releases](https://github.com/sylph-dev/sylph/releases)):
 
-- Runtime & debugger/probe API: `io.github.sylph-dev:sylph:0.1.0` (`build/sylph.jar`)
-- Isolated plugin SPI: `io.github.sylph-dev:sylph-plugin-api:0.1.0` (`build/sylph-plugin-api.jar`)
+- Runtime & debugger/probe API: `io.github.sylph-dev:sylph:0.2.0` (`build/sylph.jar`)
+- Isolated plugin SPI: `io.github.sylph-dev:sylph-plugin-api:0.2.0` (`build/sylph-plugin-api.jar`)
 
 ```java
 // Instruction-level differential probe example (zero external server required)
@@ -94,15 +94,15 @@ See [plugins/examples/hello/](plugins/examples/hello/README.md) and [.agents/ski
 | Directory / File | Description |
 | :--- | :--- |
 | [AGENTS.md](AGENTS.md) | Primary autonomous agent playbook — workflows, conventions, turbo/plugins, and tool quick reference |
-| [docs/](docs/README.md) | Architecture, [11-tool-reference.md](docs/11-tool-reference.md), KB format, Web Workbench, Play Mode, and reverse-engineering guides |
+| [docs/](docs/README.md) | Architecture, [11-tool-reference.md](docs/11-tool-reference.md), KB format, Web Workbench, Play Mode, mod testing harness, and tracing/analysis guides |
 | `sylph-plugin-api/` | Public plugin API (`sylph.plugin`: `SylphPlugin`, `PluginTool`, `PluginPanel`, `Panels`, `PluginContext`, `ProbeSession`) — the only classes plugin jars can see ([docs/12-plugins.md](docs/12-plugins.md)) |
 | `plugins/` | Global plugin jars + [examples/hello](plugins/examples/hello/README.md) reference plugin source |
 | `sylph-core/` | Deterministic 65C816 CPU, PPU scanline renderer, SPC700/S-DSP, DMA/HDMA, LoROM/HiROM/ExHiROM cartridge mappers, save states, and `SylphVersion` |
 | `sylph-debug/` | `DebugTracer` with persistent CDL (`world/cdl.bin`), bidirectional xrefs, call-graph tracker, DMA + CPU->VRAM/CGRAM + `$2180` WRAM provenance, and indexed struct/array detector; `HookBus` and `sylph.debug.exec` (`ExecSession`, write/I/O journal) behind `sylph_probe` |
-| `sylph-agent/` | Self-documented `ToolCatalog`, `RomPrescanner` (static 65C816 + 8 SNES compression codecs + BRR/SNESMOD + split ptr tables), MCP server, JSON-Lines CLI, compiled expression engine (`ExprEvaluator`), parallel `sylph_sim` v2 branch engine (`SimEngine`), `sylph_plan` beam search, `sylph_decompile`, and `sylph_extract` |
+| `sylph-agent/` | Self-documented `ToolCatalog`, `RomPrescanner` (static 65C816 + 8 SNES compression codecs + BRR/SNESMOD + split ptr tables), `PointerTableFinder`, in-process Mod Unit Testing Harness (`sylph.harness`), MCP server, JSON-Lines CLI, compiled expression engine (`ExprEvaluator`), parallel `sylph_sim` v2 branch engine (`SimEngine`), `sylph_plan` beam search, `sylph_decompile`, and `sylph_extract` |
 | `sylph-discovery/` | Autonomous scientific discovery pipeline, TOML/JSONL Knowledge Base (`KnowledgeBase`), and ground-truth grader |
 | `sylph-web/` | Low-priority `ViewerTap`, 60 FPS Human Play Mode (`?view=play`, Indexed-8 + XOR-delta + LZ4 + stereo S-DSP audio), multi-tab Live Web Workbench (`Screen + Click-to-Inspect`, `OAM & Sprites`, `VRAM & Palettes`, `ROM Map`, `Code & Xrefs`, `Audio & DSP`), and `/api/tool` & `/api/help` |
 | `kb/` | Persistent per-game Knowledge Bases (`world/rom_map.toml`, `state/memory.toml`, `code/routines.toml`, optional per-game plugins) |
 | `homebrew/` | Calibration test ROM generator (`HomebrewRomBuilder`) |
 | `tools/` | Main CLI entry point (`SylphMain`) and cartridge header/vector analyzer (`RomProbe`) |
-| `tests/` | End-to-end verification suite (`SylphTestSuite`, 21 test suites) |
+| `tests/` | End-to-end verification suite (`SylphTestSuite`, 24 test suites) |

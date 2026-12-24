@@ -1181,10 +1181,13 @@ public final class WebServer implements AutoCloseable {
       resp.putAll(reloadRes);
       sendJson(ex, 200, resp);
     } catch (IllegalArgumentException e) {
+      ex.getResponseHeaders().set("Connection", "close");
       sendJson(ex, 400, Map.of("ok", false, "error", e.getMessage() != null ? e.getMessage() : "Bad request"));
     } catch (IOException e) {
+      ex.getResponseHeaders().set("Connection", "close");
       sendJson(ex, 500, Map.of("ok", false, "error", "ROM swap I/O error: " + e.getMessage()));
     } catch (RuntimeException e) {
+      ex.getResponseHeaders().set("Connection", "close");
       sendJson(ex, 500, Map.of("ok", false, "error", "ROM swap failed: " + e.getMessage()));
     }
   }
