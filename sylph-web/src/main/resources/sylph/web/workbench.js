@@ -2096,7 +2096,7 @@ function renderIsaGuideList() {
   const q = (document.getElementById('isaSearchInput').value || '').trim().toLowerCase();
   const rows = ISA_QUICK_REF.filter(r => !q || r.some(col => col.toLowerCase().includes(q)));
   document.getElementById('isaGuideContent').innerHTML = `<table class="data-table">
-    <thead><tr><th>Mnemonic / Reg</th><th>Full Name</th><th>RTL Operation</th><th>Reverse-Engineering &amp; 8/16-Bit Notes</th></tr></thead>
+    <thead><tr><th>Mnemonic / Reg</th><th>Full Name</th><th>RTL Operation</th><th>Analysis &amp; 8/16-Bit Notes</th></tr></thead>
     <tbody>${rows.map(r => `<tr>
       <td><code style="color:var(--accent-cyan);font-weight:700;">${escapeHtml(r[0])}</code></td>
       <td><b>${escapeHtml(r[1])}</b></td>
@@ -2314,7 +2314,7 @@ async function reloadPanelDefs() {
     panelDefs = [];
   }
   if (urlParams.get('panels') !== null) {
-    // Shareable links: ?panels=s7.hero,s7.map (comma-separated panel keys) overrides the saved selection once.
+    // Shareable links: ?panels=myplugin.hero,myplugin.map (comma-separated panel keys) overrides the saved selection once.
     localStorage.setItem('sylph.panels.visible', JSON.stringify(urlParams.get('panels').split(',').filter(Boolean)));
     localStorage.setItem('sylph.panels.known', JSON.stringify(panelDefs.map(p => p.key)));
   }
@@ -2371,7 +2371,7 @@ function renderPanelsMenu() {
       + `${escapeHtml(b.title)}<span class="slot-tag">heavy</span></label>`;
   }
   html += '<div class="hint">Unchecked panels are never rendered. "heavy" views poll the full workbench while enabled. '
-    + 'Use 🔬 Workbench for every reverse-engineering tool.</div>';
+    + 'Use 🔬 Workbench for every analysis tool.</div>';
   menu.innerHTML = html;
   menu.querySelectorAll('input[data-pkey]').forEach(cb => cb.addEventListener('change', () => {
     if (cb.checked) panelVisible.add(cb.dataset.pkey); else panelVisible.delete(cb.dataset.pkey);

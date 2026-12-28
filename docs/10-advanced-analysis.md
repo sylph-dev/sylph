@@ -1,4 +1,4 @@
-# Plan 10 – Advanced Reverse Engineering, Planning & Extraction Tools
+# Plan 10 – Advanced Analysis, Planning & Extraction Tools
 
 This document covers the high-leverage tools built into **Sylph** (`sylph-debug`, `sylph-agent`, `sylph-web`) to minimize token consumption and turnaround time when understanding, playing, or rewriting an unknown SNES game.
 
@@ -26,7 +26,7 @@ Commercial and homebrew SNES games store graphics, tilemaps, level layouts, and 
 
 - **Frame-0 Static Pre-Scan (`sylph_prescan` / `./sylph prescan` / `--prescan`):**
   - **Static 65C816 Call-Graph & Fingerprinting:** Walks `JSR`, `JSL`, `JMP`, branches, and jump tables from hardware interrupt vectors across banks while tracking `REP`/`SEP` `M/X` register widths, and auto-proposes fingerprinted DMA/VRAM/CGRAM/APU/joypad subroutines into `code/routines.toml`.
-  - **8-Codec SNES Compression Scanner:** Detects and exact-measures **Nintendo `LC_LZ2` / `LC_LZ5`** (*Super Mario World*, *Zelda: ALTTP*, *Super Metroid*), **HAL Laboratory LZ/RLE** (*Kirby*, *EarthBound*), **Headered `0x10 LZ77` & `0x30 RLE`**, **Square 2 KB Ring-Buffer `LZSS`** (*Final Fantasy*, *Chrono Trigger*, *Secret of Mana*), **Konami `LZKN1`** (*Contra III*, *Castlevania IV*), and **RFC-8878 `LZ4`**, plus `'LV'`/`'SP'`/`'PA'` stage packs.
+  - **8-Codec SNES Compression Scanner:** Detects and exact-measures **`LC_LZ2` / `LC_LZ5`** (0xFF-terminated command streams), **`HAL_LZ` (`exhal`)**, **headered `0x10 LZ77` & `0x30 RLE`**, **2 KB ring-buffer `SQUARE_LZSS`**, **hybrid RLE+LZSS `LZKN1`**, and **RFC-8878 `LZ4`**, plus `'LV'`/`'SP'`/`'PA'` stage packs.
   - **Audio, Split Pointer Tables & Raw Graphics:** Detects `SNESMOD` soundbanks, `SPC700` IPL boot blocks, 9-byte S-DSP `BRR` sample pools, split 24-bit pointer tables (`lo[N]/hi[N]/bank[N]`), planar 4bpp tilesets, and BGR555 palettes in `<250 ms` before Frame 1.
 - **Runtime Provenance (`DebugTracer` + Persistent `world/cdl.bin` & `world/asset_catalog.json`):**
   - Tracks DMA (`ROM -> VRAM/CGRAM/OAM`), upstream compressed `ROM -> WRAM -> VRAM` streams, direct CPU loops writing `$2118/$2119` (`VMDATA`) or `$2122` (`CGDATA`), `$2180` (`WMDATA`) ROM->WRAM block DMAs, and DP/WRAM-buffered `$2140..$2143` APU audio uploads (excluding fixed-source zero-fill DMAs).
@@ -111,7 +111,7 @@ Instead of manually tuning frame counts across multiple `sylph_sim` turns, `sylp
 
 ## 7. Instruction-Level Probes & Differential Verification (`sylph_probe`, plugin `probe`, `ExecSession`)
 
-Use this when you re-implement a piece of game logic (a script VM such as Illusion of Gaia's COP scripts, enemy AI, physics) and want to prove that it matches the ROM. Run the real code for one unit of work on a private fork, capture its exact effect, run your implementation on the same inputs, and compare. Repeat this over many save states.
+Use this when you re-implement a piece of game logic (such as a `COP`-dispatched script VM, enemy AI, or physics) and want to prove that it matches the ROM. Run the real code for one unit of work on a private fork, capture its exact effect, run your implementation on the same inputs, and compare. Repeat this over many save states.
 
 **Three entry points, one engine** (`sylph.debug.exec`, in `sylph-debug`):
 
@@ -161,13 +161,13 @@ try (ExecSession s = ExecSession.fromState(rom, Files.readAllBytes(Path.of("kb/g
 // javac -cp build/sylph.jar Harness.java && java -cp build/sylph.jar:. Harness
 ```
 
-**Pitfalls (learned on Illusion of Gaia):**
-- **Continue vs. yield.** A script handler can return to its script with `RTI` (`sp == entry_sp`), or drop the interrupt frame with `PLA;PLA;RTL` and return to the script loop's caller (`sp == entry_sp + 3`, Gaia's per-frame "yield"). Step-over covers both. Don't stop at the first `RTL` fetch: the PLAs have already moved SP back to the start.
+**Common pitfalls:**
+- **Continue vs. yield.** A script handler can return to its script with `RTI` (`sp == entry_sp`), or drop the interrupt frame with `PLA;PLA;RTL` and return to the script loop's caller (`sp == entry_sp + 3`, a per-frame coroutine yield). Step-over covers both. Don't stop at the first `RTL` fetch: the PLAs have already moved SP back to the start.
 - **Stack scratch is not an effect.** The interrupt frame and the handler's pushes are real WRAM writes in bank $00. `net` drops `[min_sp + 1, entry_sp]` by default (`exclude_stack`).
-- **Dispatcher and helper scratch.** Engines write bookkeeping on every call. Gaia's COP dispatcher stores `DP+$0A..$0D`, handlers use `$0000-$0002` as scratch, and its flag helpers leave `Y = flag >> 3`. Decide which bytes are architectural for your VM and whitelist the rest explicitly. Don't loosen the comparison globally.
+- **Dispatcher and helper scratch.** Engines write bookkeeping on every call (for example direct-page scratch slots, shared low-RAM temporaries like `$0000-$0002`, or index registers left clobbered by flag helpers). Decide which bytes are architectural for your VM and whitelist the rest explicitly. Don't loosen the comparison globally.
 - **Interrupt context.** NMI/IRQ handlers can run inside a window. Journal events carry `main`/`nmi`/`irq`; `net` defaults to `main`, and returns inside nested interrupts never end a step-over.
 - **I/O reads are inputs.** Handlers that use the multiply/divide unit (`$4202-$4206` → `$4214-$4217`) or read joypads take their results from I/O. Keep `io_reads=true`; your VM must model those registers.
-- **Multi-frame handlers.** Some opcodes keep running across frames (Gaia's dialogue/HUD-window COPs `$6B` and `$BD`-`$BF`). Give step-over a `max_instructions` / `max_frames` budget and treat these as several calls.
+- **Multi-frame handlers.** Some opcodes (such as dialogue or HUD-window routines) keep running across frames. Give step-over a `max_instructions` / `max_frames` budget and treat these as several calls.
 - **Joypad masks** use the controller layout B=bit0, Y=1, Select=2, Start=3, Up=4, Down=5, Left=6, Right=7, A=8, X=9, L=10, R=11, not the `$4218` register layout. Forks start with no buttons held.
 - **Frame boundaries** are vblank starts, exactly like `sylph_step`. Stepped frames are bit-identical to normal emulation, so you can mix `frames` with instruction-level runs and `snapshot`/`restore` anywhere.
 - **Expanded or modified ROMs.** `SaveState.load` and `ExecSession.fromState` check `(cartType, romSize, ramSize)` strictly by default. To load a vanilla state onto an expanded or mapper-upgraded ROM whose live code/pointers have not moved (same SRAM size), pass `allowRomMismatch = true` to `ExecSession.fromState(rom, state, true)`, `ExecSession.restoreState(state, true)`, or `SaveState.load(snes, state, true)`.

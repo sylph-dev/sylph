@@ -47,7 +47,7 @@
 | `wram:0038aa` (`$7E:38AA`) | `joypad_raw` | `u16` | `input_state` | Raw 16-bit SNES joypad state copied from `$7F:01C3` (`$00:83B5`) |
 | `wram:0038ae` (`$7E:38AE`) | `joypad_mapped` | `u16` | `input_state` | Mapped input mask: `0x01`=Up, `0x02`=Down, `0x04`=Left, `0x08`=Right, `0x80`=Jump (`A`/`B`/`X`/`Y`) |
 
-## Key Mechanics & Reverse-Engineered Formulas
+## Key Mechanics & Analyzed Formulas
 
 1. **Tilemap Collision (`$00:A8CF` & `$01:8D85`):**
    - Each room unpacks a 32×28 collision map at `$7E:2401` (`tile_x = px >> 3`, `tile_y = py >> 3`). Any byte `>= 0x40` (`64`) is solid.

@@ -1,6 +1,6 @@
 # 11 – Complete Sylph Tool, CLI & HTTP API Reference
 
-> **Zero Source-Code Guarantee:** This document is a 1:1 specification of every live CLI command, HTTP endpoint, and all **34 built-in agent tools** (plus loaded plugin tools `plugin_<id>_<tool>`) in Sylph (`ToolCatalog` / `JsonLinesCli` / `McpServer` / `WebServer`). You can also query any entry at runtime via `sylph_help`, `GET /api/help`, or `./sylph help <tool>`.
+> **Zero Source-Code Guarantee:** This document is a 1:1 specification of every live CLI command, HTTP endpoint, and all **35 built-in agent tools** (plus loaded plugin tools `plugin_<id>_<tool>`) in Sylph (`ToolCatalog` / `JsonLinesCli` / `McpServer` / `WebServer`). You can also query any entry at runtime via `sylph_help`, `GET /api/help`, or `./sylph help <tool>`.
 
 For high-level workflows, start with **[../AGENTS.md](../AGENTS.md)**. For deep syntax specs on expressions/timelines/`sylph_sim` v2, see **[13 – Simulation Engine, Expressions & Timelines](13-simulation-and-expressions.md)**. For wire protocols & password auth, see **[14 – HTTP, Auth, SSE, JSON-Lines & MCP Wire API](14-http-and-mcp-api.md)**.
 
@@ -13,9 +13,9 @@ For high-level workflows, start with **[../AGENTS.md](../AGENTS.md)**. For deep 
 | `./sylph version` | *(also `--version`, `-v`)* | Print the Sylph build version string (from top-level `VERSION`). |
 | `./sylph help` | `[tool_name \| topic]` | Print full CLI overview, exact schema & examples for a tool (`./sylph help sylph_rom_map`), or a workflow guide (`quickstart`, `rom_mapping`, `playthrough_and_sim`, `address_formats`, `timelines_and_conditions`, `kb_and_ui`). |
 | `./sylph prescan` | `[rom.sfc] [--kb-dir kb/<slug>] [--dry-run] [--apply]` | Run Frame-0 static 65C816 call-graph, multi-codec compression, BRR/SNESMOD audio, split pointer table, and 4bpp tileset pre-scan in `<250 ms`. Persists to `kb/<slug>` unless `--dry-run` is passed. Defaults to homebrew ROM if omitted. |
-| `./sylph serve` | `[rom.sfc] [--web-port 8765] [--web-fps 10] [--password <pw>] [--prescan] [--kb-dir kb/<slug>] [--render auto\|always] [--trace full\|off] [--no-plugins]` | Start the Live Web Workbench + HTTP Agent RPC server. Automatically loads existing `kb/<slug>` (`memory.toml`, `rom_map.toml`, `cdl.bin`, `asset_catalog.json`, `states/*.state`, `plugins/*.jar`). Viewer defaults to **composite**, OAM boxes **OFF**, trails **OFF**. |
-| `./sylph mcp` | `[rom.sfc] [--prescan] [--web] [--web-port 8765] [--web-fps 10] [--password <pw>] [--kb-dir kb/<slug>] [--render auto\|always] [--trace full\|off] [--no-plugins]` | Start stdio MCP JSON-RPC 2.0 server (`initialize`, `tools/list`, `tools/call`) with full JSON Schema `inputSchema` on every built-in and plugin tool. |
-| `./sylph cli` | `[rom.sfc] [--prescan] [--web] [--web-port 8765] [--web-fps 10] [--password <pw>] [--kb-dir kb/<slug>] [--render auto\|always] [--trace full\|off] [--no-plugins]` | Start interactive JSON-lines loop on stdin/stdout (`{"tool": "...", "args": {...}}`, type `quit` or `exit` to exit). |
+| `./sylph serve` | `[rom.sfc] [--host 127.0.0.1] [--web-port 8765] [--web-fps 10] [--password <pw>] [--public-origin <https://...>] [--patch <file.{bps\|ips}>] [--sram <file.srm>] [--persist-sram] [--prescan] [--kb-dir kb/<slug>] [--render auto\|always] [--trace full\|off] [--no-plugins]` | Start the Live Web Workbench + HTTP Agent RPC server (binds `127.0.0.1` by default; non-loopback `--host` and `--public-origin` require `--password`). Viewer defaults to **composite**, OAM boxes **OFF**, trails **OFF**. |
+| `./sylph mcp` | `[rom.sfc] [--patch <file.{bps\|ips}>] [--sram <file.srm>] [--persist-sram] [--prescan] [--web] [--host 127.0.0.1] [--web-port 8765] [--web-fps 10] [--password <pw>] [--public-origin <https://...>] [--kb-dir kb/<slug>] [--render auto\|always] [--trace full\|off] [--no-plugins]` | Start stdio MCP JSON-RPC 2.0 server (`initialize`, `tools/list`, `tools/call`) with full JSON Schema `inputSchema` on every built-in and plugin tool. |
+| `./sylph cli` | `[rom.sfc] [--patch <file.{bps\|ips}>] [--sram <file.srm>] [--persist-sram] [--prescan] [--web] [--host 127.0.0.1] [--web-port 8765] [--web-fps 10] [--password <pw>] [--public-origin <https://...>] [--kb-dir kb/<slug>] [--render auto\|always] [--trace full\|off] [--no-plugins]` | Start interactive JSON-lines loop on stdin/stdout (`{"id"?: ..., "tool": "...", "args": {...}}`, echoes optional `"id"`, type `quit` or `exit` to exit). |
 | `./sylph probe` | `[rom.sfc]` | Inspect cartridge header (LoROM/HiROM/ExHiROM, SRAM, SHA-256, CRC32, checksum) and disassemble 65C816 Reset & NMI interrupt vectors. |
 | `./sylph discover` | `[rom.sfc] [--kb-dir kb/homebrew-quest] [--answer-key homebrew/answer-key.toml]` | Run autonomous scientific WRAM symbol discovery & optional ground-truth grading. |
 | `./sylph build-homebrew` | `[output_dir]` | Build calibration test ROM `homebrew-quest.sfc` and `answer-key.toml` (defaults to system tmp dir `sylph-homebrew`). |
@@ -26,7 +26,7 @@ For high-level workflows, start with **[../AGENTS.md](../AGENTS.md)**. For deep 
 
 ## 2. HTTP Server Endpoints (`./sylph serve` or `--web`)
 
-When `--password <pw>` is configured, all endpoints except `/login`, `/api/login`, and `/api/logout` require authentication via HMAC-SHA256 `sylph_auth` cookie, `Authorization: Bearer <pw|token>`, `X-Sylph-Password: <pw>`, or `?password=<pw>` (see [14-http-and-mcp-api.md](14-http-and-mcp-api.md)).
+When `--password <pw>` is configured, all endpoints except `/login`, `/api/login`, and `/api/logout` require authentication via per-process salted HMAC-SHA256 `sylph_auth` cookie (`HttpOnly; SameSite=Strict`, plus `Secure` over HTTPS / `--public-origin`), `Authorization: Bearer <pw|token>`, or `X-Sylph-Password: <pw>`. URL query-string `?password=` is rejected, and `Host` / state-changing `Origin` headers are validated on every request (see [14-http-and-mcp-api.md](14-http-and-mcp-api.md)).
 
 | Method & Path | Query / Body | Response |
 | :--- | :--- | :--- |
@@ -37,7 +37,7 @@ When `--password <pw>` is configured, all endpoints except `/login`, `/api/login
 | `GET/POST /login`, `POST /api/login` | Form or JSON `{"password": "<pw>"}` | Issues 7-day `sylph_auth` `HttpOnly` cookie and JSON `{ok: true, token, expires_in_seconds, expires_at_epoch}`. |
 | `POST /api/logout` | *(none)* | Clears `sylph_auth` cookie. |
 | `POST /api/tool` | Body: `{"tool": "<name>", "args": {...}, "wait"?: false, "timeout_ms"?: N}` | Executes any Sylph or plugin tool under the session lock (calls are serialized) and publishes a frame snapshot. Returns `{"ok": true, "tool": "<name>", "result": {...}}` or `{"ok": false, "error": "..."}`. `"wait": false` fails fast with `{"ok": false, "busy": true, "running_tool", "elapsed_ms", "queued"}` when busy. `"timeout_ms"` requests cooperative cancel after N ms and tags `"timeout_ms_reached": true`. |
-| `GET /api/status` | *(none)* | **Lock-free** busy probe: `{busy, running_tool, elapsed_ms, queued, cancel_requested, frame, mode, tainted, last_input, plugin_log_last_seq}`. |
+| `GET /api/status` | *(none)* | **Lock-free** busy probe: `{busy, running_tool, elapsed_ms, queued, cancel_requested, frame, mode, tainted, last_input, rom_name, unsupported_coprocessor?, coprocessor_warning?, plugin_log_last_seq}`. |
 | `POST /api/cancel` | *(none)* | **Lock-free** cooperative cancel (`{"ok": true, "cancel_requested": true}`): stops `sylph_step`, `sylph_run_until`, `sylph_sim`, or `ctx.checkCancelled()` at the next boundary. |
 | `GET /api/help` | Optional `?tool=<name>` or `?topic=<topic>` | Returns live `ToolCatalog` JSON. |
 | `GET /api/inspect` | Optional `?palette=<0..7>&fast=1` or `?x=<0..255>&y=<0..223>` | Without `x,y`: workbench snapshot (PPU layers, OAM sprites, palettes, KB, ROM map, functions, audio). `fast=1` omits heavy ROM/callgraph/VRAM sheet payloads. With `x,y`: runs `sylph_inspect_point`. |
@@ -45,7 +45,7 @@ When `--password <pw>` is configured, all endpoints except `/login`, `/api/login
 | `GET /frame.png` | *(none)* | Live `256×224` composite PNG framebuffer snapshot. |
 | `GET /events` | Optional `?once=1` | Server-Sent Events (`event: state`) pushing frame updates, `observation`, `perf`, and changed plugin `panels`. `?once=1` sends one event and closes. |
 | `GET /api/panels` | *(none)* | Lists registered plugin panels `{panels: [...], visible: [...], rom_title?}`. |
-| `POST /api/panels` | Body: `{"visible": ["s7.hero", ...]}` | Updates visible plugin panel keys; hidden panels are never rendered. |
+| `POST /api/panels` | Body: `{"visible": ["myplugin.hero", ...]}` | Updates visible plugin panel keys; hidden panels are never rendered. |
 | `GET /api/plugins/logs` | `?since=<seq>&plugin=<id>` | Lock-free plugin log tail `{last_seq, lines: [{seq, ts_ms, plugin, message}]}`. |
 
 ---
@@ -164,7 +164,10 @@ Compiled expression language shared by `sylph_step`, `sylph_run_until`, `sylph_s
   - `screenshot` (`boolean`, default `false`): Include composite `png_base64`.
   - `pace_ms` (`integer`, default `0`): Sleep per frame (ms) for live Web Workbench pacing.
   - `dry_run` (`boolean`, default `false`): Simulate without mutating live session state.
-- **Returns:** `{frame, frames_run, state_hash, tainted, until_matched?, symbols, symbol_min, symbol_max, first_damage_frame?, extrema, transitions, events, perf: {wall_ms, emu_fps, rendered, skipped, render}, observation?, png_base64?}`.
+  - `sample_every` (`integer`, optional, `>= 1`): Frame sampling stride (defaults to `1` when `probes` or `ranges` is supplied).
+  - `probes` (`object`, optional): Map of `name -> ExprEvaluator expression` recorded at each sampled frame.
+  - `ranges` (`array`, optional): List of `{region?, offset|address, length, format?: "base64"|"hex"}` slices recorded at each sampled frame.
+- **Returns:** `{frame, frames_run, state_hash, tainted, until_matched?, symbols, symbol_min, symbol_max, first_damage_frame?, extrema, transitions, events, perf: {wall_ms, emu_fps, rendered, skipped, render}, observation?, png_base64?, samples?: [{frame, probes?, ranges?}], samples_truncated?}` (when `sample_every`/`probes`/`ranges` are omitted, the response matches v0.2.0 identically).
 - **Example:** `{"tool": "sylph_step", "args": {"timeline": "Right*180", "until": "hero.x >= 120 || hero.hp < 2"}}`
 
 #### `sylph_sim`
@@ -220,16 +223,17 @@ Compiled expression language shared by `sylph_step`, `sylph_run_until`, `sylph_s
 #### `sylph_probe`
 - **Aliases:** `probe`, `sylph_exec`, `exec`
 - **Category:** `Execution` | **Mode:** `any` (**never touches or taints the live session** — every handle is a private fork)
-- **Summary:** Instruction-level execution probe for differential verification of re-implemented game logic (script VMs such as Gaia's COP scripts, AI, physics). `open` forks the live machine (or a saved slot) into a handle; `run` stops before a PC or opcode, after a call returns (`step_over` handles `RTI`/`RTS`/`RTL` *and* `PLA;PLA;RTL` coroutine yields; `step_out`), or on an instruction/frame budget; the optional journal records every WRAM write, I/O register write/read and DMA with the writer PC and its `main`/`nmi`/`irq` context. Handles persist across calls (max **8**; ≤32 snapshots each) — close them when done.
+- **Summary:** Instruction-level execution probe for differential verification of re-implemented game logic (such as `COP`-dispatched script VMs, AI, or physics). `open` forks the live machine (or a saved slot) into a handle; `run` stops before a PC or opcode, after a call returns (`step_over` handles `RTI`/`RTS`/`RTL` *and* `PLA;PLA;RTL` coroutine yields; `step_out`), or on an instruction/frame budget; `profile` collects execution/dispatch/WRAM-write frequency histograms with sample caller/writer PCs; the optional journal records every WRAM write, I/O register write/read and DMA with the writer PC and its `main`/`nmi`/`irq` context. Handles persist across calls (max **8**; ≤32 snapshots each) — close them when done.
 - **Not to be confused with:** `sylph_sim` `probes` (named per-candidate expressions) or the `./sylph probe <rom>` CLI (static header/vector probe).
 - **Parameters:**
-  - `op` (`string`, default `"list"`): Enum `["open", "list", "close", "close_all", "cpu", "set_cpu", "read", "write", "run", "step", "frames", "journal", "snapshot", "restore", "diff", "disasm"]` (aliases: `fork`→`open`, `regs`→`cpu`, `set_regs`→`set_cpu`, `poke`→`write`).
+  - `op` (`string`, default `"list"`): Enum `["open", "list", "close", "close_all", "cpu", "set_cpu", "read", "write", "run", "step", "frames", "journal", "snapshot", "restore", "diff", "disasm", "profile", "histogram"]` (aliases: `fork`→`open`, `regs`→`cpu`, `set_regs`→`set_cpu`, `poke`→`write`).
   - `handle` (`string`): Probe handle from `open` (e.g. `"p1"`); optional when exactly one probe is open.
   - **`open`:** `from` (`string`, default `"live"`; or a saved slot `"slot:<name>"` / bare `"<name>"`, persistent or `tmp:`), `allow_rom_mismatch` (`boolean`, default `false`: opt-in override allowing a slot saved on a different ROM size/mapper to load onto an expanded/modded ROM; SRAM size is still enforced), `journal` (`boolean`, default `false`), `io_reads` (`boolean`, default `true`, journal I/O reads such as math-unit results and joypad), `max_events` (`integer`, default `1000000`, then `overflowed: true`). Forks start with both joypads released.
   - **`run`:** at least one of `at_pc` (`array`: 24-bit addresses `"$80:846D"` / `"0x80846D"` / numbers / comma string — stop *before* executing), `at_opcode` (`array`: hex strings `"02"` or JSON numbers — stop *before* an instruction with this opcode byte), `until` (`"none"` default, `"step_over"`, `"step_out"`, `"return"` = step_over for calls else step_out), `max_instructions` (`integer`; safety cap 200M), `max_frames` (`integer`; frame boundaries as `sylph_step`). Optional `joypad` (`"Right+A"`, `"-"` none, or a controller mask: B=bit0 … R=bit11) held from now on.
   - **`step`** / **`frames`:** `count` (`integer`, default `1`) instructions or frames, optional `joypad`. `run`/`step`/`frames` also accept `include_journal` (`boolean`, default `false`) and `journal_limit` (`integer`, default `200`, max `5000`).
   - **`set_cpu`:** `registers` (`object`) or top-level keys `a`, `x`, `y`, `sp`, `pc` (24-bit allowed, e.g. `"$80:8000"`), `pb`, `db`, `dp`, `p`, `e` (numbers or `"0x.."`/`"$.."` strings). Clears WAI/STP.
-  - **`read`** / **`write`:** `address` (`"$7E:0200"` bus address, or an offset with `region="wram"`), `region` (`"bus"` default or `"wram"`), `length` (`integer`, default `16`, max `4096`), `hex` (`"DE AD"`) or `value` (byte; little-endian word when `> 0xFF` or `width: 2`).
+  - **`read`** / **`write`:** `address` (`"$7E:0200"` bus address, or an offset with `region="wram"`), `region` (`"bus"` default or `"wram"`), `length` (`integer`, default `16`, max `65536`), `format` (`"default"` or `"base64"` on `read`), `hex` (`"DE AD"`) or `value` (byte; little-endian word when `> 0xFF` or `width: 2`).
+  - **`profile`** (alias **`histogram`**): requires at least one budget (`max_cycles`, `max_instructions`, or `frames`/`max_frames`). Watches `at_pc`, `at_opcode`, and/or `watch_wram` (if all omitted, profiles every executed PC). Optional `expr` (aliases `key_expr`, `dispatch_expr`) or `keys` (`{name: expr}`) groups hits via `ExprEvaluator` with registers `a,x,y,sp,pc,pc24,pb,db,dp,p,e,opcode,frame` (plus `addr,old,val` on WRAM writes). Optional `joypad`, `limit`/`top` (default `100`, max `5000`), `sample_pcs` (default `5`, max `16`). Returns `{handle, reason, instructions, cycles, frames_run, total_hits, unique_keys, entries: [{key, value?, count, pct, sample_pcs[], writer_pcs[]?, sample_pc?}], counts, frame, pc}`.
   - **`journal`:** `action` (`"get"` default, `"net"`, `"clear"`, `"enable"`, `"disable"`), `context` (`"all"`/`"main"`/`"nmi"`/`"irq"`; `get` defaults to all, `net` to main), `kinds` (subset of `wram_write`, `io_write`, `io_read`, `cart_write`, `dma`), `offset`/`limit` (default `0`/`200`, max `5000`), `exclude_stack` (`boolean`, default `true`: `net` ignores the bank-$00 stack scratch `[min_sp+1, entry_sp]` of the last run).
   - **`snapshot`** / **`restore`** / **`diff`:** `snapshot` id (e.g. `"s1"`) for `restore`/`diff`; `limit` for `diff` rows. Snapshots are exact at any instruction boundary, including mid-frame (full machine state plus the probe's interrupt-context tracker).
   - **`disasm`:** `address` (default current PC), `count` (default `16`, max `256`).
@@ -247,7 +251,7 @@ Compiled expression language shared by `sylph_step`, `sylph_run_until`, `sylph_s
   - `{"tool": "sylph_probe", "args": {"op": "journal", "handle": "p1", "action": "net"}}`
   - `{"tool": "sylph_probe", "args": {"op": "set_cpu", "handle": "p1", "pc": "$80:8000", "a": "0x1234"}}`
   - `{"tool": "sylph_probe", "args": {"op": "close", "handle": "p1"}}`
-- **See also:** plugin `probe` capability / `ctx.openProbe()` in [12-plugins.md](12-plugins.md#37-instruction-level-probes-probe-capability) and the differential-verification workflow in [10-advanced-reverse-engineering.md](10-advanced-reverse-engineering.md).
+- **See also:** plugin `probe` capability / `ctx.openProbe()` in [12-plugins.md](12-plugins.md#37-instruction-level-probes-probe-capability) and the differential-verification workflow in [10-advanced-analysis.md](10-advanced-analysis.md).
 
 ---
 
@@ -258,9 +262,9 @@ Compiled expression language shared by `sylph_step`, `sylph_run_until`, `sylph_s
 - **Category:** `State & Sessions` | **Mode:** `any` (loading an untainted slot clears `tainted`; persistent saves write `kb/<slug>/states/<slot>.state` + `state_tree.toml`)
 - **Summary:** Save, load, describe/annotate, list, rewind, scrub, export/import, or fork/switch sessions. Slots named `tmp:<name>` live in memory only (never written to KB).
 - **Parameters:**
-  - `op` (`string`, **required**, default `"save"`): `"save"`, `"load"`, `"list"` (alias `"list_slots"`), `"describe"` (alias `"annotate"`), `"rewind"`, `"scrub"`, `"export"`, `"import"`, `"fork_session"` (alias `"fork"`), `"switch_session"` (alias `"switch"`), `"list_sessions"`, `"delete"`.
-  - `slot` (`string`, optional, default `"default"`): Slot key (or `"tmp:..."` / `"tmp:*"` on `delete`; file path fallback on `export`/`import`).
-  - `path` (`string`, optional): File path alias for `export`/`import`.
+  - `op` (`string`, **required**, default `"save"`): `"save"`, `"load"`, `"list"` (alias `"list_slots"`), `"describe"` (alias `"annotate"`), `"rewind"`, `"scrub"`, `"export"`, `"import"`, `"save_sram"`, `"load_sram"`, `"fork_session"` (alias `"fork"`), `"switch_session"` (alias `"switch"`), `"list_sessions"`, `"delete"`.
+  - `slot` (`string`, optional, default `"default"`): Slot key (or `"tmp:..."` / `"tmp:*"` on `delete`; file path fallback on `export`/`import`/`save_sram`/`load_sram`).
+  - `path` (`string`, optional): File path alias for `export`/`import`/`save_sram`/`load_sram` (defaults to the configured `--sram` sidecar on `save_sram`/`load_sram`).
   - `parent_slot`, `title`, `description`, `tags` (`string`, optional): Checkpoint lineage metadata.
   - `frames_back` (`integer`, default `60`): Frames to rewind for `op="rewind"`.
   - `index` (`integer`, optional) / `delta` (`integer`, optional): Rolling history targets for `op="scrub"`.
@@ -293,12 +297,14 @@ Compiled expression language shared by `sylph_step`, `sylph_run_until`, `sylph_s
 #### `sylph_screenshot`
 - **Alias:** `screenshot`
 - **Category:** `Observation` | **Mode:** `any` (writes PNG file when `path` is provided)
-- **Summary:** Render the live 256×224 composite PPU framebuffer to a PNG file on disk or base64 string, with optional integer scaling (`1..4`) and 16×16 coordinate grid overlay.
+- **Summary:** Render the live 256×224 composite PPU framebuffer to a PNG file on disk or base64 string (`op="frame"`, default), or export a labeled animation contact sheet (`op="strip"` / `"contact_sheet"` / `"oam_strip"`) using an embedded crisp 3×5 pixel font (steps on a private fork by default unless `commit=true`).
 - **Parameters:**
+  - `op` (`string`, default `"frame"`): `"frame"` or `"strip"` (`"contact_sheet"`, `"oam_strip"`).
   - `path` (`string`, optional): Write PNG to disk (omit to receive `png_base64`).
   - `scale` (`integer`, default `1`): Upscale factor `1..4`.
-  - `grid` (`boolean`, default `false`): Draw 16×16 pixel grid overlay.
-- **Returns:** `{frame, width, height, bytes, path? | png_base64?}`.
+  - `grid` (`boolean`, default `false`): Draw 16×16 pixel grid overlay (`op="frame"`).
+  - **`op="strip"` options:** `timeline` (`string`), `frames` (`integer`, default timeline length or `16`, max `600`), `every` (`integer`, default `1`), `unique` (`boolean`, default `true`), `oam_index` (`integer`) / `oam_indices` (`array<integer>`), `padding` (`integer`, default `4`), `bounds` (`{x, y, w, h}` or `[x, y, w, h]`), `sprite_only` (`boolean`, default `false`), `columns` (`integer`, default auto up to `8`), `label` (`boolean`, default `true`), `max_cells` (`integer`, default `64`, max `128`), `commit` (`boolean`, default `false`).
+- **Returns:** `{frame, width, height, bytes, path? | png_base64?}` for `op="frame"`; `{op: "strip", frames, frames_stepped, frame_indices[], cell_w, cell_h, columns, rows, width, height, bounds, cell_bounds[], scale, unique, committed, bytes, path? | png_base64?}` for `op="strip"`.
 - **Example:** `{"tool": "sylph_screenshot", "args": {"path": "/tmp/frame.png", "scale": 2, "grid": false}}`
 
 #### `sylph_audio`
@@ -320,13 +326,14 @@ Compiled expression language shared by `sylph_step`, `sylph_run_until`, `sylph_s
 #### `sylph_read`
 - **Alias:** `read`
 - **Category:** `Memory & State` | **Mode:** `any` (side-effect free, never taints)
-- **Summary:** Read up to 65,536 bytes from any SNES memory space (`wram`, `vram`, `cgram`, `oam`, `aram`, `rom`).
+- **Summary:** Read up to 131,072 bytes (128 KiB — full WRAM in one call) from any SNES memory space (`wram`, `vram`, `cgram`, `oam`, `aram`, `sram`, `rom`), or perform scatter-gather multi-range reads in one round trip via `ranges`.
 - **Parameters:**
-  - `region` (`string`, default `"wram"`): Enum `["wram", "vram", "cgram", "oam", "aram", "rom"]`.
+  - `region` (`string`, default `"wram"`): Enum `["wram", "vram", "cgram", "oam", "aram", "sram", "rom"]`.
   - `address` (`string|int`, default `"0"`): Offset or SNES address (`"0x2000"`, `"0x7E2000"`, `"wram:002000"`, `"rom:C08000"`).
-  - `length` (`integer`, default `16`): Byte count (`1..65536`).
-  - `format` (`string`, default `"u8"`): `"u8"`, `"u16"`, `"i8"`, `"i16"` (numeric `values` array), `"hex"`, or `"base64"`/`"b64"` (`encoding`, `data` string).
-- **Returns:** `{region, address, length, format, truncated?, values? | (encoding, data)?}`.
+  - `length` (`integer`, default `16`): Byte count (`1..131072`).
+  - `format` (`string`, default `"u8"`): `"u8"`, `"u16"`, `"u32"`, `"i8"`, `"i16"`, `"i32"` (little-endian numeric `values` array; `u32` unsigned), `"hex"`, or `"base64"`/`"b64"` (`encoding`, `data` string; supported across all regions including 544-byte raw `oam` and `sram`).
+  - `ranges` (`array`, optional): Scatter-gather list of `{region?, address|offset, length?, format?, label?}` (up to 256 ranges, 1 MiB total; inherits top-level defaults).
+- **Returns:** `{region, address, length, format, truncated?, values? | (encoding, data)?}` (or `{count, ranges[]}` when `ranges` is supplied).
 - **Example:** `{"tool": "sylph_read", "args": {"region": "wram", "address": "0x7E2000", "length": 32, "format": "hex"}}`
 
 #### `sylph_diff`
@@ -464,7 +471,7 @@ Compiled expression language shared by `sylph_step`, `sylph_run_until`, `sylph_s
 
 #### `sylph_export_java`
 - **Alias:** `sylph_java_export`
-- **Category:** `Export & Porting` | **Mode:** `any` (writes `<tmpdir>/sylph-extracted/<slug>/GeneratedQuestForMoneyEngine.java` and `kb/<slug>/code/GeneratedQuestForMoneyEngine.java`)
+- **Category:** `Export & Porting` | **Mode:** `any` (writes `<tmpdir>/sylph-extracted/<slug>/GeneratedGameEngine.java` and `kb/<slug>/code/GeneratedGameEngine.java`)
 - **Summary:** Generate standalone readable Java game-engine skeleton combining KB WRAM symbols and annotated/translated routines.
 - **Parameters:** *(none)*
 - **Returns:** `{file_path, output_file, class_name, symbols_count, symbols_exported, functions_count, routines_exported, lines_of_code, bytes_written, java_source}`.
@@ -503,11 +510,14 @@ Compiled expression language shared by `sylph_step`, `sylph_run_until`, `sylph_s
 - **Summary:** Hot-swap or reload the loaded SNES ROM in place without restarting the Sylph server, with 3 explicit transition modes: `keep_state` (default), `load_state` (loads a named checkpoint slot onto the swapped ROM), or `cold_boot` (clean reset from frame 0). Transactional: incompatible state/SRAM swaps fail without mutating the live emulator.
 - **Parameters:**
   - `path` (`string`, optional): Path to the `.sfc`/`.smc` ROM file to load. Omit or pass `""` to reload the currently loaded ROM file from disk.
+  - `patch` (`string`, optional): Path to a `.bps`, `.ips`, or `.ips32` patch applied in memory over the base ROM without modifying the file on disk.
+  - `patch_base64` (`string`, optional): Base64-encoded BPS/IPS/IPS32 patch applied in memory over the base ROM.
+  - `patch_name` (`string`, optional): Display filename label when using `patch_base64`.
   - `mode` (`string`, default `"keep_state"`): `"keep_state"` (preserve live state), `"load_state"` (restore named checkpoint `slot` onto swapped ROM), or `"cold_boot"` (clean reset from frame 0).
   - `slot` (`string`, optional): Named checkpoint slot required when `mode="load_state"` (see `sylph_state(op="list")`).
   - `keep_state` (`boolean`, default `true`): Legacy backward-compatible shortcut used when `mode` is omitted (`true` → `"keep_state"`, `false` → `"cold_boot"`).
   - `allow_rom_mismatch` (`boolean`, default `true`): Allow restoring state when ROM size, mapper, or header changed (SRAM size compatibility is always strictly enforced).
-- **Returns:** `{reloaded_path, rom_name, mode, loaded_slot?, frame, state_hash, bytes, physical_rom_bytes, keep_state, allow_rom_mismatch}`.
+- **Returns:** `{reloaded_path, rom_name, mode, loaded_slot?, frame, state_hash, bytes, physical_rom_bytes, keep_state, allow_rom_mismatch, patched?, patch_format?, patch_name?, unsupported_coprocessor?, coprocessor_warning?}`.
 - **Examples:**
   - `{"tool": "sylph_reload_rom", "args": {"mode": "keep_state"}}`
   - `{"tool": "sylph_reload_rom", "args": {"path": "/path/to/modded.sfc", "mode": "load_state", "slot": "stage1_start"}}`
@@ -550,4 +560,4 @@ Compiled expression language shared by `sylph_step`, `sylph_run_until`, `sylph_s
 - **Reserved arguments on all `plugin_<id>_<tool>` calls:**
   - `_timeout_s` (`number`): cooperative cancellation timeout in seconds.
   - `_log` (`boolean|integer`): defaults to returning last 40 `ctx.log` lines in `plugin_log`; set `false` to omit or `N` to customize count.
-- **Example:** `{"tool": "sylph_plugin", "args": {"op": "build", "dir": "s7"}}`
+- **Example:** `{"tool": "sylph_plugin", "args": {"op": "build", "dir": "myplugin"}}`

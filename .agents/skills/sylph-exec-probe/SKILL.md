@@ -1,8 +1,8 @@
 ---
 name: sylph-exec-probe
 description: >-
-  Use this skill to verify re-implemented SNES game logic (script VMs such as Illusion of Gaia's
-  COP scripts, enemy AI, physics) against the real ROM code with Sylph's instruction-level probes:
+  Use this skill to verify re-implemented SNES game logic (such as `COP`-dispatched script VMs,
+  enemy AI, or physics) against the real ROM code with Sylph's instruction-level probes:
   the sylph_probe tool (HTTP/MCP/CLI), the plugin `probe` capability (ctx.openProbe), or the
   sylph.debug.exec ExecSession Java API. Also use it to stop before a PC or opcode, step over or
   out of a handler (including PLA;PLA;RTL coroutine yields), or journal WRAM/I/O writes with the
@@ -44,7 +44,7 @@ stop rules and journal semantics.
 ```bash
 ./sylph serve roms/game.sfc --web-port 9999            # add --kb-dir <dir> to keep KB writes out of kb/<slug>
 python3 .agents/skills/sylph-exec-probe/scripts/probe_cops.py --url http://127.0.0.1:9999 \
-    --from 07_south_cape_town --count 40 --show-net   # --opcode 22 for JSL, etc.
+    --from 01_town --count 40 --show-net              # --opcode 22 for JSL, etc.
 ```
 
 See [probe_cops.py](scripts/probe_cops.py). Raw calls: `{"op":"open","from":"<slot>","journal":true}`
@@ -74,11 +74,11 @@ the inputs (`in`, `signature`, `wramBefore`) and the ROM outputs (`net`, `ret.cp
   step, so a run always makes progress. Step-over first executes the call, then stops at the first
   RTI/RTS/RTL with `sp >= entry_sp`. Returns inside NMI/IRQ handlers entered meanwhile are ignored.
 - **Stack scratch** `[min_sp+1, entry_sp]` in bank $00 is excluded from `net` by default. Engine scratch
-  (Gaia: dispatcher `DP+$0A..$0D`; low bytes `$0000-$0002`; flag helpers leave `Y = flag >> 3`) is
-  *not* excluded. Whitelist it explicitly in your comparison.
+  (such as direct-page dispatcher slots, low-RAM temporaries `$0000-$0002`, or index registers left
+  clobbered by flag helpers) is *not* excluded. Whitelist it explicitly in your comparison.
 - **I/O reads are inputs.** The multiply/divide unit (`$4214-$4217`) and joypads are read through I/O.
   Keep `io_reads=true` and model those registers.
-- **Multi-frame handlers** (Gaia `$6B`, `$BD`-`$BF` dialogue/HUD) report `budget` (tool: reason
+- **Multi-frame handlers** (such as dialogue or HUD-window routines) report `budget` (tool: reason
   `instructions`/`frames`). Treat them as several calls, or raise the budget.
 - **Joypad masks** use B=bit0, Y=1, Select=2, Start=3, Up=4, Down=5, Left=6, Right=7, A=8, X=9, L=10,
   R=11. Do **not** use `Input.BTN_*`, which is the `$4218` register layout. Forks start with no buttons held.
@@ -88,15 +88,12 @@ the inputs (`in`, `signature`, `wramBefore`) and the ROM outputs (`net`, `ret.cp
 
 ## 5. Validate
 
-- `./sylph test` prints `ALL 21/21` (Test 18 covers HookBus, step rules, journal context, `sylph_probe`
-  and plugin probes).
-- Sanity reference on Illusion of Gaia (`kb/gaia/states/07_south_cape_town.state`): COP windows
-  classify cleanly, with `$21`/`$8B` → continue and `$36` → yield; `$39`/`$89`/`$8A` mostly yield.
+- `./sylph test` prints `ALL 28/28` (Test 18 covers HookBus, step rules, journal context, `sylph_probe`
+  and plugin probes; Test 27 covers `sylph_probe op="profile"`).
 - After probing over HTTP, `GET /api/status` still shows `"tainted": false` and the same `frame`.
 
 ## References
 
 - Tool reference: `docs/11-tool-reference.md` → `sylph_probe`
 - Plugin API: `docs/12-plugins.md` §3.7 (`ProbeSession`, `ProbeStop`, `ProbeResult`, `ProbeEvent`, `ProbeSnapshot`)
-- Workflow and pitfalls: `docs/10-advanced-reverse-engineering.md` §7
-- Example COP catalog: `kb/gaia/notes/cop_opcodes.json`
+- Workflow and pitfalls: `docs/10-advanced-analysis.md` §7

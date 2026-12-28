@@ -1,19 +1,23 @@
 # 14 – HTTP, Auth, SSE, JSON-Lines & MCP Wire API
 
-All Sylph transports expose the exact same 34 built-in tools plus loaded plugin tools (`plugin_<id>_<tool>`).
+All Sylph transports expose the exact same 35 built-in tools plus loaded plugin tools (`plugin_<id>_<tool>`).
 
 ---
 
 ## 1. HTTP Agent RPC & Live Workbench (`./sylph serve` or `--web`)
 
-### 1.1 Password Authentication (`--password <pw>`)
-When `--password` is supplied, every route except `/login`, `/api/login`, and `/api/logout` requires authentication. Any of four mechanisms is accepted:
+### 1.1 Binding, Ingress Validation & Password Authentication
+- **Loopback default:** `./sylph serve` (and `--web`) binds `127.0.0.1` by default.
+- **Non-loopback & reverse proxy:** Pass `--host <addr>` (e.g. `0.0.0.0`) and `--public-origin https://host[:port]`. Binding a non-loopback address without `--password` is refused at startup, and `--public-origin` requires `--password`.
+- **`Host` & `Origin` checks (all routes):** Every request must carry a single matching `Host` header (local/loopback authority by default, or the configured `--public-origin` authority) to prevent DNS rebinding. State-changing requests (`POST`/`PUT`/`DELETE`/`PATCH`) also validate `Origin` (and `Sec-Fetch-Site: same-origin` when present); omitting `Origin` is only permitted from loopback clients when `--public-origin` is unset and neither `Referer` nor `Sec-Fetch-Site` is present.
+- **Security headers & bounds:** Responses include `Referrer-Policy: same-origin` and `X-Frame-Options: SAMEORIGIN`. Login bodies are capped at `8 KiB` (returning `413` if exceeded), `/login` and `/api/login` reject query parameters (`400`), and the HTTP server uses a bounded 64-worker thread pool (256-entry queue, max 32 concurrent long-lived stream clients so API endpoints remain responsive).
+
+When `--password` is supplied, every route except `/login`, `/api/login`, and `/api/logout` requires authentication. Any of three mechanisms is accepted:
 1. **Header `Authorization: Bearer <pw_or_token>`** (raw password or issued HMAC token).
 2. **Header `X-Sylph-Password: <pw>`**.
-3. **Cookie `sylph_auth=<token>`** (set by `POST /login` or `POST /api/login`; `HttpOnly; SameSite=Lax; Path=/`, 7-day TTL = `604800` s, HMAC-SHA256 signed).
-4. **Query parameter `?password=<pw>`**.
+3. **Cookie `sylph_auth=<token>`** (set by `POST /login`, `POST /api/login`, or authenticated `GET /`; `HttpOnly; SameSite=Strict; Path=/`, plus `Secure` when `--public-origin` is configured or `X-Forwarded-Proto: https` is present; 7-day TTL = `604800` s, signed with a per-process random-salted HMAC-SHA256 key).
 
-Unauthenticated browser `GET /` redirects/renders the HTML login form; API endpoints return HTTP `401` JSON `{"ok":false,"error":"Unauthorized: password required"}`.
+Plaintext `?password=` query parameters are **not** accepted. Unauthenticated browser `GET /` renders the HTML login form; API endpoints return HTTP `401` JSON `{"ok":false,"error":"Unauthorized: password required"}`.
 
 ```bash
 # Obtain reusable 7-day token
@@ -41,16 +45,16 @@ Executes one tool under `synchronized (session)` and updates `ViewerTap`:
 ### 1.3 Lock-Free Control & Introspection Endpoints
 | Endpoint | Response / Notes |
 | :--- | :--- |
-| `GET /api/status` | **Never blocks on session lock:** `{busy, running_tool, elapsed_ms, queued, cancel_requested, frame?, mode?, tainted?, last_input?, rom_name?, plugin_log_last_seq?}`. |
-| `POST /api/rom/swap` | Password-guarded on-demand ROM reload/swap (`application/json` `{path?, mode?, slot?, keep_state?, allow_rom_mismatch?}` or `application/octet-stream` raw `.sfc`/`.smc` upload up to 16 MiB with headers `X-Sylph-Rom-Name`, `X-Sylph-Reload-Mode`, `X-Sylph-Slot`, `X-Sylph-Allow-Rom-Mismatch`, written atomically into `<kb_dir>/swapped/<safe_name>`). Returns `{"ok": true, "reloaded_path", "rom_name", "mode", "loaded_slot"?, "frame", "state_hash", "bytes", "physical_rom_bytes", "keep_state", "allow_rom_mismatch"}`. |
+| `GET /api/status` | **Never blocks on session lock:** `{busy, running_tool, elapsed_ms, queued, cancel_requested, frame?, mode?, tainted?, last_input?, rom_name?, unsupported_coprocessor?, coprocessor_warning?, plugin_log_last_seq?}`. |
+| `POST /api/rom/swap` | Password-guarded on-demand ROM reload/swap (`application/json` `{path?, patch?, patch_base64?, patch_name?, mode?, slot?, keep_state?, allow_rom_mismatch?}` up to 24 MiB for base64 patches, or `application/octet-stream` raw `.sfc`/`.smc` upload up to 16 MiB with headers `X-Sylph-Rom-Name`, `X-Sylph-Reload-Mode`, `X-Sylph-Slot`, `X-Sylph-Allow-Rom-Mismatch`, written atomically into `<kb_dir>/swapped/<safe_name>`). Patches are applied in memory without modifying the base ROM on disk. Returns `{"ok": true, "reloaded_path", "rom_name", "mode", "loaded_slot"?, "frame", "state_hash", "bytes", "physical_rom_bytes", "keep_state", "allow_rom_mismatch", "patched"?, "patch_format"?, "patch_name"?, "unsupported_coprocessor"?}`. |
 | `POST /api/cancel` | **Never blocks on session lock:** signals cooperative cancel -> `{"ok":true,"cancel_requested":true}`. |
 | `GET /api/help` | `?tool=<name>` or `?topic=<topic>` or no args -> `ToolCatalog` JSON. |
 | `GET /api/sessions` | `{connected_clients, published_frames, skipped_frames, frame?, session?, mode?, tainted?, last_input?, observation?}`. |
 | `GET /frame.png` | Current `256×224` composite PNG frame (`Cache-Control: no-store`). |
-| `GET /events` | `text/event-stream` SSE (`event: state`, JSON payload with `frame`, `session`, `mode`, `tainted`, `last_input`, `observation`, `perf`, `frame_png_b64`, and changed `panels`). Add `?once=1` for single-shot read and disconnect. |
+| `GET /events` | `text/event-stream` SSE (`Cache-Control: no-store`, `X-Accel-Buffering: no`, `event: state`, JSON payload with `frame`, `session`, `mode`, `tainted`, `last_input`, `observation`, `perf`, `frame_png_b64`, and changed `panels`). Add `?once=1` for single-shot read and disconnect. |
 | `GET /api/inspect` | `?palette=0..7&fast=1` returns full workbench JSON (`fast=1` skips heavy ROM/functions/structs/assets & sprite thumbs). `?x=X&y=Y` returns `sylph_inspect_point` JSON. |
 | `GET /api/panels` | `{panels: [{key, plugin, id, title, slot, default_visible, refresh_ms}], visible: [...], rom_title?}`. |
-| `POST /api/panels` | `{"visible": ["s7.hero", "s7.map"]}` updates visible panel keys. |
+| `POST /api/panels` | `{"visible": ["myplugin.hero", "myplugin.map"]}` updates visible panel keys. |
 | `GET /api/plugins/logs` | `?since=<seq>&plugin=<id>` | Lock-free plugin log tail `{last_seq, lines: [{seq, ts_ms, plugin, message}]}` (up to 500 lines). |
 
 ### 1.4 Real-Time 60 FPS Human Play Mode (`?view=play`)
@@ -68,7 +72,7 @@ Reads one JSON-RPC 2.0 request object per line from `stdin` and writes one JSON-
 
 | Method | Request Params | Response `result` |
 | :--- | :--- | :--- |
-| `initialize` | `{}` | `{protocolVersion: "2024-11-05", capabilities: {tools: {}}, serverInfo: {name: "sylph-mcp", version: "0.2.0"}}` |
+| `initialize` | `{}` | `{protocolVersion: "2024-11-05", capabilities: {tools: {}}, serverInfo: {name: "sylph-mcp", version: "0.3.0"}}` |
 | `tools/list` | `{}` | `{tools: [...]}` (all 35 `ToolCatalog` definitions + loaded `PluginManager` definitions, each with `name`, `description`, `inputSchema`). |
 | `tools/call` | `{"name": "<tool>", "arguments": {...}}` | `{content: [{"type": "text", "text": "<json>"}], structuredContent: <toolResult>}` |
 | `<tool_name>` | `{...}` | Direct fallback dispatching `JsonLinesCli.dispatchTool(session, method, params)`. |
@@ -80,5 +84,5 @@ Malformed JSON lines, missing `method`, missing `tools/call` `params.name`, or t
 ## 3. Interactive JSON-Lines CLI (`./sylph cli <rom.sfc>`)
 
 Reads one JSON line per command on `stdin` (`quit` or `exit` terminates the loop) and writes one JSON response line on `stdout`:
-- Request: `{"tool": "sylph_step", "args": {"timeline": "Right*16"}}` (or `"cmd"` alias, or top-level args).
-- Response: `{"ok": true, "tool": "sylph_step", "result": {...}}` or `{"ok": false, "error": "..."}`.
+- Request: `{"id": 1, "tool": "sylph_step", "args": {"timeline": "Right*16"}}` (optional `"id"` string or number; `"cmd"` alias or top-level args also accepted).
+- Response: `{"id": 1, "ok": true, "tool": "sylph_step", "result": {...}}` or `{"id": 1, "ok": false, "error": "..."}` (`"id"` is echoed verbatim when present in the request).

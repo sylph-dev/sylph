@@ -1,6 +1,6 @@
 # 06 – Game discovery: an emulator where the LLM maps out a game
 
-> **Live Reference Note:** This document captures the discovery architecture behind `sylph-discovery` (`DiscoveryPipeline`, `RamSearch`, `RelativeSearch`, `ScriptTextEngine`, `KnowledgeBase`, `Grader`). For live tool parameters (`sylph_prescan`, `sylph_rom_map`, `sylph_text`, `sylph_kb`, `sylph_oam`, `sylph_diff`, `sylph_xrefs`, `sylph_structs`, `sylph_decompile`), see **[11 – Tool Reference](11-tool-reference.md)** and **[10 – Advanced Reverse Engineering](10-advanced-reverse-engineering.md)**.
+> **Live Reference Note:** This document captures the discovery architecture behind `sylph-discovery` (`DiscoveryPipeline`, `RamSearch`, `RelativeSearch`, `ScriptTextEngine`, `KnowledgeBase`, `Grader`). For live tool parameters (`sylph_prescan`, `sylph_rom_map`, `sylph_text`, `sylph_kb`, `sylph_oam`, `sylph_diff`, `sylph_xrefs`, `sylph_structs`, `sylph_decompile`), see **[11 – Tool Reference](11-tool-reference.md)** and **[10 – Advanced Analysis](10-advanced-analysis.md)**.
 
 This is the `sylph-discovery` module of **Sylph**, our Java SNES emulator.
 
@@ -16,7 +16,7 @@ The result is a **verified knowledge base** that feeds three things:
 - the disassembly
 - the readable Java port
 
-For Secret of Mana, this automates **phase 1**, the slowest phase.
+For an unknown action-RPG ROM, this automates **phase 1**, the slowest phase.
 
 ## What "learning" means
 
@@ -133,7 +133,7 @@ spell once".
 
 Discovery quality is measured on games where ground-truth symbols and scripts are known:
 
-| Metric | Our homebrew (we have the source) | ALttP practice run (jpdasm / zelda3) |
+| Metric | Our homebrew (we have the source) | Reference practice run (known disassembly) |
 |---|---|---|
 | Variables: precision and recall of confirmed entries | vs. source | vs. disassembly labels |
 | Entries wrongly marked confirmed | must be 0 | must be 0 |
@@ -167,7 +167,7 @@ Discovery quality is measured on games where ground-truth symbols and scripts ar
 
 | Project | What it does | License |
 |---|---|---|
-| [chriskearney/cartograph](https://github.com/chriskearney/cartograph) | **Closest to Sylph.** Clean-room, pure-Java SNES emulator built for agents and reverse engineering: JSON-per-line protocol, value search, watches with conditions, logpoints, DMA source log, layer toggles, frame hashes, save states, desktop debugging app. Runs NBA Jam; no hi-res, offset-per-tile modes or add-on chips yet. | GPL-3.0-or-later |
+| [chriskearney/cartograph](https://github.com/chriskearney/cartograph) | **Closest to Sylph.** Clean-room, pure-Java SNES emulator built for agents and binary analysis: JSON-per-line protocol, value search, watches with conditions, logpoints, DMA source log, layer toggles, frame hashes, save states, desktop debugging app. No hi-res, offset-per-tile modes or add-on chips yet. | GPL-3.0-or-later |
 | [paulomanrique/mesen-for-ai](https://github.com/paulomanrique/mesen-for-ai) | MCP server for running Mesen headless: frame stepping, watches, breakpoints, code/data logger, traces, frame export | GPL-3.0 |
 | [Hoshiruna/Mesen2-Expanded](https://github.com/Hoshiruna/Mesen2-Expanded), [crlsh/mesen-mcp](https://github.com/crlsh/mesen-mcp) | Mesen 2 forks with MCP servers | GPL-3.0 |
 | [dmang-dev/mcp-bizhawk](https://github.com/dmang-dev/mcp-bizhawk) | MCP server for BizHawk (many consoles) | MIT |

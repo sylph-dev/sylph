@@ -11,7 +11,7 @@ public interface PluginContext {
 
   String pluginId();
 
-  /** KB slug of the loaded game (e.g. {@code seventh_saga}). */
+  /** KB slug of the loaded game (e.g. {@code my_game}). */
   String gameSlug();
 
   /** Internal ROM header title. */

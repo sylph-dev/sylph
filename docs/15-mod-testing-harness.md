@@ -144,7 +144,38 @@ sweep.assertZeroViolations()
 
 ---
 
-## 3. Consuming Locally via Maven or `build/sylph.jar`
+## 3. High-Speed In-Process Lockstep (`LockstepSession`)
+
+When running tight frame-by-frame differential checks in Java (without `DebugTracer`, `HookBus`, `AgentSession`, or JSON/base64 serialization), use `sylph.harness.LockstepSession`:
+
+```java
+import java.nio.file.Path;
+import sylph.harness.LockstepSession;
+
+try (LockstepSession ls = LockstepSession.open(Path.of("/path/to/base.sfc"), Path.of("/path/to/mod.bps"))) {
+  ls.loadState(Path.of("checkpoint.state"));
+  byte[] oam = new byte[LockstepSession.OAM_BYTES];
+  byte[] vram = new byte[LockstepSession.VRAM_BYTES];
+  byte[] cgram = new byte[LockstepSession.CGRAM_BYTES];
+
+  for (int i = 0; i < 60; i++) {
+    int pad1 = (i < 16) ? (1 << 7) : 0; // Right for 16 frames
+    int frame = ls.stepFrame(pad1);
+    byte[] wram = ls.wram(); // direct zero-copy 128 KiB view (read-only)
+    byte[] sram = ls.sram(); // direct zero-copy SRAM view (read-only)
+    ls.copyOamInto(oam);
+    ls.copyVramInto(vram);
+    ls.copyCgramInto(cgram);
+    // compare wram/oam/vram/cgram/sram against reference model
+  }
+}
+```
+
+PPU pixel composition is disabled by default for speed while remaining bit-exact; call `ls.setRenderEnabled(true)` before reading `ls.framebuffer()`.
+
+---
+
+## 4. Consuming Locally via Maven or `build/sylph.jar`
 
 Build and install locally into `~/.m2/repository`:
 
@@ -153,4 +184,4 @@ Build and install locally into `~/.m2/repository`:
 ./scripts/publish-local.sh
 ```
 
-Then depend on `io.github.sylph-dev:sylph:<version>` (test scope) in Gradle/Maven, or place `build/sylph.jar` directly on your test classpath.
+Then depend on `io.github.sylph-dev:sylph:<version>` (test scope) in Gradle/Maven, or place `build/sylph.jar` directly on your test classpath. For pure headless emulation without `sylph.harness` or desktop/HTTP dependencies, depend on `io.github.sylph-dev:sylph-core:<version>` (`build/sylph-core.jar`, `java.base` only).

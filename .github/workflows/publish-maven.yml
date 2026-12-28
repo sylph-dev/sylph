@@ -61,6 +61,12 @@ jobs:
           ./build.sh
           major="$(javap -v -cp build/sylph.jar sylph.core.Snes | awk '/major version:/ {print $3; exit}')"
           test "${major}" = "61"
+          core_major="$(javap -v -cp build/sylph-core.jar sylph.core.Snes | awk '/major version:/ {print $3; exit}')"
+          test "${core_major}" = "61"
+          if [[ -n "$(jar tf build/sylph-core.jar | grep -vE '^(META-INF/|sylph/core/|sylph/VERSION$)' || true)" ]]; then
+            echo "build/sylph-core.jar unexpectedly contains non-core entries" >&2
+            exit 1
+          fi
           api_major="$(javap -v -cp build/sylph-plugin-api.jar sylph.plugin.SylphPlugin | awk '/major version:/ {print $3; exit}')"
           test "${api_major}" = "61"
           if [[ -n "$(jar tf build/sylph.jar | grep '^sylph/test/' || true)" ]]; then
@@ -85,7 +91,7 @@ jobs:
         run: |
           set -euo pipefail
           repo_url="https://maven.pkg.github.com/${GITHUB_REPOSITORY}"
-          for artifact in sylph sylph-plugin-api; do
+          for artifact in sylph sylph-core sylph-plugin-api; do
             mvn --batch-mode --no-transfer-progress deploy:deploy-file \
               -DrepositoryId=github \
               -Durl="${repo_url}" \
@@ -104,10 +110,11 @@ jobs:
           rm -rf build/release
           mkdir -p "build/release/bundle/sylph-${VERSION}/build" "build/release/bundle/sylph-${VERSION}/plugins"
           cp -f build/sylph.jar "build/release/sylph-${VERSION}.jar"
+          cp -f build/sylph-core.jar "build/release/sylph-core-${VERSION}.jar"
           cp -f build/sylph-plugin-api.jar "build/release/sylph-plugin-api-${VERSION}.jar"
           cp -f sylph VERSION README.md AGENTS.md "build/release/bundle/sylph-${VERSION}/"
           chmod +x "build/release/bundle/sylph-${VERSION}/sylph"
-          cp -f build/sylph.jar build/sylph-plugin-api.jar "build/release/bundle/sylph-${VERSION}/build/"
+          cp -f build/sylph.jar build/sylph-core.jar build/sylph-plugin-api.jar "build/release/bundle/sylph-${VERSION}/build/"
           cp -r docs "build/release/bundle/sylph-${VERSION}/docs"
           cp -f plugins/README.md "build/release/bundle/sylph-${VERSION}/plugins/"
           cp -r plugins/examples "build/release/bundle/sylph-${VERSION}/plugins/examples"
@@ -117,6 +124,7 @@ jobs:
             sha256sum \
               "sylph-${VERSION}.tar.gz" \
               "sylph-${VERSION}.jar" \
+              "sylph-core-${VERSION}.jar" \
               "sylph-plugin-api-${VERSION}.jar" \
               > SHA256SUMS.txt
             cat SHA256SUMS.txt
@@ -149,11 +157,13 @@ jobs:
           ### Binary Downloads
           - \`sylph-${VERSION}.tar.gz\` — Self-contained launcher, jars, docs, and reference plugin
           - \`sylph-${VERSION}.jar\` — Standalone executable & Java 17 library jar
+          - \`sylph-core-${VERSION}.jar\` — Standalone headless SNES core jar (\`java.base\` only)
           - \`sylph-plugin-api-${VERSION}.jar\` — Isolated plugin SPI jar
           - \`SHA256SUMS.txt\` — SHA-256 verification checksums
 
           ### Maven Coordinates (GitHub Packages)
           - \`io.github.sylph-dev:sylph:${VERSION}\`
+          - \`io.github.sylph-dev:sylph-core:${VERSION}\`
           - \`io.github.sylph-dev:sylph-plugin-api:${VERSION}\`
           EOF
           fi
@@ -164,6 +174,7 @@ jobs:
             gh release upload "${tag}" --clobber \
               "build/release/sylph-${VERSION}.tar.gz" \
               "build/release/sylph-${VERSION}.jar" \
+              "build/release/sylph-core-${VERSION}.jar" \
               "build/release/sylph-plugin-api-${VERSION}.jar" \
               "build/release/SHA256SUMS.txt"
           else
@@ -172,6 +183,7 @@ jobs:
               --notes-file "${notes_file}" \
               "build/release/sylph-${VERSION}.tar.gz" \
               "build/release/sylph-${VERSION}.jar" \
+              "build/release/sylph-core-${VERSION}.jar" \
               "build/release/sylph-plugin-api-${VERSION}.jar" \
               "build/release/SHA256SUMS.txt"
           fi

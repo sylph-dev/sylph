@@ -116,14 +116,31 @@ public final class SylphMain {
         Path romPath = (args.length > 1 && !args[1].startsWith("--"))
             ? resolveExistingOrLiteral(args[1])
             : ensureDefaultHomebrewRom();
+        String webHost = findFlag(args, "--host", WebServer.DEFAULT_HOST);
         String webPassword = findFlag(args, "--password", null);
-        boolean enableWeb = "serve".equals(cmd) || hasFlag(args, "--web") || webPassword != null;
+        String publicOrigin = findFlag(args, "--public-origin", null);
+        boolean enableWeb = "serve".equals(cmd) || hasFlag(args, "--web")
+            || webPassword != null || publicOrigin != null;
         int webPort = Integer.parseInt(findFlag(args, "--web-port", "8765"));
         int webFps = Integer.parseInt(findFlag(args, "--web-fps", "10"));
+        String patchFlag = findFlag(args, "--patch", null);
+        String sramFlag = findFlag(args, "--sram", null);
+        boolean persistSram = hasFlag(args, "--persist-sram");
         String defaultSlug = romPath.getFileName().toString().replaceFirst("\\.[^.]+$", "");
         Path kbDir = resolveSylphPath(findFlag(args, "--kb-dir", "kb/" + defaultSlug));
 
         byte[] romBytes = Files.readAllBytes(romPath);
+        if (patchFlag != null && !patchFlag.isBlank()) {
+          Path patchPath = resolveExistingOrLiteral(patchFlag).toAbsolutePath().normalize();
+          byte[] patchBytes = Files.readAllBytes(patchPath);
+          String fmt = sylph.core.Patcher.detectFormat(patchBytes);
+          int origLen = romBytes.length;
+          romBytes = sylph.core.Patcher.apply(romBytes, patchBytes);
+          System.err.println("[sylph] Applied "
+              + (fmt != null ? fmt.toUpperCase() : "PATCH")
+              + " patch " + patchPath.getFileName()
+              + " (" + origLen + " -> " + romBytes.length + " bytes, in-memory)");
+        }
         Snes snes = new Snes();
         snes.loadRom(romBytes);
         DebugTracer tracer = new DebugTracer(snes);
@@ -137,6 +154,24 @@ public final class SylphMain {
         kb.loadIfExists();
         AgentSession session = new AgentSession(snes, tracer, kb);
         session.setCurrentRomPath(romPath);
+
+        Path sramSidecar = null;
+        if (sramFlag != null && !sramFlag.isBlank()) {
+          sramSidecar = Path.of(sramFlag).toAbsolutePath().normalize();
+        } else if (persistSram) {
+          Path absRom = romPath.toAbsolutePath().normalize();
+          String fn = absRom.getFileName().toString();
+          int dot = fn.lastIndexOf('.');
+          String srmName = (dot > 0 ? fn.substring(0, dot) : fn) + ".srm";
+          sramSidecar = absRom.getParent() != null ? absRom.getParent().resolve(srmName) : Path.of(srmName);
+        }
+        if (sramSidecar != null) {
+          session.setSramPath(sramSidecar);
+          if (snes.cart.header.effectiveSramSize() > 0 && Files.isRegularFile(sramSidecar)) {
+            int loaded = session.loadSramFrom(sramSidecar);
+            System.err.println("[sylph] Loaded SRAM (" + loaded + " bytes) from " + sramSidecar);
+          }
+        }
         String renderFlag = findFlag(args, "--render", "auto").trim().toLowerCase();
         session.setRenderPolicy("always".equals(renderFlag)
             ? AgentSession.RenderPolicy.ALWAYS
@@ -166,10 +201,43 @@ public final class SylphMain {
           session.setFrameListener(tap::onFrameCompleted);
           session.setRenderDemand(tap::wantsFrame);
           tap.onFrameCompleted(session, true);
-          webServer = new WebServer(tap, session, webPort, webPassword);
+          try {
+            webServer = new WebServer(tap, session, webHost, webPort, webPassword, publicOrigin);
+          } catch (IllegalArgumentException e) {
+            System.err.println("[sylph-web] Error: " + e.getMessage());
+            System.exit(2);
+          }
           webServer.start();
           System.err.println("[sylph-web] Live viewer listening at " + webServer.url()
-              + (webPassword != null && !webPassword.isEmpty() ? " (password-protected, 7-day access)" : ""));
+              + " (bind=" + webServer.host() + ":" + webServer.port()
+              + (webServer.isPasswordProtected() ? ", password-protected, 7-day access" : ", unauthenticated loopback")
+              + (webServer.publicOrigin() != null ? ", origin=" + webServer.publicOrigin() : "")
+              + ")");
+        }
+
+        final Path finalSramSidecar = sramSidecar;
+        final java.util.concurrent.atomic.AtomicBoolean sramSavedOnExit =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+        Runnable saveSramOnce = () -> {
+          if (finalSramSidecar != null
+              && snes.cart.header != null
+              && snes.cart.header.effectiveSramSize() > 0
+              && sramSavedOnExit.compareAndSet(false, true)) {
+            synchronized (session) {
+              try {
+                java.util.Map<String, Object> sr = session.saveSramTo(finalSramSidecar);
+                if (Boolean.TRUE.equals(sr.get("saved"))) {
+                  System.err.println("[sylph] Saved SRAM (" + sr.get("bytes") + " bytes) to " + finalSramSidecar);
+                }
+              } catch (Exception e) {
+                System.err.println("[sylph] Warning: failed to save SRAM to " + finalSramSidecar + ": " + e.getMessage());
+              }
+            }
+          }
+        };
+        Thread sramHook = new Thread(saveSramOnce, "sylph-sram-shutdown");
+        if (finalSramSidecar != null) {
+          Runtime.getRuntime().addShutdownHook(sramHook);
         }
 
         try {
@@ -183,6 +251,14 @@ public final class SylphMain {
         } finally {
           if (webServer != null) {
             webServer.close();
+          }
+          saveSramOnce.run();
+          if (finalSramSidecar != null) {
+            try {
+              Runtime.getRuntime().removeShutdownHook(sramHook);
+            } catch (IllegalStateException ignored) {
+              // JVM is already shutting down
+            }
           }
         }
       }
@@ -307,7 +383,9 @@ public final class SylphMain {
           ./sylph test                       Run full end-to-end verification test suite
           ./sylph plugin new|build|list      Scaffold / compile / list Java plugins (game tools + web panels)
 
-        Server flags: --web-port N --web-fps N --password PW --prescan --kb-dir DIR --render auto|always --trace full|off --no-plugins
+        Server flags: --host ADDR (default 127.0.0.1) --web-port N --web-fps N --password PW --public-origin https://...
+                      --patch FILE.{bps|ips} --sram FILE.srm --persist-sram --prescan --kb-dir DIR
+                      --render auto|always --trace full|off --no-plugins
         """.formatted(sylph.core.SylphVersion.current()));
   }
 }

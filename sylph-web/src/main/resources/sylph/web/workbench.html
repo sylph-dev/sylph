@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Sylph Live SNES Reverse-Engineering Workbench: Cartridge Boot Vector Tracer, Static 8/16-Bit 65C816 Disassembler, Java Decompiler, 3D PPU Layer Stack, and Extensible Game UI Protocol.">
-  <title>Sylph — SNES Reverse-Engineering, Boot Vector &amp; 65C816 Workbench</title>
+  <meta name="description" content="Sylph Live SNES Research Workbench: Cartridge Boot Vector Tracer, Static 8/16-Bit 65C816 Disassembler, Java Decompiler, 3D PPU Layer Stack, and Extensible Game UI Protocol.">
+  <title>Sylph — SNES Research, Boot Vector &amp; 65C816 Workbench</title>
   <style>
 /*{{WORKBENCH_CSS}}*/
   </style>
@@ -15,7 +15,7 @@
 
   <header class="top-bar">
     <div class="brand-wrap">
-      <h1 class="brand-title" data-help-title="Sylph SNES Reverse-Engineering Workbench" data-help="Deterministic SNES emulator, static/dynamic 65C816 analyzer, causal VRAM/WRAM provenance tracker, and modern Java lifter.">
+      <h1 class="brand-title" data-help-title="Sylph SNES Research Workbench" data-help="Deterministic SNES emulator, static/dynamic 65C816 analyzer, causal VRAM/WRAM provenance tracker, and modern Java lifter.">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="6"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="10.5" r="1.2" fill="#3fb950"/><circle cx="17.8" cy="12.8" r="1.2" fill="#f85149"/></svg>
         SYLPH WORKBENCH
       </h1>
@@ -37,7 +37,7 @@
       <button id="btnTopRec" class="btn" onclick="toggleRecording()" data-help-title="Record Gameplay Video &amp; GIF" data-help="Record live SNES gameplay at 60 FPS with S-DSP audio, then export as .webm/.mp4 video or pixel-perfect animated .gif.">⏺ Rec</button>
       <span id="topRecBadge" class="badge rec-badge" style="display:none;">● 0:00 · 0f</span>
       <button id="btnPlayModeToggle" class="btn green" onclick="togglePlayMode()" data-help-title="Human Play Mode (60 FPS + Keyboard)" data-help="Switch to a clean 60 FPS playable emulator view with real SNES audio and ESDF / IJKL / A ; / V (Select) N (Start) keyboard controls.">🕹 Play Mode</button>
-      <button id="btnViewToggle" class="btn" onclick="toggleWorkbenchView()" data-help-title="Lean Game View / Full Workbench" data-help="Lean view shows just the game, its HUD and the panels you pick. Workbench view restores every reverse-engineering tool (disassembler, ROM map, sprites, audio...).">🔬 Workbench</button>
+      <button id="btnViewToggle" class="btn" onclick="toggleWorkbenchView()" data-help-title="Lean Game View / Full Workbench" data-help="Lean view shows just the game, its HUD and the panels you pick. Workbench view restores every research and analysis tool (disassembler, ROM map, sprites, audio...).">🔬 Workbench</button>
       <button id="btnOpenPluginModal" class="btn teal" onclick="openGamePluginModal()" data-help-title="Game-Specific UI Protocol (ui/workbench.json)" data-help="Inspect, edit, or author custom HUD gauges, joypad tooltips, what-if mod buttons, and live WRAM entity tables for this specific game!">🧩 Game UI Plugin</button>
       <button id="btnOpenIsaModal" class="btn" onclick="openIsaGuideModal()" data-help-title="65C816 Assembly &amp; SNES Hardware Reference" data-help="Searchable encyclopedia of all 92 WDC 65C816 instructions, 8/16-bit M/X flag rules, addressing modes, and SNES PPU/DMA/APU registers.">📚 65C816 &amp; SNES Guide</button>
       <button id="btnExportJava" class="btn green" onclick="exportJavaEngineFromUi()" data-help-title="Export Compilable Java Engine" data-help="Generates a standalone Java class combining all confirmed WRAM symbols in state/memory.toml and decompiled routines in code/routines.toml.">☕ Export Java</button>
@@ -332,9 +332,9 @@
       </section>
     </div>
 
-    <!-- RIGHT COLUMN: Multi-Tab Reverse-Engineering Workbench -->
+    <!-- RIGHT COLUMN: Multi-Tab Research Workbench -->
     <div class="panel" id="workbenchRight">
-      <nav class="tabs" aria-label="Reverse Engineering Views">
+      <nav class="tabs" aria-label="Analysis Views">
         <button class="btn active" id="tabBtn-code" onclick="switchTab('code')" data-help-title="Tab 1: Functions, Java Lifter &amp; Static-Width 65C816 ASM" data-help="Inspect discovered subroutines, Java/Pseudo-C decompilations, static 8/16-bit M/X basic blocks, and hover documentation for every 65C816 opcode.">1. ☕ Code, Static 8/16b ASM &amp; Docs</button>
         <button class="btn" id="tabBtn-state" onclick="switchTab('state')" data-help-title="Tab 2: WRAM Symbols, Live Poke/Freeze &amp; Structs" data-help="Browse, poke, and freeze WRAM variables, view bidirectional reader/writer cross-references, and inspect custom game entity tables.">2. 🧠 Memory, Poke/Freeze &amp; Tables</button>
         <button class="btn" id="tabBtn-sprites" onclick="switchTab('sprites')" data-help-title="Tab 3: OAM Sprites, VRAM 4bpp Sheets &amp; CGRAM Palettes" data-help="Inspect every active hardware sprite, its priority, flip flags, causal WRAM X/Y source, VRAM tilesheet, and 256-color CGRAM palette.">3. 🎨 Sprites, VRAM &amp; Palettes</button>

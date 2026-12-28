@@ -32,6 +32,12 @@ jobs:
           ./build.sh
           major="$(javap -v -cp build/sylph.jar sylph.core.Snes | awk '/major version:/ {print $3; exit}')"
           test "${major}" = "61"
+          core_major="$(javap -v -cp build/sylph-core.jar sylph.core.Snes | awk '/major version:/ {print $3; exit}')"
+          test "${core_major}" = "61"
+          if [[ -n "$(jar tf build/sylph-core.jar | grep -vE '^(META-INF/|sylph/core/|sylph/VERSION$)' || true)" ]]; then
+            echo "build/sylph-core.jar unexpectedly contains non-core entries" >&2
+            exit 1
+          fi
           api_major="$(javap -v -cp build/sylph-plugin-api.jar sylph.plugin.SylphPlugin | awk '/major version:/ {print $3; exit}')"
           test "${api_major}" = "61"
           if [[ -n "$(jar tf build/sylph.jar | grep '^sylph/test/' || true)" ]]; then

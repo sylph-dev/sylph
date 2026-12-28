@@ -6,6 +6,7 @@ BUILD_DIR="${ROOT_DIR}/build"
 CLASSES_DIR="${BUILD_DIR}/classes"
 TEST_CLASSES_DIR="${BUILD_DIR}/test-classes"
 JAR_FILE="${BUILD_DIR}/sylph.jar"
+CORE_JAR_FILE="${BUILD_DIR}/sylph-core.jar"
 API_JAR_FILE="${BUILD_DIR}/sylph-plugin-api.jar"
 TEST_JAR_FILE="${BUILD_DIR}/sylph-tests.jar"
 SYLPH_JAVA_RELEASE="${SYLPH_JAVA_RELEASE:-17}"
@@ -46,13 +47,24 @@ javac --release "${SYLPH_JAVA_RELEASE}" -encoding UTF-8 -Xlint:all -cp "${CLASSE
 
 echo "[sylph] Packaging ${JAR_FILE}..."
 JAR_TMP="${JAR_FILE}.tmp.$$"
+CORE_JAR_TMP="${CORE_JAR_FILE}.tmp.$$"
 API_JAR_TMP="${API_JAR_FILE}.tmp.$$"
 TEST_JAR_TMP="${TEST_JAR_FILE}.tmp.$$"
-trap 'rm -f "${JAR_TMP}" "${API_JAR_TMP}" "${TEST_JAR_TMP}"' EXIT
+CORE_CHECK_DIR="${BUILD_DIR}/core-check.$$"
+trap 'rm -rf "${JAR_TMP}" "${CORE_JAR_TMP}" "${API_JAR_TMP}" "${TEST_JAR_TMP}" "${CORE_CHECK_DIR}"' EXIT
+
+# Verify sylph-core stays strictly headless (java.base only, zero desktop/HTTP/plugin dependencies).
+mkdir -p "${CORE_CHECK_DIR}"
+javac --limit-modules java.base -encoding UTF-8 -d "${CORE_CHECK_DIR}" \
+  "${ROOT_DIR}"/sylph-core/src/main/java/sylph/core/*.java
 
 # Runtime jar (excludes sylph/test/* so the local and published Maven jars match).
 jar --create --file "${JAR_TMP}" --main-class sylph.tools.SylphMain -C "${CLASSES_DIR}" .
 mv -f "${JAR_TMP}" "${JAR_FILE}"
+
+# Standalone headless core jar (sylph.core.* + embedded VERSION; java.base only).
+jar --create --file "${CORE_JAR_TMP}" -C "${CLASSES_DIR}" sylph/core -C "${CLASSES_DIR}" sylph/VERSION
+mv -f "${CORE_JAR_TMP}" "${CORE_JAR_FILE}"
 
 # API-only jar that plugins compile against (sylph.plugin.* — nothing else is visible at runtime).
 jar --create --file "${API_JAR_TMP}" -C "${CLASSES_DIR}" sylph/plugin
@@ -62,4 +74,4 @@ mv -f "${API_JAR_TMP}" "${API_JAR_FILE}"
 jar --create --file "${TEST_JAR_TMP}" -C "${TEST_CLASSES_DIR}" .
 mv -f "${TEST_JAR_TMP}" "${TEST_JAR_FILE}"
 
-echo "[sylph] Build complete -> ${JAR_FILE}"
+echo "[sylph] Build complete -> ${JAR_FILE}, ${CORE_JAR_FILE}, ${API_JAR_FILE}"

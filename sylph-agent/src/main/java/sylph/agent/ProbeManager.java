@@ -35,7 +35,7 @@ public final class ProbeManager {
   public static final int MAX_SNAPSHOTS_PER_SESSION = 32;
   public static final int DEFAULT_JOURNAL_LIMIT = 200;
   public static final int MAX_JOURNAL_LIMIT = 5000;
-  public static final int MAX_READ_BYTES = 4096;
+  public static final int MAX_READ_BYTES = 65536;
 
   private final AgentSession session;
   private final Map<String, ToolProbe> probes = new LinkedHashMap<>();
@@ -142,8 +142,12 @@ public final class ProbeManager {
       case "restore" -> restore(a);
       case "diff" -> diff(a);
       case "disasm" -> disasm(a);
+      case "profile", "histogram" -> {
+        ToolProbe p = handle(a);
+        yield ProbeProfiler.profile(p.id, p.exec, session, cancelSupplier(), a);
+      }
       default -> throw new IllegalArgumentException("Unknown sylph_probe op '" + op
-          + "' (open, list, close, close_all, cpu, set_cpu, read, write, run, step, frames, journal, snapshot, restore, diff, disasm)");
+          + "' (open, list, close, close_all, cpu, set_cpu, read, write, run, step, frames, journal, snapshot, restore, diff, disasm, profile)");
     };
   }
 
@@ -272,6 +276,17 @@ public final class ProbeManager {
         data[i] = (byte) p.exec.peek((base & 0xFF0000) | ((base + i) & 0xFFFF));
       }
     }
+    String fmt = str(a.get("format"), "").toLowerCase(Locale.ROOT);
+    Map<String, Object> m = new LinkedHashMap<>();
+    m.put("handle", p.id);
+    m.put("region", wram ? "wram" : "bus");
+    m.put("address", wram ? String.format(Locale.ROOT, "wram:%05X", base) : CpuState.formatPc24(base));
+    m.put("length", length);
+    if ("base64".equals(fmt) || "b64".equals(fmt)) {
+      m.put("encoding", "base64");
+      m.put("data", java.util.Base64.getEncoder().encodeToString(data));
+      return m;
+    }
     List<Integer> values = new ArrayList<>(length);
     StringBuilder hex = new StringBuilder();
     for (byte b : data) {
@@ -281,11 +296,6 @@ public final class ProbeManager {
       }
       hex.append(String.format(Locale.ROOT, "%02X", b & 0xFF));
     }
-    Map<String, Object> m = new LinkedHashMap<>();
-    m.put("handle", p.id);
-    m.put("region", wram ? "wram" : "bus");
-    m.put("address", wram ? String.format(Locale.ROOT, "wram:%05X", base) : CpuState.formatPc24(base));
-    m.put("length", length);
     m.put("hex", hex.toString());
     m.put("values", values);
     return m;

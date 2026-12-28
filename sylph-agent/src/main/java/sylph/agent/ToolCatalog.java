@@ -116,7 +116,7 @@ public final class ToolCatalog {
     }
 
     Map<String, Object> overview = new LinkedHashMap<>();
-    overview.put("title", "Sylph Agent & Reverse-Engineering Tool Reference");
+    overview.put("title", "Sylph Agent & Research Tool Reference");
     overview.put("transports", Map.of(
         "http_tool_rpc", "POST http://127.0.0.1:<port>/api/tool with JSON {\"tool\":\"sylph_step\",\"args\":{...}} -> {\"ok\":true,\"tool\":...,\"result\":{...}}",
         "http_help", "GET http://127.0.0.1:<port>/api/help (optional ?tool=sylph_rom_map or ?topic=rom_mapping)",
@@ -191,7 +191,7 @@ public final class ToolCatalog {
 
     StringBuilder sb = new StringBuilder();
     sb.append("""
-        Sylph — Deterministic SNES Emulator, Reverse-Engineering Workbench & LLM Agent Suite
+        Sylph — Deterministic SNES Emulator, Research Workbench & LLM Agent Suite
 
         CLI Commands:
           ./sylph prescan <rom.sfc> [--kb-dir kb/<slug>] [--dry-run]
@@ -523,7 +523,10 @@ public final class ToolCatalog {
             "observe", propEnum("string", List.of("compact", "full", "none"), "compact", "Observation detail level."),
             "screenshot", propDefault("boolean", false, "Include base64 PNG screenshot in response."),
             "pace_ms", propDefault("integer", 0, "Optional sleep per frame (ms) for smooth live Web Workbench playback."),
-            "dry_run", propDefault("boolean", false, "Run timeline as a non-mutating simulation without advancing session state.")),
+            "dry_run", propDefault("boolean", false, "Run timeline as a non-mutating simulation without advancing session state."),
+            "sample_every", prop("integer", "Optional sampling stride (>= 1 frames). When set (or when 'probes'/'ranges' are given), returns a per-sample 'samples' array."),
+            "probes", prop("object", "Optional map of name -> ExprEvaluator expression evaluated at each sampled frame."),
+            "ranges", prop("array", "Optional list of {region, offset, length, format?} slices captured as compact base64 (or hex) at each sampled frame.")),
             List.of()),
         ret("frame", "Current emulator frame number after stepping",
             "frames_run", "Actual frames executed in this call",
@@ -534,7 +537,8 @@ public final class ToolCatalog {
             "first_damage_frame", "First frame where a player hp/health/lives symbol decreased (if any)",
             "extrema", "Symbols whose min != max with exact min_frame and max_frame",
             "transitions", "Discrete state/symbol transitions with frame and (x, y)",
-            "events", "Notable hardware & hp_drop events during the step"),
+            "events", "Notable hardware & hp_drop events during the step",
+            "samples", "Present only when sample_every/probes/ranges is given: [{frame, probes?, ranges?}]"),
         List.of(
             Map.of("timeline", "Right*32, A*4, -*20"),
             Map.of("timeline", "Right*180", "until", "hero.x >= 20 || hero.hp < 2"))));
@@ -663,7 +667,7 @@ public final class ToolCatalog {
         "any",
         "Save, load, annotate, list, scrub, rewind, export/import, or fork/switch named emulator checkpoints (persisted automatically to kb/<slug>/states/<slot>.state). Slots named 'tmp:<name>' are ephemeral: memory only, never written to the KB (use them for scratch checkpoints in loops; op='delete' removes them, slot 'tmp:*' clears all).",
         schema(props(
-            "op", propEnum("string", List.of("save", "load", "list", "list_slots", "describe", "annotate", "rewind", "scrub", "export", "import", "fork_session", "fork", "switch_session", "switch", "list_sessions", "delete"), "save",
+            "op", propEnum("string", List.of("save", "load", "list", "list_slots", "describe", "annotate", "rewind", "scrub", "export", "import", "save_sram", "load_sram", "fork_session", "fork", "switch_session", "switch", "list_sessions", "delete"), "save",
                 "State operation."),
             "slot", prop("string", "Slot name (e.g. '01_level1_start', or 'tmp:retry' for an ephemeral slot) for save/load/describe/delete, or file path for export/import."),
             "path", prop("string", "File path alias for export/import."),
@@ -714,15 +718,33 @@ public final class ToolCatalog {
         List.of("screenshot"),
         "Observation",
         "any",
-        "Render the live 256x224 SNES PPU framebuffer to a PNG file on disk or base64 string, with optional integer scaling and 16x16 coordinate grid overlay.",
+        "Render the live 256x224 SNES PPU framebuffer to a PNG file on disk or base64 string (op='frame', default), or export a labeled animation contact sheet (op='strip') stepping frames/timeline on a private fork (optionally cropping tracked OAM sprite bounds).",
         schema(props(
+            "op", propEnum("string", List.of("frame", "strip", "contact_sheet", "oam_strip"), "frame", "Capture mode: 'frame' (single 256x224 PNG, default) or 'strip'/'contact_sheet' (labeled PNG contact sheet)."),
             "path", prop("string", "Optional file path to write PNG directly to disk (omit to receive png_base64)."),
             "scale", propDefault("integer", 1, "Integer pixel upscale factor (1..4)."),
-            "grid", propDefault("boolean", false, "Draw 16x16px tile coordinate grid overlay.")),
+            "grid", propDefault("boolean", false, "Draw 16x16px tile coordinate grid overlay (op='frame')."),
+            "timeline", prop("string", "For op='strip': optional controller input timeline to step."),
+            "frames", prop("integer", "For op='strip': total frames to step (default timeline length or 16, max 600)."),
+            "every", propDefault("integer", 1, "For op='strip': sample every N frames (>= 1)."),
+            "unique", propDefault("boolean", true, "For op='strip': deduplicate identical cropped frames."),
+            "oam_index", prop("integer", "For op='strip': optional OAM sprite index (0..127) to track and crop around."),
+            "oam_indices", prop("array", "For op='strip': optional list of OAM sprite indices whose union bounding box is cropped."),
+            "padding", propDefault("integer", 4, "For op='strip': pixel padding around tracked OAM bounding boxes."),
+            "bounds", prop("object", "For op='strip': optional fixed crop rectangle {x, y, w, h} or [x, y, w, h]."),
+            "sprite_only", propDefault("boolean", false, "For op='strip': capture sprite layer instead of composite screen."),
+            "columns", prop("integer", "For op='strip': grid columns (default auto, up to 8)."),
+            "label", propDefault("boolean", true, "For op='strip': draw crisp pixel-font frame labels on each cell."),
+            "commit", propDefault("boolean", false, "For op='strip': step the live session instead of a private fork.")),
             List.of()),
-        ret("frame", "Current frame",
+        ret("frame", "Current frame (op='frame')",
             "width", "Output PNG width in pixels",
             "height", "Output PNG height in pixels",
+            "frames", "Captured cell count (op='strip')",
+            "frame_indices", "Captured emulator frame numbers (op='strip')",
+            "cell_w", "Unscaled cell width in pixels (op='strip')",
+            "cell_h", "Unscaled cell height in pixels (op='strip')",
+            "bounds", "Union crop bounds {x, y, w, h} (op='strip')",
             "path", "Absolute path written (when 'path' is provided)",
             "png_base64", "Base64-encoded PNG bytes (when 'path' is omitted)"),
         List.of(Map.of("path", "/tmp/frame.png", "scale", 2, "grid", true))));
@@ -733,18 +755,20 @@ public final class ToolCatalog {
         List.of("read"),
         "Memory & State",
         "any",
-        "Side-effect-free read of WRAM (128 KB), VRAM (64 KB), CGRAM (512 B), OAM (544 B), ARAM (64 KB SPC700 RAM), or ROM (up to 64 KB per call). Never taints Play mode.",
+        "Side-effect-free read of WRAM (128 KB), VRAM (64 KB), CGRAM (512 B), OAM (544 B), ARAM (64 KB SPC700 RAM), SRAM, or ROM (up to 128 KB per call), or scatter-gather multi-range reads via 'ranges'. Never taints Play mode.",
         schema(props(
-            "region", propEnum("string", List.of("wram", "vram", "cgram", "oam", "aram", "rom"), "wram", "Memory bus/region to read."),
+            "region", propEnum("string", List.of("wram", "vram", "cgram", "oam", "aram", "sram", "rom"), "wram", "Memory bus/region to read."),
             "address", propDefault("string", "0", "Byte offset in region (int or hex string like '0x2000'; for wram, 0x7E2000 and 0x2000 both read $7E:2000)."),
-            "length", propDefault("integer", 16, "Number of bytes to read (1..65536)."),
-            "format", propEnum("string", List.of("u8", "u16", "i8", "i16", "hex", "base64"), "u8", "Output encoding ('u8'/'u16'/'i8'/'i16' return integer array in 'values'; 'hex' and 'base64' return compact string in 'data').")),
+            "length", propDefault("integer", 16, "Number of bytes to read (1..131072)."),
+            "format", propEnum("string", List.of("u8", "u16", "u32", "i8", "i16", "i32", "hex", "base64"), "u8", "Output encoding ('u8'/'u16'/'u32'/'i8'/'i16'/'i32' return numeric array in 'values'; 'hex' and 'base64' return compact string in 'data')."),
+            "ranges", prop("array", "Optional scatter-gather list of {region?, address|offset, length?, format?, label?} read in one call.")),
             List.of()),
-        ret("region", "Region read",
+        ret("region", "Region read (single-range)",
             "address", "Hex starting offset",
             "length", "Bytes read",
-            "values", "Decoded numeric list (for u8/u16/i8/i16)",
-            "data", "Compact hex or base64 payload (for format='hex' or 'base64')"),
+            "values", "Decoded numeric list (for u8/u16/u32/i8/i16/i32)",
+            "data", "Compact hex or base64 payload (for format='hex' or 'base64')",
+            "ranges", "List of per-range read results when 'ranges' is provided (with 'count')"),
         List.of(
             Map.of("region", "wram", "address", "0x2000", "length", 64, "format", "u8"),
             Map.of("region", "rom", "address", "0x010000", "length", 32, "format", "hex"))));
@@ -807,7 +831,7 @@ public final class ToolCatalog {
         List.of(
             Map.of("op", "query"),
             Map.of("op", "annotate_symbol", "address", "wram:000048", "name", "boss.hp", "type", "u8", "description", "Final Boss HP"),
-            Map.of("op", "annotate_routine", "address", "rom:C08FEA", "name", "boss_explosion_hit_check", "role", "boss_ai", "summary", "Checks Skipp Explode vs 4x5 boss hitbox"),
+            Map.of("op", "annotate_routine", "address", "rom:C08FEA", "name", "boss_explosion_hit_check", "role", "boss_ai", "summary", "Checks player attack vs 4x5 boss hitbox"),
             Map.of("op", "add_enum", "name", "GameState", "values", Map.of("0", "title", "1", "stage", "2", "paused")))));
 
     // 13. sylph_oam
@@ -1100,6 +1124,9 @@ public final class ToolCatalog {
         "Hot-swap or reload the SNES ROM in place without restarting the Sylph server, supporting keep_state (default), load_state (with named checkpoint slot), or cold_boot (clean reset from frame 0). Omit path (or pass empty string) to reload the currently loaded ROM from disk.",
         schema(props(
             "path", prop("string", "Optional path to the .sfc/.smc ROM file to load (omit or pass '' to reload the currently loaded ROM from disk)."),
+            "patch", prop("string", "Optional path to a .bps, .ips, or .ips32 patch applied in memory over the base ROM without modifying the file on disk."),
+            "patch_base64", prop("string", "Optional base64-encoded BPS/IPS/IPS32 patch applied in memory over the base ROM."),
+            "patch_name", prop("string", "Optional filename label when supplying 'patch_base64'."),
             "mode", propEnum("string", List.of("keep_state", "load_state", "cold_boot"), "keep_state",
                 "Reload mode: 'keep_state' (default; preserves current live state), 'load_state' (loads named 'slot' onto swapped ROM), or 'cold_boot' (clean reset from frame 0)."),
             "slot", prop("string", "Named checkpoint slot to load when mode='load_state' (see sylph_state op='list')."),
@@ -1138,7 +1165,7 @@ public final class ToolCatalog {
         List.of(
             Map.of("command", "watch w 0x7E0048"),
             Map.of("command", "search new u8"),
-            Map.of("command", "find rom rel:\"Three friends\""))));
+            Map.of("command", "find rom rel:\"START GAME\""))));
 
     // 31. sylph_text
     l.add(new ToolSpec(
@@ -1223,7 +1250,7 @@ public final class ToolCatalog {
                     + "'render' one panel now, 'new' scaffold, 'build' compile+load a source dir."),
             "id", prop("string", "Plugin id for reload/unload/new ([a-z0-9]{1,24})."),
             "path", prop("string", "Jar path for 'load' (absolute or relative to the plugin dirs)."),
-            "dir", prop("string", "Plugin source directory for 'build' (e.g. 's7' under kb/<slug>/plugins/)."),
+            "dir", prop("string", "Plugin source directory for 'build' (e.g. 'myplugin' under kb/<slug>/plugins/)."),
             "panel", prop("string", "Panel key '<plugin>.<panel>' for 'render'."),
             "since", propDefault("integer", 0, "For 'logs': only lines with seq > since."),
             "global", propDefault("boolean", false, "For 'new': scaffold under sylph/plugins/ instead of kb/<slug>/plugins/.")),
@@ -1252,10 +1279,11 @@ public final class ToolCatalog {
             + "Handles persist across calls (max 8); close them when done.",
         schema(props(
             "op", propEnum("string", List.of("open", "list", "close", "close_all", "cpu", "set_cpu", "read", "write", "run",
-                "step", "frames", "journal", "snapshot", "restore", "diff", "disasm"), "list",
+                "step", "frames", "journal", "snapshot", "restore", "diff", "disasm", "profile", "histogram"), "list",
                 "'open' fork (from live or a slot) -> handle; 'run' until at_pc/at_opcode/until/budget; 'step' N instructions; "
-                    + "'frames' N frames; 'cpu'/'set_cpu' registers; 'read'/'write' memory of the fork; 'journal' events or net "
-                    + "WRAM effect; 'snapshot'/'restore'/'diff' fork states; 'disasm' at an address; 'close'/'close_all'."),
+                    + "'frames' N frames; 'profile' histogram at watched PCs/opcodes/WRAM writes; 'cpu'/'set_cpu' registers; "
+                    + "'read'/'write' memory of the fork; 'journal' events or net WRAM effect; 'snapshot'/'restore'/'diff' fork states; "
+                    + "'disasm' at an address; 'close'/'close_all'."),
             "handle", prop("string", "Probe handle returned by 'open' (e.g. 'p1'). Optional when exactly one probe is open."),
             "from", propDefault("string", "live", "For 'open': 'live' (fork of the current state) or a saved slot name ('slot:<name>', persistent or tmp:)."),
             "allow_rom_mismatch", propDefault("boolean", false, "For 'open' with a saved slot: opt-in override allowing a state saved on a different ROM size/mapper to load onto an expanded/modded ROM (SRAM size is still enforced)."),
@@ -1267,8 +1295,13 @@ public final class ToolCatalog {
             "until", propEnum("string", List.of("none", "return", "step_over", "step_out"), "none",
                 "For 'run': step_over = run the call at PC (JSR/JSL/COP/BRK) until it returns (SP back at/above start after RTI/RTS/RTL); "
                     + "step_out = until a return lifts SP above start; return = step_over for calls else step_out."),
-            "max_instructions", prop("integer", "For 'run': instruction budget (default safety cap 200M)."),
-            "max_frames", prop("integer", "For 'run': frame budget (frame boundaries as sylph_step)."),
+            "max_instructions", prop("integer", "For 'run'/'profile': instruction budget (default safety cap 200M)."),
+            "max_cycles", prop("integer", "For 'profile': master-cycle budget."),
+            "max_frames", prop("integer", "For 'run'/'profile': frame budget (frame boundaries as sylph_step)."),
+            "expr", prop("string", "For 'profile': optional ExprEvaluator key/dispatch expression (registers a,x,y,sp,pc,pc24,pb,db,dp,p,e,opcode,frame available)."),
+            "keys", prop("object", "For 'profile': optional map of name -> ExprEvaluator expression producing composite histogram bucket keys."),
+            "watch_wram", prop("array", "For 'profile': optional WRAM addresses whose writes are profiled with writer PCs."),
+            "sample_pcs", propDefault("integer", 5, "For 'profile': max sample caller/writer PCs recorded per bucket (max 16)."),
             "count", propDefault("integer", 1, "For 'step' (instructions), 'frames' (frames) or 'disasm' (lines)."),
             "joypad", prop("string", "For 'run'/'step'/'frames': controller-1 buttons held from now on ('Right+A', '-' none, or a mask number)."),
             "include_journal", propDefault("boolean", false, "For 'run'/'step'/'frames': attach the first journal_limit events."),
@@ -1276,7 +1309,8 @@ public final class ToolCatalog {
             "registers", prop("object", "For 'set_cpu': any of {a,x,y,sp,pc,pb,db,dp,p,e} (pc may be 24-bit '$80:8000'). The same keys are also accepted at top level."),
             "address", prop("string", "For 'read'/'write'/'disasm': 24-bit bus address ('$7E:0200', '$80:8000') or a WRAM offset with region='wram'."),
             "region", propEnum("string", List.of("bus", "wram"), "bus", "For 'read'/'write': address space."),
-            "length", propDefault("integer", 16, "For 'read': bytes (max 4096)."),
+            "length", propDefault("integer", 16, "For 'read': bytes (max 65536)."),
+            "format", propEnum("string", List.of("default", "base64"), "default", "For 'read': 'default' (hex + values array) or 'base64' (compact bulk payload)."),
             "hex", prop("string", "For 'write': bytes as hex ('A9 00 8D 00 02')."),
             "value", prop("integer", "For 'write': a byte (or little-endian word when > 0xFF or width=2)."),
             "width", prop("integer", "For 'write' with 'value': 1 = byte, 2 = little-endian word (default 2 when value > 0xFF, else 1)."),

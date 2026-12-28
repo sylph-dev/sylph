@@ -31,6 +31,9 @@ public final class RomProbe {
     sb.append(String.format("Copier Header: %s%n", h.hasCopierHeader ? "512 bytes stripped" : "None"));
     sb.append(String.format("ROM Size:      %d KB%n", h.romSize / 1024));
     sb.append(String.format("SRAM Size:     %d KB%n", h.ramSize / 1024));
+    sb.append(String.format("Coprocessor:   %s%s%n",
+        h.coprocessorName(),
+        h.isSupportedCoprocessor() ? "" : " [WARNING: unsupported enhancement chip]"));
     sb.append(String.format("Region:        %s (0x%02X)%n", h.pal ? "PAL (50 Hz)" : "NTSC (60 Hz)", h.region));
     sb.append(String.format("Checksum:      0x%04X (computed 0x%04X), Complement: 0x%04X -> %s%n",
         h.checksum, h.calculatedChecksum, h.checksumComplement, h.isChecksumValid() ? "VALID" : "MISMATCH"));

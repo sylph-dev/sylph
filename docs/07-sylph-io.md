@@ -244,8 +244,8 @@ as a file path.
 ## Example session
 
 ```text
-→ sylph_load_rom {"path": "som.sfc"}
-← {"ok":true,"frame":0,"result":{"title":"SECRET OF MANA","mapping":"HiROM","sha256":"…"}}
+→ sylph_load_rom {"path": "game.sfc"}
+← {"ok":true,"frame":0,"result":{"title":"SAMPLE ACTION RPG","mapping":"HiROM","sha256":"…"}}
 
 → sylph_run_until {"until":"event == 'awaiting_input'","max_frames":3600}
 ← {"ok":true,"frame":1412,"ran":1412,"stopped_by":"event:awaiting_input",

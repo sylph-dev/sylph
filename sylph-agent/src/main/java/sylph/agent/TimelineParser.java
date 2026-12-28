@@ -5,7 +5,7 @@ import java.util.List;
 import sylph.core.Input;
 
 /**
- * Parses compact controller input timeline DSL strings (`docs/plan/07-sylph-io.md`)
+ * Parses compact controller input timeline DSL strings (`docs/07-sylph-io.md`)
  * into per-frame controller bitmasks for Player 1 and Player 2.
  *
  * Examples:

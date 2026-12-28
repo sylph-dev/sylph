@@ -68,8 +68,9 @@ if [[ "${DO_BUILD}" -eq 1 ]]; then
 fi
 
 RUNTIME_JAR="${ROOT_DIR}/build/sylph.jar"
+CORE_JAR="${ROOT_DIR}/build/sylph-core.jar"
 API_JAR="${ROOT_DIR}/build/sylph-plugin-api.jar"
-for f in "${RUNTIME_JAR}" "${API_JAR}"; do
+for f in "${RUNTIME_JAR}" "${CORE_JAR}" "${API_JAR}"; do
   if [[ ! -f "${f}" ]]; then
     echo "[sylph] Missing build artifact: ${f} (run ./build.sh first)" >&2
     exit 1
@@ -206,6 +207,15 @@ write_pom "${STAGE_DIR}/sylph-${VERSION}.pom" \
   "Sylph" \
   "Deterministic pure-Java SNES emulator, agent harness, and game discovery suite."
 
+# Stage standalone headless core artifact (sylph-core).
+cp -f "${CORE_JAR}" "${STAGE_DIR}/sylph-core-${VERSION}.jar"
+jar --create --file "${STAGE_DIR}/sylph-core-${VERSION}-sources.jar" \
+  -C "${ROOT_DIR}/sylph-core/src/main/java" sylph/core
+write_pom "${STAGE_DIR}/sylph-core-${VERSION}.pom" \
+  "sylph-core" \
+  "Sylph Core" \
+  "Standalone headless deterministic pure-Java 17 SNES emulation core (java.base only)."
+
 # Stage plugin API artifact (sylph-plugin-api).
 cp -f "${API_JAR}" "${STAGE_DIR}/sylph-plugin-api-${VERSION}.jar"
 jar --create --file "${STAGE_DIR}/sylph-plugin-api-${VERSION}-sources.jar" \
@@ -216,9 +226,10 @@ write_pom "${STAGE_DIR}/sylph-plugin-api-${VERSION}.pom" \
   "Public plugin API contracts (sylph.plugin.*) for compiling Sylph plugins."
 
 if [[ -n "${STAGE_ONLY_DIR}" ]]; then
-  echo "[sylph] Staged ${GROUP_ID}:{sylph,sylph-plugin-api}:${VERSION} -> ${STAGE_DIR}"
+  echo "[sylph] Staged ${GROUP_ID}:{sylph,sylph-core,sylph-plugin-api}:${VERSION} -> ${STAGE_DIR}"
   exit 0
 fi
 
 install_artifact "sylph"
+install_artifact "sylph-core"
 install_artifact "sylph-plugin-api"

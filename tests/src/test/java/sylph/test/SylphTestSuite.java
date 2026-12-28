@@ -29,7 +29,7 @@ import sylph.web.WebServer;
  */
 public final class SylphTestSuite {
 
-  private static final int TOTAL_TESTS = 24;
+  private static final int TOTAL_TESTS = 28;
   private static int passedTests = 0;
   private static Path testWorkDir;
 
@@ -79,6 +79,7 @@ public final class SylphTestSuite {
       test22ReversePointerTableFinder();
       test23ModUnitTestingHarness();
       test24EmbedModeReloadRomAndLiveCgramVramPoke();
+      passedTests += SylphV030Tests.runAll(testWorkDir);
     } finally {
       try (var s = Files.walk(testWorkDir)) {
         s.sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
@@ -93,7 +94,7 @@ public final class SylphTestSuite {
   }
 
   private static void test1HomebrewRomBuildAndProbe() throws Exception {
-    System.out.println("[Test 01/24] Homebrew ROM Builder, SNES Checksum & Vector Probe...");
+    System.out.println("[Test 01/28] Homebrew ROM Builder, SNES Checksum & Vector Probe...");
     Path homebrewDir = resolveSylphPath("homebrew");
     HomebrewRomBuilder.buildToDirectory(homebrewDir);
 
@@ -121,7 +122,7 @@ public final class SylphTestSuite {
   }
 
   private static void test2DeterministicBootAndGameplayTimeline() throws Exception {
-    System.out.println("[Test 02/24] Deterministic Boot, Timeline ('Start^1, Right*16, A^1'), OAM & VRAM...");
+    System.out.println("[Test 02/28] Deterministic Boot, Timeline ('Start^1, Right*16, A^1'), OAM & VRAM...");
     byte[] romBytes = Files.readAllBytes(resolveSylphPath("homebrew/homebrew-quest.sfc"));
     Snes snes = new Snes();
     snes.loadRom(romBytes);
@@ -156,7 +157,7 @@ public final class SylphTestSuite {
   }
 
   private static void test3SaveLoadRewindAndSessionForkDeterminism() throws Exception {
-    System.out.println("[Test 03/24] Save/Load/Rewind & Session Fork 100% Bit-Exact Determinism...");
+    System.out.println("[Test 03/28] Save/Load/Rewind & Session Fork 100% Bit-Exact Determinism...");
     byte[] romBytes = Files.readAllBytes(resolveSylphPath("homebrew/homebrew-quest.sfc"));
     Snes snes = new Snes();
     snes.loadRom(romBytes);
@@ -194,7 +195,7 @@ public final class SylphTestSuite {
   }
 
   private static void test4AgentToolsModeTaintAndMcpJsonRpc() throws Exception {
-    System.out.println("[Test 04/24] Play vs. Examine Taint Enforcement, run_until, sylph_cmd & MCP JSON-RPC...");
+    System.out.println("[Test 04/28] Play vs. Examine Taint Enforcement, run_until, sylph_cmd & MCP JSON-RPC...");
     byte[] romBytes = Files.readAllBytes(resolveSylphPath("homebrew/homebrew-quest.sfc"));
     Snes snes = new Snes();
     snes.loadRom(romBytes);
@@ -260,7 +261,7 @@ public final class SylphTestSuite {
   }
 
   private static void test5AutonomousDiscoveryAndGrader() throws Exception {
-    System.out.println("[Test 05/24] Autonomous Scientific Discovery Pipeline & Ground-Truth Grader...");
+    System.out.println("[Test 05/28] Autonomous Scientific Discovery Pipeline & Ground-Truth Grader...");
     byte[] romBytes = Files.readAllBytes(resolveSylphPath("homebrew/homebrew-quest.sfc"));
     Snes snes = new Snes();
     snes.loadRom(romBytes);
@@ -295,7 +296,7 @@ public final class SylphTestSuite {
   }
 
   private static void test6WebViewerHttpSseAndDeterminismGuarantee() throws Exception {
-    System.out.println("[Test 06/24] Low-Priority Web Viewer (HTTP/SSE) & Zero-Determinism-Impact Check...");
+    System.out.println("[Test 06/28] Low-Priority Web Viewer (HTTP/SSE) & Zero-Determinism-Impact Check...");
     byte[] romBytes = Files.readAllBytes(resolveSylphPath("homebrew/homebrew-quest.sfc"));
 
     // Run 1: Without ViewerTap attached
@@ -385,7 +386,7 @@ public final class SylphTestSuite {
 
   @SuppressWarnings("unchecked")
   private static void test7AdvancedAgentAccelerationFeatures() throws Exception {
-    System.out.println("[Test 07/24] DMA Asset Catalog, OAM->WRAM Causal Linker, ASCII Map, Sim, Extrema & Structs...");
+    System.out.println("[Test 07/28] DMA Asset Catalog, OAM->WRAM Causal Linker, ASCII Map, Sim, Extrema & Structs...");
     byte[] romBytes = Files.readAllBytes(resolveSylphPath("homebrew/homebrew-quest.sfc"));
     Snes snes = new Snes();
     snes.loadRom(romBytes);
@@ -507,7 +508,7 @@ public final class SylphTestSuite {
 
   @SuppressWarnings("unchecked")
   private static void test8CommercialScrollPlannerDecompilerAndWorkbench() throws Exception {
-    System.out.println("[Test 08/24] Scroll-Aware Map, Compressed Provenance, Planner, Decompiler, Structs, Extract & Click-to-Inspect...");
+    System.out.println("[Test 08/28] Scroll-Aware Map, Compressed Provenance, Planner, Decompiler, Structs, Extract & Click-to-Inspect...");
     byte[] romBytes = Files.readAllBytes(resolveSylphPath("homebrew/homebrew-quest.sfc"));
     Snes snes = new Snes();
     snes.loadRom(romBytes);
@@ -688,7 +689,7 @@ public final class SylphTestSuite {
       customRom[paOff + 9] = 0x00; // expectedFirstOff = 8 + 2*2 = 12
 
       // Embed a 128-byte multi-word ASCII dialogue / exception block at 0x2600
-      byte[] dlg = ("Boss, one of our Nintendo PlayStation prototypes escaped the lab! "
+      byte[] dlg = ("Alert: one of the prototype hardware cartridges escaped the test lab! "
           + "Unable to allocate color palette slot in active scene!!   ")
           .getBytes(java.nio.charset.StandardCharsets.US_ASCII);
       System.arraycopy(dlg, 0, customRom, 0x2600, Math.min(dlg.length, 128));
@@ -783,7 +784,7 @@ public final class SylphTestSuite {
 
   @SuppressWarnings("unchecked")
   private static void test9StaticPrescanMultiCodecProvenanceAndSimTelemetry() throws Exception {
-    System.out.println("[Test 09/24] Frame-0 Static Pre-Scan, Multi-Codec (LZ77/LC_LZ2/LC_LZ5/Konami/Square/BRR), CPU->VRAM & Sim Telemetry...");
+    System.out.println("[Test 09/28] Frame-0 Static Pre-Scan, Multi-Codec (LZ77/LC_LZ2/LC_LZ5/Konami/Square/BRR), CPU->VRAM & Sim Telemetry...");
     Path kbDir = resolveSylphPath("kb-test9-prescan");
     Files.createDirectories(kbDir);
 
@@ -1033,7 +1034,7 @@ public final class SylphTestSuite {
 
   @SuppressWarnings("unchecked")
   private static void test10DteScriptEngineApuProvenanceGridBfsAnd3DLayerSync() throws Exception {
-    System.out.println("[Test 10/24] Recursive DTE Text Engine, APU Stream Provenance, Prescan Hints, Grid BFS, Unified Addresses & 3D Stack Sync...");
+    System.out.println("[Test 10/28] Recursive DTE Text Engine, APU Stream Provenance, Prescan Hints, Grid BFS, Unified Addresses & 3D Stack Sync...");
     Path kbDir = resolveSylphPath("kb-test10-upgrades");
     Files.createDirectories(kbDir);
 
@@ -1328,7 +1329,7 @@ public final class SylphTestSuite {
   }
 
   private static void test11ShadowRomPhysicalMappingAndMirrorFolding() throws Exception {
-    System.out.println("[Test 11/24] Shadow ROM: physical-size CDL / ROM map, mirror-bank folding & phantom KB migration...");
+    System.out.println("[Test 11/28] Shadow ROM: physical-size CDL / ROM map, mirror-bank folding & phantom KB migration...");
     byte[] rom = buildSyntheticHiRom(0x180000, "SYLPH SHADOW ROM TEST");
     rom[0x101234] = 0x5A; // marker in physical bank $D0
     Snes snes = new Snes();
@@ -1379,7 +1380,7 @@ public final class SylphTestSuite {
   }
 
   private static void test12TurboRenderSkipDeterminism() throws Exception {
-    System.out.println("[Test 12/24] Turbo render-skip: bit-identical state & final framebuffer vs every-frame rendering...");
+    System.out.println("[Test 12/28] Turbo render-skip: bit-identical state & final framebuffer vs every-frame rendering...");
     byte[] romBytes = Files.readAllBytes(resolveSylphPath("homebrew").resolve("homebrew-quest.sfc"));
     AgentSession[] sessions = new AgentSession[2];
     for (int i = 0; i < 2; i++) {
@@ -1480,7 +1481,7 @@ public final class SylphTestSuite {
 
   @SuppressWarnings("unchecked")
   private static void test13PluginsIsolationToolsPanelsAndHotReload() throws Exception {
-    System.out.println("[Test 13/24] Plugins: in-process build, isolated class loader, tools, capabilities, panels & hot reload...");
+    System.out.println("[Test 13/28] Plugins: in-process build, isolated class loader, tools, capabilities, panels & hot reload...");
     byte[] romBytes = Files.readAllBytes(resolveSylphPath("homebrew").resolve("homebrew-quest.sfc"));
     Snes snes = new Snes();
     snes.loadRom(romBytes);
@@ -1581,7 +1582,7 @@ public final class SylphTestSuite {
 
   @SuppressWarnings("unchecked")
   private static void test14ExpressionsAndParallelSimV2() throws Exception {
-    System.out.println("[Test 14/24] Expression engine, sylph_sim v2 (parallel, probes, accept/score, commit, handles), tmp slots...");
+    System.out.println("[Test 14/28] Expression engine, sylph_sim v2 (parallel, probes, accept/score, commit, handles), tmp slots...");
     byte[] hbRom = Files.readAllBytes(resolveSylphPath("homebrew").resolve("homebrew-quest.sfc"));
     Snes snes = new Snes();
     snes.loadRom(hbRom);
@@ -1746,7 +1747,7 @@ public final class SylphTestSuite {
     passedTests++;
   }
 
-  private static Path resolveRepoFile(String relativePath) {
+  static Path resolveRepoFile(String relativePath) {
     String root = System.getProperty("sylph.root");
     if (root != null && !root.isBlank()) {
       Path candidate = Path.of(root).resolve(relativePath);
@@ -1759,7 +1760,7 @@ public final class SylphTestSuite {
 
   @SuppressWarnings("unchecked")
   private static void test15PluginApiValidationJsonAndCliRobustness() throws Exception {
-    System.out.println("[Test 15/24] Plugin API Immutability/Validation, SaveState, JsonUtil, MCP & CLI...");
+    System.out.println("[Test 15/28] Plugin API Immutability/Validation, SaveState, JsonUtil, MCP & CLI...");
 
     // 1. sylph-plugin-api immutability & validation
     Map<String, Object> kvPanel = sylph.plugin.Panels.panelWithSubtitle(
@@ -1888,7 +1889,7 @@ public final class SylphTestSuite {
   }
 
   private static void test16ToolCatalogDocsCompleteness() throws Exception {
-    System.out.println("[Test 16/24] ToolCatalog Completeness & Markdown Docs Cross-Check...");
+    System.out.println("[Test 16/28] ToolCatalog Completeness & Markdown Docs Cross-Check...");
     List<sylph.agent.ToolCatalog.ToolSpec> specs = sylph.agent.ToolCatalog.allTools();
     assertEquals(35, specs.size(), "ToolCatalog registers all 35 built-in tools");
 
@@ -1917,7 +1918,7 @@ public final class SylphTestSuite {
 
   @SuppressWarnings("unchecked")
   private static void test17StartupViewerDefaultsAndWebServerPortZero() throws Exception {
-    System.out.println("[Test 17/24] Startup Viewer Defaults (composite, OAM OFF, trail OFF) on Port 0...");
+    System.out.println("[Test 17/28] Startup Viewer Defaults (composite, OAM OFF, trail OFF) on Port 0...");
     byte[] romBytes = HomebrewRomBuilder.buildRomBytes();
     Snes snes = new Snes();
     snes.loadRom(romBytes);
@@ -2143,7 +2144,7 @@ public final class SylphTestSuite {
 
   @SuppressWarnings("unchecked")
   private static void test18InstructionLevelExecProbes() throws Exception {
-    System.out.println("[Test 18/24] Instruction-level exec probes: HookBus, ExecSession, sylph_probe & plugin openProbe...");
+    System.out.println("[Test 18/28] Instruction-level exec probes: HookBus, ExecSession, sylph_probe & plugin openProbe...");
     byte[] rom = buildProbeTestRom();
     Snes snes = new Snes();
     snes.loadRom(rom);
@@ -2369,7 +2370,7 @@ public final class SylphTestSuite {
   }
 
   private static void test19ExHiromAndSaveStateCartridgeCompat() throws Exception {
-    System.out.println("[Test 19/24] ExHiROM SRAM & romOffsetToCpuAddress, plus SaveState.load allowRomMismatch...");
+    System.out.println("[Test 19/28] ExHiROM SRAM & romOffsetToCpuAddress, plus SaveState.load allowRomMismatch...");
 
     // 1. ExHiROM 6 MiB with 8 KiB SRAM: SRAM is mapped ONLY in $80..$BF:$6000..$7FFF.
     byte[] ex6m = buildSyntheticExHiRom(0x600000, 0x03, "SYLPH EXHIROM TEST");
@@ -2546,7 +2547,7 @@ public final class SylphTestSuite {
   }
 
   private static void test20PpuColorMathBrightnessAndApuClock() {
-    System.out.println("[Test 20/24] PPU color-math halfColor+clip, 5-bit brightness scaling, and APU clock ratio...");
+    System.out.println("[Test 20/28] PPU color-math halfColor+clip, 5-bit brightness scaling, and APU clock ratio...");
     Snes snes = new Snes();
     snes.reset(true);
     sylph.core.Ppu ppu = snes.ppu;
@@ -2634,7 +2635,7 @@ public final class SylphTestSuite {
   }
 
   private static void test21PlayModeStreamCodecAndVersion() throws Exception {
-    System.out.println("[Test 21/24] Play Mode v2 (LZ4 Codec, /api/play/control, /api/play/input, /api/play/stream) & Version...");
+    System.out.println("[Test 21/28] Play Mode v2 (LZ4 Codec, /api/play/control, /api/play/input, /api/play/stream) & Version...");
 
     // 1. Version file matches embedded SylphVersion resource.
     String root = System.getProperty("sylph.root", ".");
@@ -2894,7 +2895,7 @@ public final class SylphTestSuite {
 
   @SuppressWarnings("unchecked")
   private static void test22ReversePointerTableFinder() throws Exception {
-    System.out.println("[Test 22/24] Reverse Pointer-Table Finder (abs24, bank16, split24, offset24, provenance & apply)...");
+    System.out.println("[Test 22/28] Reverse Pointer-Table Finder (abs24, bank16, split24, offset24, provenance & apply)...");
 
     // 1. Build a 2 MiB HiROM with valid header + all 4 pointer table formats
     int hiSize = 2 * 1024 * 1024;
@@ -3140,7 +3141,7 @@ public final class SylphTestSuite {
   }
 
   private static void test23ModUnitTestingHarness() throws Exception {
-    System.out.println("[Test 23/24] In-Process Mod Unit Testing Harness (sylph.harness Levels 1/2/3)...");
+    System.out.println("[Test 23/28] In-Process Mod Unit Testing Harness (sylph.harness Levels 1/2/3)...");
     Path romPath = resolveSylphPath("homebrew/homebrew-quest.sfc");
 
     try (sylph.harness.SylphTestHarness h = sylph.harness.SylphTestHarness.open(romPath)) {
@@ -3306,7 +3307,7 @@ public final class SylphTestSuite {
 
   @SuppressWarnings("unchecked")
   private static void test24EmbedModeReloadRomAndLiveCgramVramPoke() throws Exception {
-    System.out.println("[Test 24/24] Embed Mode (?embed=1, postMessage), sylph_reload_rom & Live CGRAM/VRAM Poke...");
+    System.out.println("[Test 24/28] Embed Mode (?embed=1, postMessage), sylph_reload_rom & Live CGRAM/VRAM Poke...");
     Path origRomPath = resolveSylphPath("homebrew/homebrew-quest.sfc");
     byte[] origRom = Files.readAllBytes(origRomPath);
 
@@ -3831,13 +3832,13 @@ public final class SylphTestSuite {
     return dst;
   }
 
-  private static void assertTrue(boolean cond, String msg) {
+  static void assertTrue(boolean cond, String msg) {
     if (!cond) {
       throw new AssertionError("Assertion failed: " + msg);
     }
   }
 
-  private static void assertEquals(Object expected, Object actual, String msg) {
+  static void assertEquals(Object expected, Object actual, String msg) {
     if (expected instanceof Double d1 && actual instanceof Double d2) {
       if (Math.abs(d1 - d2) > 1e-6) {
         throw new AssertionError(msg + " — expected: " + expected + ", actual: " + actual);

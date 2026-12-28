@@ -8,6 +8,10 @@ import java.util.zip.CRC32;
 
 /**
  * Parsed SNES cartridge header and ROM digest metadata.
+ *
+ * <p>Supports LoROM, HiROM, and ExHiROM detection (with or without a 512-byte copier header).
+ * Note: ExLoROM (header at {@code $407FC0}, map mode {@code $24}/{@code $34}) is not currently a
+ * separate mapper type and falls back to the closest standard mapping.
  */
 public final class CartHeader {
   public static final int TYPE_NONE = 0;
@@ -21,6 +25,8 @@ public final class CartHeader {
   public final int type;
   public final int coprocessor;
   public final int chips;
+  /** Extended sub-chip byte at header offset {@code -0x01} ({@code $FFBF}) when {@code maker == 0x33}, else {@code -1}. */
+  public final int subChip;
   public final int romSize;
   public final int ramSize;
   public final int region;
@@ -52,6 +58,7 @@ public final class CartHeader {
       int type,
       int coprocessor,
       int chips,
+      int subChip,
       int romSize,
       int ramSize,
       int region,
@@ -81,6 +88,7 @@ public final class CartHeader {
     this.type = type;
     this.coprocessor = coprocessor;
     this.chips = chips;
+    this.subChip = subChip;
     this.romSize = romSize;
     this.ramSize = ramSize;
     this.region = region;
@@ -122,6 +130,76 @@ public final class CartHeader {
 
   public int effectiveSramSize() {
     return chips > 0 ? ramSize : 0;
+  }
+
+  /**
+   * Returns {@code true} when the cartridge uses only standard ROM/RAM/battery hardware with no
+   * unemulated enhancement chip (DSP-1, SA-1, SuperFX, CX4, S-DD1, SPC7110, S-RTC, OBC1, etc.).
+   */
+  public boolean isSupportedCoprocessor() {
+    return coprocessor == 0 && chips <= 2;
+  }
+
+  /**
+   * Human-readable name for the enhancement chip declared in the cartridge header byte
+   * ({@code $FFD6}, plus extended sub-chip byte {@code $FFBF} for {@code headerVersion == 3}), or
+   * {@code "None"} for standard ROM/RAM/battery cartridges.
+   */
+  public String coprocessorName() {
+    if (isSupportedCoprocessor()) {
+      return "None";
+    }
+    int chipByte = ((coprocessor & 0x0F) << 4) | (chips & 0x0F);
+    return switch (coprocessor & 0x0F) {
+      case 0x0 -> (chips >= 3 && chips <= 6)
+          ? "DSP-1/2/3/4"
+          : String.format("Unknown (0x%02X)", chipByte);
+      case 0x1 -> "SuperFX (GSU)";
+      case 0x2 -> "OBC1";
+      case 0x3 -> "SA-1";
+      case 0x4 -> "S-DD1";
+      case 0x5 -> "S-RTC";
+      case 0xE -> switch (chipByte) {
+        case 0xE3 -> "Super Game Boy";
+        case 0xE5 -> "BS-X / Satellaview";
+        default -> String.format("Other (0x%02X)", chipByte);
+      };
+      case 0xF -> {
+        if (subChip == 0x10) {
+          yield "CX4";
+        }
+        if (subChip == 0x00) {
+          yield chipByte == 0xF9 ? "SPC7110 + RTC" : "SPC7110";
+        }
+        if (subChip == 0x01) {
+          yield "ST010/ST011";
+        }
+        if (subChip == 0x02) {
+          yield "ST018";
+        }
+        yield chipByte == 0xF9
+            ? "SPC7110 + RTC"
+            : String.format("Custom (0x%02X)", chipByte);
+      }
+      default -> String.format("Unknown (0x%02X)", chipByte);
+    };
+  }
+
+  /**
+   * Returns a prominent warning message if the cartridge declares an unsupported enhancement chip,
+   * or {@code null} when fully supported.
+   */
+  public String coprocessorWarning() {
+    if (isSupportedCoprocessor()) {
+      return null;
+    }
+    int chipByte = ((coprocessor & 0x0F) << 4) | (chips & 0x0F);
+    return String.format(
+        "Unsupported enhancement chip detected: %s (cartridge type 0x%02X%s). "
+            + "Emulation may hang or behave incorrectly.",
+        coprocessorName(),
+        chipByte,
+        subChip >= 0 ? String.format(", sub-chip 0x%02X", subChip) : "");
   }
 
   public static CartHeader parse(byte[] rawData) {
@@ -175,10 +253,12 @@ public final class CartHeader {
     int headerVersion = 1;
     String makerCode = "";
     String gameCode = "";
+    int subChip = -1;
     if (maker == 0x33 && loc >= 0x10) {
       headerVersion = 3;
       makerCode = readAscii(cleanRom, loc - 0x10, 2);
       gameCode = readAscii(cleanRom, loc - 0x0e, 4);
+      subChip = cleanRom[loc - 0x01] & 0xff;
     } else if ((cleanRom[loc + 0x14] & 0xff) == 0) {
       headerVersion = 2;
     }
@@ -203,6 +283,7 @@ public final class CartHeader {
         type,
         coprocessor,
         chips,
+        subChip,
         romSize,
         ramSize,
         region,

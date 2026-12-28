@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * Interactive JSON-Lines CLI (`sylph cli <rom>`) and unified tool dispatcher
- * for the Sylph LLM tools (`docs/plan/07-sylph-io.md`).
+ * for the Sylph tools (`docs/07-sylph-io.md`).
  */
 public final class JsonLinesCli {
 
@@ -38,18 +38,30 @@ public final class JsonLinesCli {
   @SuppressWarnings("unchecked")
   public static String handleJsonLine(AgentSession session, String jsonLine) {
     Map<String, Object> response = new LinkedHashMap<>();
+    boolean hasId = false;
+    Object reqId = null;
     try {
       Map<String, Object> req = JsonUtil.parseObject(jsonLine);
+      if (req.containsKey("id")) {
+        hasId = true;
+        reqId = req.get("id");
+      }
       String tool = String.valueOf(req.getOrDefault("tool", req.getOrDefault("cmd", "sylph_observe")));
       Map<String, Object> args = req.containsKey("args") && req.get("args") instanceof Map<?, ?> m
           ? (Map<String, Object>) m
           : req;
       session.clearCancel();
       Map<String, Object> result = dispatchTool(session, tool, args);
+      if (hasId) {
+        response.put("id", reqId);
+      }
       response.put("ok", true);
       response.put("tool", tool);
       response.put("result", result);
     } catch (Exception e) {
+      if (hasId) {
+        response.put("id", reqId);
+      }
       response.put("ok", false);
       response.put("error", e.getMessage());
     }
@@ -120,7 +132,8 @@ public final class JsonLinesCli {
           String effTl = repeat > 1 ? "(" + timeline + ")*" + repeat : timeline;
           yield session.simulate(List.of(effTl), until, null, false, 0);
         }
-        yield session.step(frames, timeline, obs, scr, paceMs, until, repeat);
+        StepSampler sampler = StepSampler.fromArgs(safeArgs);
+        yield session.step(frames, timeline, obs, scr, paceMs, until, repeat, sampler);
       }
       case "sylph_sim", "sylph_simulate" -> {
         List<?> candList = safeArgs.get("candidates") instanceof List<?> l
@@ -212,6 +225,12 @@ public final class JsonLinesCli {
         yield cpu;
       }
       case "sylph_screenshot" -> {
+        String op = safeArgs.get("op") != null
+            ? String.valueOf(safeArgs.get("op")).trim().toLowerCase(java.util.Locale.ROOT)
+            : "frame";
+        if ("strip".equals(op) || "contact_sheet".equals(op) || "oam_strip".equals(op)) {
+          yield ContactSheetExporter.export(session, safeArgs);
+        }
         int scale = parseIntArg(safeArgs.get("scale"), 1);
         boolean grid = Boolean.TRUE.equals(safeArgs.get("grid"));
         Path outPath = safeArgs.get("path") != null ? Path.of(String.valueOf(safeArgs.get("path"))) : null;
@@ -220,6 +239,9 @@ public final class JsonLinesCli {
       case "sylph_state" -> session.stateOp(safeArgs);
       case "sylph_probe", "sylph_exec" -> session.probes().op(safeArgs);
       case "sylph_read" -> {
+        if (safeArgs.get("ranges") instanceof List<?> rangeList) {
+          yield session.readRanges(rangeList, safeArgs);
+        }
         String region = safeArgs.containsKey("region") && safeArgs.get("region") != null
             ? String.valueOf(safeArgs.get("region"))
             : "wram";

@@ -179,5 +179,5 @@ public interface AgentSession {
 |---|---|
 | Stage 0a | Determinism, save states, the step boundary and input recording in `sylph-core`. CI test: a replay produces an identical RAM hash. |
 | Stage 0b | `sylph-agent` module: MCP server, layer-1 tools, screenshots, memory reads, hardware observations, validated on the built-in homebrew ROM. |
-| Calibration (ALttP) | Layer-2 helpers on a game whose RAM map is already known |
-| SoM slices | `som_*` helpers as the knowledge base fills in: positions + collision give `walk_to`; the text buffer gives dialogue |
+| Calibration (known RAM map) | Layer-2 helpers on a game whose RAM map is already known |
+| Game-specific slices | High-level helpers as the knowledge base fills in: positions + collision give `walk_to`; the text buffer gives dialogue |

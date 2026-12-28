@@ -80,7 +80,7 @@ jar --create --file kb/<slug>/plugins/mygame.jar -C /tmp/myplugin_out .
 | Method | Description |
 | :--- | :--- |
 | `String pluginId()` | Loaded plugin ID. |
-| `String gameSlug()` | Active KB slug (e.g. `seventh_saga`). |
+| `String gameSlug()` | Active KB slug (e.g. `my_game`). |
 | `String romTitle()` | Internal SNES cartridge header title. |
 | `String romSha256()` | SHA-256 hex digest of header-stripped physical ROM. |
 | `Path dataDir()` | Creates (if needed) and returns `kb/<slug>/plugins/<id>/data/` (or `plugins/<id>/data/`). |

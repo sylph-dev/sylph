@@ -15,12 +15,12 @@ Every transport dispatches the exact same tools (35 built-in + loaded plugin too
 
 ### A. Live HTTP Workbench + Agent RPC (Recommended when a human is watching)
 ```bash
-# Start server (with optional Frame-0 static pre-scan). Turbo (render=auto) and plugin loading are on by default.
-./sylph serve /path/to/game.sfc --web-port 9999 --web-fps 15 --prescan [--password secret] [--render auto|always] [--trace full|off] [--no-plugins]
+# Start server (loopback 127.0.0.1 by default; pass --host 0.0.0.0 --password <pw> --public-origin https://... behind a reverse proxy).
+./sylph serve /path/to/game.sfc --web-port 9999 --web-fps 15 --prescan [--host 127.0.0.1] [--password secret] [--public-origin https://...] [--patch mod.bps] [--sram save.srm | --persist-sram] [--render auto|always] [--trace full|off] [--no-plugins]
 ```
 Call any tool via `POST http://127.0.0.1:9999/api/tool` with `{"tool": "<name>", "args": {...}}`.
-If `--password` is set, authenticate via `/api/login`, `Authorization: Bearer <pw>`, `X-Sylph-Password: <pw>`, cookie `sylph_auth`, or `?password=<pw>`.
-Response envelope: `{"ok": true, "tool": "<name>", "result": {...}}` (or `{"ok": false, "error": "..."}`).
+If `--password` is set, authenticate via `/api/login`, `Authorization: Bearer <pw|token>`, `X-Sylph-Password: <pw>`, or cookie `sylph_auth` (query-string `?password=` is not accepted; non-loopback `--host` and `--public-origin` require `--password`).
+Response envelope: `{"id"?: ..., "ok": true, "tool": "<name>", "result": {...}}` (or `{"id"?: ..., "ok": false, "error": "..."}`; optional request `"id"` is echoed verbatim).
 
 **Copy-Paste Python Helper (Zero Dependencies):**
 ```python
@@ -92,7 +92,7 @@ Standard JSON-RPC 2.0 MCP server (`initialize`, `tools/list`, `tools/call`). Eve
      - `first_damage_frame` (omitted if damageless, or exact frame HP dropped),
      - `events` (`hp_drop`, `dma_burst`, `fade_in`, `fade_out`, `mode_change`).
      Pass `commit_index=winner` (or `until="boss.hp < 7", auto_commit=True`) to commit the winning branch.
-   - **Search hundreds of branches server-side with `sylph_sim` v2.** Branches run on parallel headless workers: 32 workers measured 15k fps aggregate on 7th Saga, 23x sequential.
+   - **Search hundreds of branches server-side with `sylph_sim` v2.** Branches run on parallel headless workers: 32 workers measured ~15k fps aggregate on a commercial RPG workload, ~23x sequential.
      Let Sylph pick the winner. Do not ship every branch back and decide in Python.
      ```python
      res = call("sylph_sim",
@@ -140,7 +140,7 @@ Standard JSON-RPC 2.0 MCP server (`initialize`, `tools/list`, `tools/call`). Eve
    - Sequence: comma-separated, e.g. `"-*16, Left*40, Down*24, A^1"`.
 
 5. **Expression Grammar (`until`, `goal`, `avoid`, `abort_if`, `accept`, `score`, probes):**
-   - Bare KB symbols (confirmed *or* hypothesis, including dot names!): `boss.hp == 0`, `skipp.x >= 32 && skipp.hp == 2`, `state == 'playing'` (supports KB enums).
+   - Bare KB symbols (confirmed *or* hypothesis, including dot names!): `boss.hp == 0`, `hero.x >= 32 && hero.hp == 2`, `state == 'playing'` (supports KB enums).
    - Raw WRAM (zero KB setup needed): `ram8(0x7E0048) == 0`, `ram16(0x7E0010) >= 256`, `sram16(0x7E0012) < 0`.
    - Any bus address (ROM, SRAM, WRAM): `bus8(0xC0FFEE)`, `bus16(..)`, `bus24(..)`.
    - Change & hardware events: `changed(0x7E0082)`, `changed('level')`, `event == 'fade_in'`, `event == 'dma_burst'`, `event == 'watch_hit'`.
@@ -155,7 +155,7 @@ Standard JSON-RPC 2.0 MCP server (`initialize`, `tools/list`, `tools/call`). Eve
 
 - **Turbo is on by default.** `render=auto` composes PPU pixels only for frames somebody sees: web-viewer samples, and the final frame of every `sylph_step`, `sylph_run_until` and plan commit.
   - When an `until` stops early, the final frame is regenerated **exactly** by deterministic one-frame replay. Screenshots, saved states and the viewer are unchanged.
-  - Measured on 7th Saga: about 2x faster live steps, plus a 3x faster SaveState.
+  - Measured on a commercial RPG workload: about 2x faster live steps, plus a 3x faster SaveState.
   - `call("sylph_perf", op="set", trace="off")` gives "max turbo" (about 3x; it detaches CDL/provenance while stepping). `op="bench"` compares the configurations; `op="get"` shows the counters.
   - Every step result has `perf: {emu_fps, rendered, skipped}`.
 - **Stop a long call** with `POST /api/cancel`, or the ⏹ Stop button in the console. It does not take the session lock.
@@ -174,10 +174,10 @@ Standard JSON-RPC 2.0 MCP server (`initialize`, `tools/list`, `tools/call`). Eve
   - `op="open"` forks the live state (or `from="<slot>"`) into a handle. Nothing done through a handle touches or taints the live session.
   - `op="run"` stops *before* `at_pc` / `at_opcode` (e.g. `["02"]` = every COP), or runs `until="step_over"` / `"step_out"`. Step-over follows `RTI`/`RTS`/`RTL` and `PLA;PLA;RTL` coroutine yields (`sp == entry_sp + 3`).
   - Open with `journal=true`, then `op="journal", action="net"` gives the net WRAM effect of the last window (main context, stack scratch excluded). `action="get"` lists every write/I/O access with writer PC and `main`/`nmi`/`irq` context.
-  - `snapshot` / `restore` / `diff` are exact mid-frame. Close handles when done (max 8). Recipe: [docs/10-advanced-reverse-engineering.md](docs/10-advanced-reverse-engineering.md).
+  - `snapshot` / `restore` / `diff` are exact mid-frame. Close handles when done (max 8). Recipe: [docs/10-advanced-analysis.md](docs/10-advanced-analysis.md).
 - **Lean web console:** the console opens in a lean *Game view* with **Composite** screen mode, **OAM bounding boxes OFF**, **Motion trail OFF**, the plugin HUD strip, and the panels you pick from **🧩 Panels** (opt-in query params: `?view=workbench`, `?mode=sprite_only|tilted_3d`, `?overlay=1`, `?trail=1`, `?panels=k1,k2`).
   - Hidden panels are never rendered.
-  - **🔬 Workbench** restores every reverse-engineering tool.
+  - **🔬 Workbench** restores every research and analysis tool.
 - **Physical ROM sizing:** CDL, `sylph_rom_map` coverage and prescans cover only the **physical dump**. Power-of-two mirror ("shadow") banks fold onto the bytes they duplicate; for example, 12 Mbit HiROM `$D8-$DF` folds to `$D0-$D7`.
   - Old `cdl.bin` files and phantom `rom_map.toml` regions are migrated automatically.
   - Save states are unaffected, because the bus image stays power-of-two.
@@ -190,18 +190,18 @@ Standard JSON-RPC 2.0 MCP server (`initialize`, `tools/list`, `tools/call`). Eve
 | **ROM Discovery** | `sylph_prescan` | Frame-0 static call-graph, 8 SNES compression codecs, GIF/magic, BRR/SNESMOD, ptr tables & 4bpp scan |
 | **ROM Discovery** | `sylph_rom_map` | `get`, `prescan`, `scan_containers`, `find_pointer_tables`, `annotate`/`label`, `remove`/`unmap`, `list_manual`, `save` |
 | **ROM Discovery** | `sylph_text` | Scan, configure (`text/script_schema.json`), decode, dump & search DTE/dictionary RPG scripts |
-| **Execution** | `sylph_step` | Advance `frames` or `timeline` (with `repeat` & `(group)*N`), `until` early-stop, `symbol_min`/`max` |
+| **Execution** | `sylph_step` | Advance `frames` or `timeline` (with `repeat` & `(group)*N`), `until` early-stop, `symbol_min`/`max`, optional per-frame `sample_every`/`probes`/`ranges` |
 | **Execution** | `sylph_sim` | Dry-run branch search. v2: parallel workers, `generate`, `probes`, `then`, `abort_if`, `accept`/`score`, commit `best` by verified replay or exact `load`, handles. Legacy: `first_damage_frame` & `commit_index` |
 | **Execution** | `sylph_plan` | In-engine beam-search input planner to `(target_x, target_y)` or `goal` while pruning `avoid` |
 | **Execution** | `sylph_run_until` | Run (idle or repeating `timeline`) up to `max_frames` until `until` fires |
-| **State** | `sylph_state` | `save`, `load`, `list`, `describe`, `rewind`, `scrub`, `export`, `import`, `fork`, `switch`, `delete` (ephemeral `tmp:` slots) |
-| **State** | `sylph_reload_rom` | Hot-swap or reload the ROM in place (`path?`, `mode`: `keep_state`\|`load_state`\|`cold_boot`, `slot?`, `keep_state?`, `allow_rom_mismatch`) without restarting server (also `POST /api/rom/swap`) |
+| **State** | `sylph_state` | `save`, `load`, `list`, `describe`, `rewind`, `scrub`, `export`, `import`, `save_sram`, `load_sram`, `fork`, `switch`, `delete` (ephemeral `tmp:` slots) |
+| **State** | `sylph_reload_rom` | Hot-swap or reload the ROM in place (`path?`, `patch?`, `patch_base64?`, `mode`: `keep_state`\|`load_state`\|`cold_boot`, `slot?`, `allow_rom_mismatch`) without restarting server (also `POST /api/rom/swap`) |
 | **State** | `sylph_timetravel` | Rolling frame-scrubber history & `(frame, x, y)` trajectory breadcrumbs |
 | **Observation** | `sylph_observe` | Structured snapshot (`compact` or `full`) of PPU, sprites, KB symbols, tables & events |
-| **Observation** | `sylph_screenshot` | Render 256×224 framebuffer to `path` PNG or `png_base64` (`scale`, `grid`) |
+| **Observation** | `sylph_screenshot` | Render 256×224 framebuffer to `path` PNG or `png_base64` (`scale`, `grid`), or labeled animation contact sheet (`op="strip"`, optional OAM crop) |
 | **Observation** | `sylph_audio` | SPC700 PC, `$2140..$2143` APU ports & 8-voice BRR ADPCM pitch/note/ADSR telemetry |
 | **Observation** | `sylph_cpu` | Live 65C816 CPU registers (`pc`, `a`, `x`, `y`, `sp`, `dp`, `dbr`, `flags`) |
-| **Memory** | `sylph_read` | Non-tainting read of `wram`, `vram`, `cgram`, `oam`, `aram`, or `rom` (`u8`/`u16`/`i8`/`i16`/`hex`) |
+| **Memory** | `sylph_read` | Non-tainting read of `wram`, `vram`, `cgram`, `oam`, `aram`, `sram`, or `rom` up to 128 KiB (`u8`/`u16`/`u32`/`i8`/`i16`/`i32`/`hex`/`base64`) or multi-range `ranges` |
 | **Memory** | `sylph_diff` | Compare 128 KB WRAM between `slot_a` and `slot_b` (`expected_delta` filter + writer PCs) |
 | **Knowledge Base** | `sylph_kb` | `query`, `annotate_symbol` (`add_memory`), `annotate_routine` (`add_routine`), `add_enum`, `set_ui` |
 | **PPU & Assets** | `sylph_oam` | Hardware OAM sprites with automatic causal WRAM source address & KB symbol attribution |
@@ -219,15 +219,21 @@ Standard JSON-RPC 2.0 MCP server (`initialize`, `tools/list`, `tools/call`). Eve
 | **Debugger** | `sylph_poke` | `poke`, `freeze`, `unfreeze` WRAM/KB symbols, or `trigger_sfx` (marks session tainted) |
 | **Debugger** | `sylph_cmd` | Examine-mode `watch`, `logpoint`, Cheat-Engine `search`, ROM relative text `find`, `write`, `coverage` |
 | **Execution** | `sylph_perf` | Turbo controls: `get` counters, `set` `render` (auto/always) & `trace` (full/off), sandboxed `bench` |
-| **Execution** | `sylph_probe` | Instruction-level probe on a private fork: break at PC/opcode, `step_over`/`step_out` (RTI/RTS/RTL + coroutine yields), registers, WRAM write/I/O journal with context, `net` effect, snapshot/diff |
+| **Execution** | `sylph_probe` | Instruction-level probe on a private fork: break at PC/opcode, `step_over`/`step_out`, `profile` execution/WRAM histograms, registers, WRAM write/I/O journal with context, `net` effect, snapshot/diff (reads up to 64 KiB) |
 | **Plugins** | `sylph_plugin` | `list`, `load`, `reload`, `unload`, `logs`, `panels`, `render`, `new` (scaffold), `build` (in-process compile + hot load) |
-| **Plugins** | `plugin_<id>_<tool>` | Tools contributed by loaded plugins (e.g. `plugin_s7_status`); see `sylph_help` → `plugin_tools` |
+| **Plugins** | `plugin_<id>_<tool>` | Tools contributed by loaded plugins (e.g. `plugin_myplugin_status`); see `sylph_help` → `plugin_tools` |
 
 For exhaustive parameter tables, `op` enums, and response JSON shapes for every tool, see **[docs/11-tool-reference.md](docs/11-tool-reference.md)** or call `sylph_help`.
 
 ---
 
 **Revision log**
+- **v0.3.0:**
+  - **Web Security & Reverse-Proxy Hardening:** Defaulted `--host` to `127.0.0.1` and added `--host` and `--public-origin https://...` CLI flags (refusing non-loopback binds without `--password` and requiring `--password` for `--public-origin`). Added `Host` and state-changing `Origin`/`Sec-Fetch-Site` validation, `SameSite=Strict` + conditional `Secure` auth cookies, per-process salted HMAC-SHA256 signing keys, removal of URL query-string `?password=`, bounded `8 KiB` login bodies, bounded 64-worker HTTP thread pool (with 32-stream concurrency cap), and `X-Accel-Buffering: no` + `Cache-Control: no-store` on `/events` and `/api/play/stream`.
+  - **Soft-Patching & `.srm` Persistence:** Added pure-Java `Patcher` (BPS1 with source/target/patch CRC32 verification, IPS with RLE & truncation, IPS32), `--patch` CLI flag, in-memory `patch` / `patch_base64` / `patch_name` on `sylph_reload_rom` and `POST /api/rom/swap`, plus `--sram` / `--persist-sram` auto-load/auto-save and `sylph_state` `save_sram` / `load_sram`.
+  - **Lockstep, Sampling & Trace Ergonomics:** Added zero-copy `sylph.harness.LockstepSession`; frame-sampled `sylph_step` (`sample_every`, `probes`, `ranges`); raised `sylph_read` cap to 128 KiB and `ProbeManager.MAX_READ_BYTES` to 64 KiB with scatter-gather `ranges`, `u32`/`i32`, `sram`, and raw `oam` bulk reads; labeled PNG contact sheets via `sylph_screenshot op="strip"` (with OAM sprite tracking & embedded bitmap font); `sylph_probe op="profile"` execution/dispatch histogram profiler; and verbatim `"id"` echoing in `JsonLinesCli`.
+  - **Core Compatibility & Standalone `sylph-core`:** Added `CartHeader.coprocessorName()`, `isSupportedCoprocessor()`, `coprocessorWarning()`, and prominent warning + `unsupported_coprocessor` metadata across `AgentSession`, `GET /api/status`, and `RomProbe`. Published standalone headless `sylph-core-0.3.0.jar` (`java.base` only, verified with `--limit-modules java.base`).
+  - **Public Hygiene & Verification:** Renamed the advanced analysis guide to `docs/10-advanced-analysis.md`, removed title-specific examples from docs/comments, and expanded `./sylph test` to 28 verification suites.
 - **v0.2.0:**
   - **On-Demand ROM Reload & Swap (`sylph_reload_rom`, `POST /api/rom/swap`, Web UI Modal):** Added `sylph_reload_rom` (35th built-in tool) and password-guarded `POST /api/rom/swap` supporting JSON path reloads and atomic raw `.sfc`/`.smc` uploads (32 KiB–16 MiB into `<kb_dir>/swapped/`) across `keep_state`, `load_state` (with named slot), and `cold_boot` modes, strict transactional SRAM compatibility checks, `rom_name` in `GET /api/status`, and a Workbench / Play Mode swap modal.
   - **Chromeless Embed Mode (`?embed=1`) & `postMessage` Lockstep Bridge:** Added full-bleed `?view=play&embed=1[&muted=1]` iframe support with pixelated canvas scaling, `sylph_auth` cookie minting, click-to-focus canvas, and parent-frame `postMessage` bridge (`sylph:joypad`, `sylph:key` including `Space`/`Tab`/`Backspace`, `sylph:control`, `sylph:release`, and `sylph:auth`).

@@ -13,72 +13,117 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.LockSupport;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import javax.imageio.ImageIO;
 import sylph.agent.JsonUtil;
 
 /**
  * Low-Priority Embedded HTTP + SSE Live Browser Viewer & Interactive ROM/Sprite/State Workbench.
- * Game-agnostic SNES reverse-engineering UI with declarative per-game UI extension protocol
+ * Game-agnostic SNES research UI with declarative per-game UI extension protocol
  * (`kb/<slug>/ui/workbench.json`), static 8/16-bit 65C816 width analyzer, built-in ISA docs,
  * Cartridge Boot/Vector chain inspector, and universal hover reference tooltips.
  */
 public final class WebServer implements AutoCloseable {
 
+  /** Default bind address (loopback-only unless {@code --host} is supplied). */
+  public static final String DEFAULT_HOST = WebSecurity.DEFAULT_HOST;
   /** Access token / cookie TTL when `--password` is configured: 7 days (604,800 seconds). */
-  public static final long AUTH_TTL_SECONDS = 7L * 24 * 60 * 60;
-  public static final String AUTH_COOKIE_NAME = "sylph_auth";
+  public static final long AUTH_TTL_SECONDS = WebSecurity.AUTH_TTL_SECONDS;
+  public static final String AUTH_COOKIE_NAME = WebSecurity.AUTH_COOKIE_NAME;
+  /** Bounded HTTP worker pool limits (at most half reserved for long-lived streams). */
+  public static final int MAX_HTTP_WORKERS = 64;
+  public static final int MAX_HTTP_QUEUE = 256;
+  public static final int MAX_STREAM_CLIENTS = 32;
+  private static final int MAX_SMALL_JSON_BYTES = 65536;
+  private static final int MAX_ROM_SWAP_JSON_BYTES = 24 * 1024 * 1024;
 
   private final HttpServer server;
   private final ExecutorService executor;
   private final ViewerTap tap;
   private final sylph.agent.AgentSession session;
+  private final String bindHost;
   private final int port;
-  private final String password;
+  private final WebSecurity security;
+  private final AtomicInteger activeStreamClients = new AtomicInteger(0);
 
   public WebServer(ViewerTap tap, int requestedPort) throws IOException {
-    this(tap, null, requestedPort, null);
+    this(tap, null, DEFAULT_HOST, requestedPort, null, null);
   }
 
   public WebServer(ViewerTap tap, sylph.agent.AgentSession session, int requestedPort) throws IOException {
-    this(tap, session, requestedPort, null);
+    this(tap, session, DEFAULT_HOST, requestedPort, null, null);
   }
 
   public WebServer(ViewerTap tap, sylph.agent.AgentSession session, int requestedPort, String password)
       throws IOException {
+    this(tap, session, DEFAULT_HOST, requestedPort, password, null);
+  }
+
+  public WebServer(
+      ViewerTap tap,
+      sylph.agent.AgentSession session,
+      String host,
+      int requestedPort,
+      String password,
+      String publicOrigin)
+      throws IOException {
     this.tap = tap;
     this.session = session;
-    this.password = (password == null || password.isEmpty()) ? null : password;
-    this.server = HttpServer.create(new InetSocketAddress(requestedPort), 0);
+    String normalizedHost = WebSecurity.normalizeHost(host);
+    String normalizedPassword = WebSecurity.normalizePassword(password);
+    String normalizedOrigin = WebSecurity.validatePublicOrigin(publicOrigin);
+    InetSocketAddress bindAddr =
+        WebSecurity.resolveAndValidateBind(
+            normalizedHost, requestedPort, normalizedPassword, normalizedOrigin);
+    boolean wildcardBound = WebSecurity.isWildcardHost(normalizedHost);
+    if (!bindAddr.getAddress().isLoopbackAddress() && normalizedOrigin == null) {
+      System.err.println(
+          "[sylph-web] WARNING: Binding non-loopback address '"
+              + normalizedHost
+              + "' without --public-origin; only requests matching a local interface Host header "
+              + "are accepted. Pass --public-origin https://... behind an HTTPS reverse proxy.");
+    }
+    this.bindHost = normalizedHost;
+    this.security = new WebSecurity(normalizedPassword, normalizedOrigin, wildcardBound);
+    this.server = HttpServer.create(bindAddr, 0);
     AtomicInteger workerSeq = new AtomicInteger();
-    this.executor =
-        Executors.newCachedThreadPool(
+    ThreadPoolExecutor pool =
+        new ThreadPoolExecutor(
+            MAX_HTTP_WORKERS,
+            MAX_HTTP_WORKERS,
+            60L,
+            TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(MAX_HTTP_QUEUE),
             r -> {
               Thread t = new Thread(r, "sylph-web-worker-" + workerSeq.incrementAndGet());
               t.setDaemon(true);
               return t;
-            });
+            },
+            (r, exec) ->
+                System.err.println(
+                    "[sylph-web] Rejected HTTP request: worker pool and queue saturated"));
+    pool.allowCoreThreadTimeOut(true);
+    this.executor = pool;
     this.server.setExecutor(this.executor);
     this.port = server.getAddress().getPort();
 
-    this.server.createContext("/login", this::handleLogin);
-    this.server.createContext("/api/login", this::handleLogin);
-    this.server.createContext("/api/logout", this::handleLogout);
+    this.server.createContext("/login", protectIngress(this::handleLogin));
+    this.server.createContext("/api/login", protectIngress(this::handleLogin));
+    this.server.createContext("/api/logout", protectIngress(this::handleLogout));
     this.server.createContext("/", guard(this::handleIndex, true));
     this.server.createContext("/events", guard(this::handleSse, false));
     this.server.createContext("/frame.png", guard(this::handleFramePng, false));
@@ -96,17 +141,28 @@ public final class WebServer implements AutoCloseable {
     this.server.createContext("/api/rom/swap", guard(this::handleRomSwapApi, false));
   }
 
-  private HttpHandler guard(HttpHandler delegate, boolean htmlLoginFallback) {
-    if (this.password == null) {
-      return delegate;
-    }
+  private HttpHandler protectIngress(HttpHandler delegate) {
     return ex -> {
-      if (isAuthenticated(ex)) {
-        if (htmlLoginFallback && !hasValidAuthCookie(ex)) {
-          String tok = issueAuthToken(Instant.now().getEpochSecond() + AUTH_TTL_SECONDS);
+      security.applySecurityHeaders(ex);
+      if (!security.isValidRequest(ex)) {
+        sendJson(ex, 403, Map.of("ok", false, "error", "Forbidden: Host or Origin not allowed"));
+        return;
+      }
+      delegate.handle(ex);
+    };
+  }
+
+  private HttpHandler guard(HttpHandler delegate, boolean htmlLoginFallback) {
+    return protectIngress(ex -> {
+      if (!security.isPasswordProtected()) {
+        delegate.handle(ex);
+        return;
+      }
+      if (security.isAuthenticated(ex)) {
+        if (htmlLoginFallback && !security.hasValidAuthCookie(ex)) {
+          String tok = security.issueAuthToken(Instant.now().getEpochSecond() + AUTH_TTL_SECONDS);
           ex.getResponseHeaders().add(
-              "Set-Cookie",
-              AUTH_COOKIE_NAME + "=" + tok + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + AUTH_TTL_SECONDS);
+              "Set-Cookie", security.buildAuthCookie(ex, tok, AUTH_TTL_SECONDS));
         }
         delegate.handle(ex);
         return;
@@ -116,103 +172,43 @@ public final class WebServer implements AutoCloseable {
       } else {
         sendJson(ex, 401, Map.of("ok", false, "error", "Unauthorized: password required"));
       }
-    };
+    });
   }
 
   public boolean isPasswordProtected() {
-    return password != null;
+    return security.isPasswordProtected();
+  }
+
+  public String host() {
+    return bindHost;
+  }
+
+  public String publicOrigin() {
+    return security.publicOrigin();
+  }
+
+  public InetSocketAddress bindAddress() {
+    return server.getAddress();
   }
 
   public String issueAuthToken(long expiresEpochSec) {
-    return expiresEpochSec + "." + signExpiry(expiresEpochSec);
-  }
-
-  private String signExpiry(long expiresEpochSec) {
-    try {
-      Mac mac = Mac.getInstance("HmacSHA256");
-      byte[] keyBytes = ("sylph-web-auth:" + password).getBytes(StandardCharsets.UTF_8);
-      mac.init(new SecretKeySpec(keyBytes, "HmacSHA256"));
-      byte[] sig = mac.doFinal(String.valueOf(expiresEpochSec).getBytes(StandardCharsets.UTF_8));
-      return HexFormat.of().formatHex(sig);
-    } catch (Exception e) {
-      throw new IllegalStateException("HMAC-SHA256 unavailable", e);
-    }
-  }
-
-  private boolean verifyToken(String token) {
-    if (token == null || password == null) return false;
-    int dot = token.indexOf('.');
-    if (dot <= 0 || dot >= token.length() - 1) return false;
-    long exp;
-    try {
-      exp = Long.parseLong(token.substring(0, dot));
-    } catch (NumberFormatException e) {
-      return false;
-    }
-    long now = Instant.now().getEpochSecond();
-    if (now > exp || exp > now + AUTH_TTL_SECONDS + 300) {
-      return false;
-    }
-    String expected = signExpiry(exp);
-    return MessageDigest.isEqual(
-        expected.getBytes(StandardCharsets.UTF_8),
-        token.substring(dot + 1).getBytes(StandardCharsets.UTF_8));
-  }
-
-  private boolean matchesPassword(String candidate) {
-    if (candidate == null || password == null) return false;
-    return MessageDigest.isEqual(
-        password.getBytes(StandardCharsets.UTF_8),
-        candidate.getBytes(StandardCharsets.UTF_8));
-  }
-
-  private boolean hasValidAuthCookie(HttpExchange ex) {
-    List<String> cookies = ex.getRequestHeaders().get("Cookie");
-    if (cookies != null) {
-      for (String header : cookies) {
-        for (String part : header.split(";")) {
-          String kv = part.trim();
-          if (kv.startsWith(AUTH_COOKIE_NAME + "=")) {
-            String val = kv.substring((AUTH_COOKIE_NAME + "=").length()).trim();
-            if (verifyToken(val)) return true;
-          }
-        }
-      }
-    }
-    return false;
-  }
-
-  private boolean isAuthenticated(HttpExchange ex) {
-    if (password == null) return true;
-    String hdrPw = ex.getRequestHeaders().getFirst("X-Sylph-Password");
-    if (matchesPassword(hdrPw)) return true;
-    String authHdr = ex.getRequestHeaders().getFirst("Authorization");
-    if (authHdr != null && authHdr.startsWith("Bearer ")) {
-      String bearer = authHdr.substring(7).trim();
-      if (matchesPassword(bearer) || verifyToken(bearer)) return true;
-    }
-    if (hasValidAuthCookie(ex)) return true;
-    String q = ex.getRequestURI().getQuery();
-    if (q != null) {
-      for (String kv : q.split("&")) {
-        if (kv.startsWith("password=")) {
-          String pw = URLDecoder.decode(kv.substring(9), StandardCharsets.UTF_8);
-          if (matchesPassword(pw)) return true;
-        }
-      }
-    }
-    return false;
+    return security.issueAuthToken(expiresEpochSec);
   }
 
   private void handleLogin(HttpExchange ex) throws IOException {
-    if (password == null) {
+    if (!security.isPasswordProtected()) {
       ex.getResponseHeaders().set("Location", "/");
       ex.sendResponseHeaders(302, -1);
       ex.close();
       return;
     }
+    String rawQuery = ex.getRequestURI().getRawQuery();
+    if (rawQuery != null && !rawQuery.isEmpty()) {
+      sendJson(ex, 400, Map.of("ok", false, "error", "Login does not accept query parameters"));
+      return;
+    }
     if ("GET".equalsIgnoreCase(ex.getRequestMethod())) {
-      if (isAuthenticated(ex)) {
+      if (security.isAuthenticated(ex)) {
         ex.getResponseHeaders().set("Location", "/");
         ex.sendResponseHeaders(302, -1);
         ex.close();
@@ -225,7 +221,14 @@ public final class WebServer implements AutoCloseable {
       sendJson(ex, 405, Map.of("ok", false, "error", "Method not allowed"));
       return;
     }
-    String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+    byte[] rawBody = ex.getRequestBody().readNBytes(WebSecurity.MAX_LOGIN_BODY_BYTES + 1);
+    if (rawBody.length > WebSecurity.MAX_LOGIN_BODY_BYTES) {
+      ex.getResponseHeaders().set("Connection", "close");
+      sendJson(ex, 413, Map.of("ok", false, "error",
+          "Login payload too large (max " + WebSecurity.MAX_LOGIN_BODY_BYTES + " bytes)"));
+      return;
+    }
+    String body = new String(rawBody, StandardCharsets.UTF_8);
     String ct = String.valueOf(ex.getRequestHeaders().getFirst("Content-Type")).toLowerCase();
     boolean wantsJson = ex.getRequestURI().getPath().startsWith("/api/") || ct.contains("application/json");
     String submitted = null;
@@ -240,12 +243,16 @@ public final class WebServer implements AutoCloseable {
     if (submitted == null) {
       for (String kv : body.split("&")) {
         if (kv.startsWith("password=")) {
-          submitted = URLDecoder.decode(kv.substring(9), StandardCharsets.UTF_8);
+          try {
+            submitted = URLDecoder.decode(kv.substring(9), StandardCharsets.UTF_8);
+          } catch (IllegalArgumentException ignored) {
+            submitted = null;
+          }
           break;
         }
       }
     }
-    if (!matchesPassword(submitted)) {
+    if (!security.matchesPassword(submitted)) {
       if (wantsJson) {
         sendJson(ex, 401, Map.of("ok", false, "error", "Invalid password"));
       } else {
@@ -254,11 +261,8 @@ public final class WebServer implements AutoCloseable {
       return;
     }
     long exp = Instant.now().getEpochSecond() + AUTH_TTL_SECONDS;
-    String token = issueAuthToken(exp);
-    String cookie = String.format(
-        "%s=%s; Max-Age=%d; Path=/; HttpOnly; SameSite=Lax",
-        AUTH_COOKIE_NAME, token, AUTH_TTL_SECONDS);
-    ex.getResponseHeaders().add("Set-Cookie", cookie);
+    String token = security.issueAuthToken(exp);
+    ex.getResponseHeaders().add("Set-Cookie", security.buildAuthCookie(ex, token, AUTH_TTL_SECONDS));
     if (wantsJson) {
       Map<String, Object> res = new LinkedHashMap<>();
       res.put("ok", true);
@@ -274,7 +278,12 @@ public final class WebServer implements AutoCloseable {
   }
 
   private void handleLogout(HttpExchange ex) throws IOException {
-    ex.getResponseHeaders().add("Set-Cookie", AUTH_COOKIE_NAME + "=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax");
+    if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
+      ex.getResponseHeaders().set("Allow", "POST");
+      sendJson(ex, 405, Map.of("ok", false, "error", "Method not allowed"));
+      return;
+    }
+    ex.getResponseHeaders().add("Set-Cookie", security.buildAuthCookie(ex, "", 0));
     sendJson(ex, 200, Map.of("ok", true));
   }
 
@@ -425,7 +434,14 @@ public final class WebServer implements AutoCloseable {
     Map<String, Object> payload = new LinkedHashMap<>();
     sylph.agent.PluginManager pm = session == null ? null : session.pluginsIfPresent();
     if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
-      String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+      byte[] rawBody;
+      try {
+        rawBody = readBoundedBytes(ex.getRequestBody(), MAX_SMALL_JSON_BYTES);
+      } catch (IllegalArgumentException e) {
+        sendJson(ex, 413, Map.of("ok", false, "error", e.getMessage()));
+        return;
+      }
+      String body = new String(rawBody, StandardCharsets.UTF_8);
       Map<String, Object> req = body.isBlank() ? Map.of() : JsonUtil.parseObject(body);
       if (pm != null && req.get("visible") instanceof List<?> vis) {
         List<String> keys = new ArrayList<>();
@@ -506,6 +522,11 @@ public final class WebServer implements AutoCloseable {
     }
     if (session != null) {
       st.put("rom_name", session.currentRomName());
+      String unsup = session.unsupportedCoprocessor();
+      if (unsup != null) {
+        st.put("unsupported_coprocessor", unsup);
+        st.put("coprocessor_warning", session.coprocessorWarning());
+      }
     }
     sylph.agent.PluginManager pm = session == null ? null : session.pluginsIfPresent();
     if (pm != null) {
@@ -524,7 +545,14 @@ public final class WebServer implements AutoCloseable {
   }
 
   public String url() {
-    return "http://127.0.0.1:" + port + "/";
+    if (security.publicOrigin() != null) {
+      return security.publicOrigin() + "/";
+    }
+    String displayHost = WebSecurity.isWildcardHost(bindHost) ? "127.0.0.1" : bindHost;
+    if (displayHost.contains(":") && !displayHost.startsWith("[")) {
+      displayHost = "[" + displayHost + "]";
+    }
+    return "http://" + displayHost + ":" + port + "/";
   }
 
   @Override
@@ -943,12 +971,27 @@ public final class WebServer implements AutoCloseable {
     }
   }
 
+  private boolean tryAcquireStreamSlot(HttpExchange ex) throws IOException {
+    int cur = activeStreamClients.incrementAndGet();
+    if (cur > MAX_STREAM_CLIENTS) {
+      activeStreamClients.decrementAndGet();
+      sendJson(ex, 503, Map.of("ok", false, "error",
+          "Too many concurrent streaming clients (max " + MAX_STREAM_CLIENTS + ")"));
+      return false;
+    }
+    return true;
+  }
+
   private void handleSse(HttpExchange ex) throws IOException {
     String onceParam = ex.getRequestURI().getQuery();
     boolean singleShot = onceParam != null && onceParam.contains("once=1");
+    if (!singleShot && !tryAcquireStreamSlot(ex)) {
+      return;
+    }
 
     ex.getResponseHeaders().set("Content-Type", "text/event-stream; charset=utf-8");
-    ex.getResponseHeaders().set("Cache-Control", "no-cache");
+    ex.getResponseHeaders().set("Cache-Control", "no-store");
+    ex.getResponseHeaders().set("X-Accel-Buffering", "no");
     ex.getResponseHeaders().set("Connection", "keep-alive");
     ex.sendResponseHeaders(200, 0);
 
@@ -974,6 +1017,9 @@ public final class WebServer implements AutoCloseable {
       // Client disconnected
     } finally {
       tap.onClientDisconnected();
+      if (!singleShot) {
+        activeStreamClients.decrementAndGet();
+      }
     }
   }
 
@@ -1150,7 +1196,7 @@ public final class WebServer implements AutoCloseable {
           return session.reloadRomBytes(rawBytes, targetPath, swapArgs);
         });
       } else {
-        byte[] jsonBytes = readBoundedBytes(ex.getRequestBody(), 65536);
+        byte[] jsonBytes = readBoundedBytes(ex.getRequestBody(), MAX_ROM_SWAP_JSON_BYTES);
         String body = new String(jsonBytes, StandardCharsets.UTF_8);
         Map<String, Object> req;
         try {
@@ -1384,7 +1430,14 @@ public final class WebServer implements AutoCloseable {
    */
   private void handlePlayInputApi(HttpExchange ex) throws IOException {
     if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
-      String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+      byte[] raw;
+      try {
+        raw = readBoundedBytes(ex.getRequestBody(), MAX_SMALL_JSON_BYTES);
+      } catch (IllegalArgumentException e) {
+        sendJson(ex, 413, Map.of("ok", false, "error", e.getMessage()));
+        return;
+      }
+      String body = new String(raw, StandardCharsets.UTF_8);
       if (!body.isBlank()) {
         try {
           Map<String, Object> req = JsonUtil.parseObject(body);
@@ -1413,7 +1466,14 @@ public final class WebServer implements AutoCloseable {
       return;
     }
     if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
-      String body = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+      byte[] raw;
+      try {
+        raw = readBoundedBytes(ex.getRequestBody(), MAX_SMALL_JSON_BYTES);
+      } catch (IllegalArgumentException e) {
+        sendJson(ex, 413, Map.of("ok", false, "error", e.getMessage()));
+        return;
+      }
+      String body = new String(raw, StandardCharsets.UTF_8);
       Map<String, Object> req = body.isBlank() ? Map.of() : JsonUtil.parseObject(body);
       playLastClientMs = System.currentTimeMillis();
       if (req.get("fps") instanceof Number n) {
@@ -1448,6 +1508,11 @@ public final class WebServer implements AutoCloseable {
     st.put("clients", playStreamClients.get());
     if (session != null) {
       st.put("rom_name", session.currentRomName());
+      String unsup = session.unsupportedCoprocessor();
+      if (unsup != null) {
+        st.put("unsupported_coprocessor", unsup);
+        st.put("coprocessor_warning", session.coprocessorWarning());
+      }
     }
     LiveFrame lf = latestPlayFrame;
     ViewerTap.Snapshot snap = tap.latestSnapshot();
@@ -1807,10 +1872,13 @@ public final class WebServer implements AutoCloseable {
         }
       }
     }
+    if (!tryAcquireStreamSlot(ex)) {
+      return;
+    }
     long minVideoIntervalNs = (maxVideoFps >= 60) ? 0L : (1_000_000_000L / maxVideoFps);
 
     ex.getResponseHeaders().set("Content-Type", "application/octet-stream");
-    ex.getResponseHeaders().set("Cache-Control", "no-store, no-cache");
+    ex.getResponseHeaders().set("Cache-Control", "no-store");
     ex.getResponseHeaders().set("X-Accel-Buffering", "no");
     ex.sendResponseHeaders(200, 0);
 
@@ -1897,6 +1965,7 @@ public final class WebServer implements AutoCloseable {
     } catch (IOException | InterruptedException ignored) {
       // Client disconnected
     } finally {
+      activeStreamClients.decrementAndGet();
       if (playStreamClients.updateAndGet(v -> Math.max(0, v - 1)) == 0) {
         playP1Mask = 0;
         playP2Mask = 0;

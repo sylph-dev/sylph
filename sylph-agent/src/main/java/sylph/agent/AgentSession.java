@@ -25,7 +25,7 @@ import sylph.discovery.RelativeSearch;
 import sylph.discovery.ScriptTextEngine;
 
 /**
- * Stateful Agent Session Manager implementing the 9 Sylph LLM tools (`docs/plan/07-sylph-io.md`):
+ * Stateful Agent Session Manager implementing the 35 built-in Sylph tools (`docs/07-sylph-io.md`):
  * Play vs. Examine modes with taint tracking, timeline stepping, `run_until`, structured `observe`,
  * PNG `screenshot`, save/load/rewind/fork, `read`, `diff`, `sylph_cmd`, and `sylph_kb`.
  */
@@ -34,6 +34,9 @@ public final class AgentSession {
   private static final int REWIND_CAPACITY = 600; // 10 seconds at 60 fps
   public static final int MIN_ROM_BYTES = 0x8000; // 32 KiB
   public static final int MAX_ROM_BYTES = 16 * 1024 * 1024; // 16 MiB
+  public static final int MAX_READ_BYTES = 131072; // 128 KiB (full WRAM in one call)
+  public static final int MAX_SCATTER_RANGES = 256;
+  public static final int MAX_SCATTER_TOTAL_BYTES = 1024 * 1024;
 
   public record SavedSlot(byte[] stateBytes, boolean tainted, int frame) {}
 
@@ -73,6 +76,7 @@ public final class AgentSession {
   private ProbeManager probeManager;
   private KnowledgeBase kb;
   private volatile Path currentRomPath;
+  private volatile Path sramPath;
 
   private String mode = "play"; // "play" | "examine"
   private boolean tainted = false;
@@ -125,6 +129,9 @@ public final class AgentSession {
     loadPersistedStatesFromKb();
     loadPersistedTraceDataFromKb();
     migratePhantomRomRegions();
+    if (snes.cart != null) {
+      warnIfUnsupportedCoprocessor(snes.cart.header);
+    }
   }
 
   /**
@@ -562,6 +569,11 @@ public final class AgentSession {
       }
       res.put("raw_file_bytes", h.rawFileBytes);
       res.put("sram_size_bytes", h.effectiveSramSize());
+      res.put("coprocessor", h.coprocessorName());
+      if (!h.isSupportedCoprocessor()) {
+        res.put("unsupported_coprocessor", h.coprocessorName());
+        res.put("coprocessor_warning", h.coprocessorWarning());
+      }
       res.put("fastrom_header", h.speed == 3);
       res.put("fastrom_active", snes.fastMem);
       res.put("cpu_clock_mhz", snes.fastMem ? "3.58 MHz (FastROM Active)" : "2.68 MHz (SlowROM)");
@@ -896,6 +908,100 @@ public final class AgentSession {
   public Path currentRomPath() { return currentRomPath; }
   public void setCurrentRomPath(Path romPath) {
     this.currentRomPath = romPath == null ? null : romPath.toAbsolutePath().normalize();
+  }
+  public Path sramPath() { return sramPath; }
+  public void setSramPath(Path path) {
+    this.sramPath = path == null ? null : path.toAbsolutePath().normalize();
+  }
+
+  /** Returns the unsupported enhancement chip name for the loaded ROM, or {@code null} if supported. */
+  public String unsupportedCoprocessor() {
+    if (snes == null || snes.cart == null || snes.cart.header == null) {
+      return null;
+    }
+    return snes.cart.header.isSupportedCoprocessor() ? null : snes.cart.header.coprocessorName();
+  }
+
+  /** Returns the unsupported enhancement chip warning for the loaded ROM, or {@code null} if supported. */
+  public String coprocessorWarning() {
+    if (snes == null || snes.cart == null || snes.cart.header == null) {
+      return null;
+    }
+    return snes.cart.header.coprocessorWarning();
+  }
+
+  private static void warnIfUnsupportedCoprocessor(sylph.core.CartHeader header) {
+    if (header != null && !header.isSupportedCoprocessor()) {
+      System.err.println("[sylph] WARNING: " + header.coprocessorWarning());
+    }
+  }
+
+  /**
+   * Loads battery SRAM bytes from {@code path} into {@link Snes#cart} if the cartridge exposes SRAM.
+   * Returns the number of bytes copied.
+   */
+  public int loadSramFrom(Path path) throws IOException {
+    if (path == null) {
+      throw new IllegalArgumentException("SRAM path cannot be null");
+    }
+    int sramSize = (snes.cart != null && snes.cart.header != null)
+        ? snes.cart.header.effectiveSramSize()
+        : 0;
+    if (sramSize <= 0 || snes.cart.ram.length == 0) {
+      return 0;
+    }
+    byte[] data = Files.readAllBytes(path);
+    int copy = Math.min(data.length, snes.cart.ram.length);
+    java.util.Arrays.fill(snes.cart.ram, (byte) 0);
+    System.arraycopy(data, 0, snes.cart.ram, 0, copy);
+    return copy;
+  }
+
+  /**
+   * Atomically persists battery SRAM bytes to {@code path} when the cartridge exposes SRAM.
+   * Returns metadata describing the outcome.
+   */
+  public Map<String, Object> saveSramTo(Path path) throws IOException {
+    if (path == null) {
+      throw new IllegalArgumentException("SRAM path cannot be null");
+    }
+    int sramSize = (snes.cart != null && snes.cart.header != null)
+        ? snes.cart.header.effectiveSramSize()
+        : 0;
+    Map<String, Object> out = new LinkedHashMap<>();
+    if (sramSize <= 0 || snes.cart.ram.length == 0) {
+      out.put("saved", false);
+      out.put("bytes", 0);
+      out.put("reason", "Loaded ROM has no battery SRAM");
+      return out;
+    }
+    Path abs = path.toAbsolutePath().normalize();
+    Path parent = abs.getParent();
+    if (parent != null) {
+      Files.createDirectories(parent);
+    }
+    byte[] copy = snes.cart.copySram();
+    Path tmp = Files.createTempFile(parent != null ? parent : Path.of("."), ".srm-", ".tmp");
+    try {
+      Files.write(tmp, copy);
+      try {
+        Files.move(tmp, abs,
+            java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+            java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+      } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+        Files.move(tmp, abs, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+      }
+    } finally {
+      try {
+        Files.deleteIfExists(tmp);
+      } catch (IOException ignored) {
+        // best-effort cleanup
+      }
+    }
+    out.put("saved", true);
+    out.put("path", abs.toString());
+    out.put("bytes", copy.length);
+    return out;
   }
   /** Basename of the currently loaded ROM file (or cartridge header title fallback if untracked). */
   public String currentRomName() {
@@ -1874,7 +1980,49 @@ public final class AgentSession {
           "ROM exceeds maximum size of 16 MiB (" + MAX_ROM_BYTES + " bytes): " + romPath);
     }
     byte[] romBytes = Files.readAllBytes(romPath);
-    return reloadRomBytes(romBytes, romPath, safeArgs);
+    String patchFormat = null;
+    String patchName = null;
+    Object rawPatchPath = safeArgs.get("patch");
+    Object rawPatchB64 = safeArgs.get("patch_base64");
+    if (rawPatchB64 != null && !String.valueOf(rawPatchB64).isBlank()) {
+      byte[] patchBytes;
+      try {
+        patchBytes = Base64.getDecoder().decode(String.valueOf(rawPatchB64).trim());
+      } catch (IllegalArgumentException e) {
+        throw new IllegalArgumentException("Invalid base64 in 'patch_base64': " + e.getMessage());
+      }
+      if (patchBytes.length > MAX_ROM_BYTES) {
+        throw new IllegalArgumentException(
+            "Patch exceeds maximum size of 16 MiB (" + MAX_ROM_BYTES + " bytes)");
+      }
+      patchFormat = sylph.core.Patcher.detectFormat(patchBytes);
+      romBytes = sylph.core.Patcher.apply(romBytes, patchBytes);
+      Object rn = safeArgs.get("patch_name");
+      patchName = (rn != null && !String.valueOf(rn).isBlank())
+          ? Path.of(String.valueOf(rn).trim()).getFileName().toString()
+          : ("inline." + (patchFormat != null ? patchFormat : "patch"));
+    } else if (rawPatchPath != null && !String.valueOf(rawPatchPath).isBlank()) {
+      Path patchPath = Path.of(String.valueOf(rawPatchPath).trim()).toAbsolutePath().normalize();
+      if (!Files.isRegularFile(patchPath) || !Files.isReadable(patchPath)) {
+        throw new IllegalArgumentException("Patch file not found or unreadable: " + patchPath);
+      }
+      long patchSize = Files.size(patchPath);
+      if (patchSize > MAX_ROM_BYTES) {
+        throw new IllegalArgumentException(
+            "Patch exceeds maximum size of 16 MiB (" + MAX_ROM_BYTES + " bytes)");
+      }
+      byte[] patchBytes = Files.readAllBytes(patchPath);
+      patchFormat = sylph.core.Patcher.detectFormat(patchBytes);
+      romBytes = sylph.core.Patcher.apply(romBytes, patchBytes);
+      patchName = patchPath.getFileName() != null ? patchPath.getFileName().toString() : patchPath.toString();
+    }
+    Map<String, Object> res = reloadRomBytes(romBytes, romPath, safeArgs);
+    if (patchFormat != null) {
+      res.put("patched", true);
+      res.put("patch_format", patchFormat);
+      res.put("patch_name", patchName);
+    }
+    return res;
   }
 
   /**
@@ -1943,6 +2091,11 @@ public final class AgentSession {
     res.put("physical_rom_bytes", snes.cart.physicalRomSize);
     res.put("keep_state", "keep_state".equals(opts.mode()));
     res.put("allow_rom_mismatch", opts.allowRomMismatch());
+    warnIfUnsupportedCoprocessor(snes.cart.header);
+    if (snes.cart.header != null && !snes.cart.header.isSupportedCoprocessor()) {
+      res.put("unsupported_coprocessor", snes.cart.header.coprocessorName());
+      res.put("coprocessor_warning", snes.cart.header.coprocessorWarning());
+    }
     return res;
   }
 
@@ -1957,7 +2110,7 @@ public final class AgentSession {
     jb.append(" * Auto-Generated SNES 65C816 -> Modern Java Game Engine produced by Sylph Workbench.\n");
     jb.append(" * Contains all confirmed global WRAM symbols and decompiled/annotated 65C816 routines.\n");
     jb.append(" */\n");
-    jb.append("public class GeneratedQuestForMoneyEngine {\n\n");
+    jb.append("public class GeneratedGameEngine {\n\n");
     jb.append("  // ==========================================================================\n");
     jb.append("  // 1. GLOBAL WRAM MEMORY SYMBOLS (state/memory.toml)\n");
     jb.append("  // ==========================================================================\n");
@@ -1973,8 +2126,8 @@ public final class AgentSession {
             b, off & 0xFFFF, sym.type, sym.category != null ? sym.category : sym.role,
             sym.description != null ? sym.description : ""));
         if (sym.isStructTable()) {
-          jb.append("  public static final class CoinEntry { public int active, x, y, anim; }\n");
-          jb.append("  public final CoinEntry[] ").append(sym.name).append(" = new CoinEntry[").append(sym.effectiveCount()).append("];\n\n");
+          jb.append("  public static final class StructEntry { public int active, x, y, anim; }\n");
+          jb.append("  public final StructEntry[] ").append(sym.name).append(" = new StructEntry[").append(sym.effectiveCount()).append("];\n\n");
         } else if ("collision_map".equals(sym.name) || "oam_shadow_buffer".equals(sym.name)) {
           int arrLen = "collision_map".equals(sym.name) ? 896 : 544;
           jb.append("  public final byte[] ").append(sym.name).append(" = new byte[").append(arrLen).append("];\n\n");
@@ -2011,15 +2164,15 @@ public final class AgentSession {
     }
     jb.append("}\n");
 
-    String slug = (kb != null && kb.slug() != null) ? kb.slug() : "questformoney";
+    String slug = (kb != null && kb.slug() != null) ? kb.slug() : "game";
     Path outDir = Path.of(System.getProperty("java.io.tmpdir"), "sylph-extracted", slug);
     Files.createDirectories(outDir);
-    Path outFile = outDir.resolve("GeneratedQuestForMoneyEngine.java");
+    Path outFile = outDir.resolve("GeneratedGameEngine.java");
     String src = jb.toString();
     Files.writeString(outFile, src, java.nio.charset.StandardCharsets.UTF_8);
 
     if (kb != null && kb.rootDir() != null) {
-      Path kbCopy = kb.rootDir().resolve("code/GeneratedQuestForMoneyEngine.java");
+      Path kbCopy = kb.rootDir().resolve("code/GeneratedGameEngine.java");
       Files.writeString(kbCopy, src, java.nio.charset.StandardCharsets.UTF_8);
     }
 
@@ -2027,7 +2180,7 @@ public final class AgentSession {
     Map<String, Object> res = new LinkedHashMap<>();
     res.put("file_path", outFile.toAbsolutePath().toString());
     res.put("output_file", outFile.toAbsolutePath().toString());
-    res.put("class_name", "GeneratedQuestForMoneyEngine");
+    res.put("class_name", "GeneratedGameEngine");
     res.put("symbols_count", symCount);
     res.put("symbols_exported", symCount);
     res.put("functions_count", fnCount);
@@ -2121,12 +2274,25 @@ public final class AgentSession {
       int paceMs,
       String untilCondition,
       int repeat) {
+    return step(frames, timeline, observeDetail, includeScreenshot, paceMs, untilCondition, repeat, null);
+  }
+
+  public Map<String, Object> step(
+      int frames,
+      String timeline,
+      String observeDetail,
+      boolean includeScreenshot,
+      int paceMs,
+      String untilCondition,
+      int repeat,
+      StepSampler sampler) {
     lastStepEvents.clear();
     tracer.beginStep();
 
     int startFrame = snes.frames;
     boolean hasUntil = untilCondition != null && !untilCondition.isBlank();
-    byte[] baselineWram = hasUntil ? snes.ram.clone() : null;
+    boolean needsBaseline = hasUntil || (sampler != null && sampler.hasProbes());
+    byte[] baselineWram = needsBaseline ? snes.ram.clone() : null;
     boolean untilMatched = false;
     boolean cancelled = false;
     boolean prevNeedsTracer = stepNeedsTracer;
@@ -2170,6 +2336,9 @@ public final class AgentSession {
               : (i < inputs.size() ? inputs.get(i) : new TimelineParser.FrameInput(0, 0)))
           : new TimelineParser.FrameInput(0, 0);
       stepSingleFrame(fi.p1Mask(), fi.p2Mask());
+      if (sampler != null && sampler.shouldSample(i + 1)) {
+        sampler.capture(this, i + 1, baselineWram);
+      }
 
       for (DebugTracer.HardwareEvent he : tracer.stepEvents) {
         if (stepNotableEvents.size() < 16 && !"awaiting_input".equals(he.type())) {
@@ -2323,6 +2492,12 @@ public final class AgentSession {
     }
     if (includeScreenshot) {
       result.put("screenshot_base64", screenshotBase64(1, false));
+    }
+    if (sampler != null) {
+      result.put("samples", sampler.samples());
+      if (sampler.isTruncated()) {
+        result.put("samples_truncated", true);
+      }
     }
     return result;
   }
@@ -2977,6 +3152,11 @@ public final class AgentSession {
     obs.put("state_hash", snes.stateHashHex());
     obs.put("p1_held", formatMaskButtons(snes.input1.currentState));
     obs.put("p2_held", formatMaskButtons(snes.input2.currentState));
+    String unsupChip = unsupportedCoprocessor();
+    if (unsupChip != null) {
+      obs.put("unsupported_coprocessor", unsupChip);
+      obs.put("coprocessor_warning", coprocessorWarning());
+    }
 
     // Confirmed & hypothesis KB symbols (placed near top for immediate visibility)
     Map<String, Object> symValues = new LinkedHashMap<>();
@@ -3413,22 +3593,61 @@ public final class AgentSession {
         res.put("current_session", currentSessionName);
         res.put("sessions", list);
       }
+      case "save_sram" -> {
+        String explicit = args.get("path") != null
+            ? String.valueOf(args.get("path")).trim()
+            : (args.get("slot") != null ? String.valueOf(args.get("slot")).trim() : "");
+        Path target = !explicit.isEmpty() ? Path.of(explicit) : this.sramPath;
+        if (target == null) {
+          throw new IllegalArgumentException(
+              "save_sram requires 'path' when no --sram sidecar is configured");
+        }
+        try {
+          res.putAll(saveSramTo(target));
+        } catch (IOException e) {
+          throw new RuntimeException("Failed to save SRAM to " + target + ": " + e.getMessage(), e);
+        }
+      }
+      case "load_sram" -> {
+        String explicit = args.get("path") != null
+            ? String.valueOf(args.get("path")).trim()
+            : (args.get("slot") != null ? String.valueOf(args.get("slot")).trim() : "");
+        Path target = !explicit.isEmpty() ? Path.of(explicit) : this.sramPath;
+        if (target == null) {
+          throw new IllegalArgumentException(
+              "load_sram requires 'path' when no --sram sidecar is configured");
+        }
+        if (!Files.isRegularFile(target)) {
+          throw new IllegalArgumentException("SRAM file not found: " + target);
+        }
+        try {
+          int copied = loadSramFrom(target);
+          res.put("loaded", copied > 0);
+          res.put("path", target.toAbsolutePath().normalize().toString());
+          res.put("bytes", copied);
+          res.put("state_hash", snes.stateHashHex());
+        } catch (IOException e) {
+          throw new RuntimeException("Failed to load SRAM from " + target + ": " + e.getMessage(), e);
+        }
+      }
       default -> throw new IllegalArgumentException(
           "Unknown sylph_state op: '" + op + "'. Valid ops: save, load, list, describe, annotate, "
-              + "rewind, scrub, export, import, fork_session (fork), switch_session (switch), list_sessions. "
+              + "rewind, scrub, export, import, save_sram, load_sram, fork_session (fork), "
+              + "switch_session (switch), list_sessions. "
               + "Call sylph_help with {\"tool\":\"sylph_state\"} for full schema.");
     }
     return res;
   }
 
   /**
-   * Implements `sylph_read`: side-effect-free read of WRAM, VRAM, CGRAM, OAM, ARAM, ROM, or registers.
-   * Supports `u8`, `i8`, `u16`, `i16`, plus compact bulk `hex` and `base64` encodings.
+   * Implements `sylph_read`: side-effect-free read of WRAM, VRAM, CGRAM, OAM, ARAM, SRAM, or ROM.
+   * Supports `u8`, `i8`, `u16`, `i16`, `u32`, `i32`, plus compact bulk `hex` and `base64` encodings
+   * (up to 131,072 bytes per call).
    */
   public Map<String, Object> read(String region, int address, int length, String format) {
     String reg = region == null ? "wram" : region.toLowerCase();
     String fmt = format == null ? "u8" : format.trim().toLowerCase();
-    int maxLen = 65536;
+    int maxLen = MAX_READ_BYTES;
     boolean truncated = length > maxLen;
     int len = Math.max(1, Math.min(maxLen, length));
     Map<String, Object> res = new LinkedHashMap<>();
@@ -3443,17 +3662,28 @@ public final class AgentSession {
     if ("hex".equals(fmt) || "base64".equals(fmt) || "b64".equals(fmt)) {
       byte[] raw = readRawBytes(reg, address, len);
       if ("hex".equals(fmt)) {
-        StringBuilder hs = new StringBuilder(raw.length * 2);
-        for (byte b : raw) {
-          hs.append(Character.forDigit((b >>> 4) & 0xF, 16))
-              .append(Character.forDigit(b & 0xF, 16));
-        }
         res.put("encoding", "hex");
-        res.put("data", hs.toString());
+        res.put("data", toLowerHex(raw));
       } else {
         res.put("encoding", "base64");
         res.put("data", Base64.getEncoder().encodeToString(raw));
       }
+      return res;
+    }
+
+    if ("u32".equals(fmt) || "i32".equals(fmt)) {
+      boolean signed = "i32".equals(fmt);
+      int byteLen = Math.min(maxLen, Math.max(4, (len + 3) & ~3));
+      byte[] raw = readRawBytes(reg, address, byteLen);
+      List<Number> values32 = new ArrayList<>();
+      for (int i = 0; i < len && i + 3 < raw.length; i += 4) {
+        int word = (raw[i] & 0xFF)
+            | ((raw[i + 1] & 0xFF) << 8)
+            | ((raw[i + 2] & 0xFF) << 16)
+            | ((raw[i + 3] & 0xFF) << 24);
+        values32.add(signed ? Integer.valueOf(word) : Long.valueOf(word & 0xFFFFFFFFL));
+      }
+      res.put("values", values32);
       return res;
     }
 
@@ -3519,6 +3749,26 @@ public final class AgentSession {
           values.add(snes.apu.ram[(base + i) & 0xFFFF] & 0xFF);
         }
       }
+      case "sram" -> {
+        if (snes.cart.ram.length == 0) {
+          throw new IllegalArgumentException("Loaded ROM has no SRAM");
+        }
+        int mask = snes.cart.ram.length - 1;
+        boolean signed = "i8".equals(fmt) || "i16".equals(fmt);
+        if ("u16".equals(fmt) || "i16".equals(fmt)) {
+          for (int i = 0; i < len; i += 2) {
+            int lo = snes.cart.ram[(address + i) & mask] & 0xFF;
+            int hi = snes.cart.ram[(address + i + 1) & mask] & 0xFF;
+            int w = lo | (hi << 8);
+            values.add(signed ? (int) (short) w : w);
+          }
+        } else {
+          for (int i = 0; i < len; i++) {
+            int b = snes.cart.ram[(address + i) & mask] & 0xFF;
+            values.add(signed ? (int) (byte) b : b);
+          }
+        }
+      }
       case "rom" -> {
         int bank = (address >> 16) & 0xFF;
         int off = address & 0xFFFF;
@@ -3573,6 +3823,27 @@ public final class AgentSession {
           out[i] = (byte) (snes.apu.ram[(base + i) & 0xFFFF] & 0xFF);
         }
       }
+      case "oam" -> {
+        int base = Math.floorMod(address, 544);
+        for (int i = 0; i < len; i++) {
+          int idx = (base + i) % 544;
+          if (idx < 512) {
+            int w = snes.ppu.oam[idx >> 1];
+            out[i] = (byte) ((idx & 1) == 0 ? (w & 0xFF) : ((w >>> 8) & 0xFF));
+          } else {
+            out[i] = (byte) (snes.ppu.highOam[idx - 512] & 0xFF);
+          }
+        }
+      }
+      case "sram" -> {
+        if (snes.cart.ram.length == 0) {
+          throw new IllegalArgumentException("Loaded ROM has no SRAM");
+        }
+        int mask = snes.cart.ram.length - 1;
+        for (int i = 0; i < len; i++) {
+          out[i] = snes.cart.ram[(address + i) & mask];
+        }
+      }
       case "rom" -> {
         // Support either linear ROM file offset (when < romSize and bank < 0x80 with addr < 0x8000) or 24-bit bus address
         int bank = (address >>> 16) & 0xFF;
@@ -3592,6 +3863,80 @@ public final class AgentSession {
       default -> throw new IllegalArgumentException("Bulk hex/base64 read unsupported for region: " + reg);
     }
     return out;
+  }
+
+  byte[] readRawBytesPublic(String region, int address, int len) {
+    return readRawBytes(region == null ? "wram" : region.toLowerCase(), address, len);
+  }
+
+  static String toLowerHex(byte[] raw) {
+    StringBuilder hs = new StringBuilder(raw.length * 2);
+    for (byte b : raw) {
+      hs.append(Character.forDigit((b >>> 4) & 0xF, 16))
+          .append(Character.forDigit(b & 0xF, 16));
+    }
+    return hs.toString();
+  }
+
+  /** Scatter-gather multi-range read backing {@code sylph_read} when {@code ranges} is supplied. */
+  public Map<String, Object> readRanges(List<?> rangeList, Map<String, Object> defaults) {
+    if (rangeList.isEmpty()) {
+      throw new IllegalArgumentException("ranges cannot be empty");
+    }
+    if (rangeList.size() > MAX_SCATTER_RANGES) {
+      throw new IllegalArgumentException(
+          "Too many scatter-gather ranges (" + rangeList.size() + "; max " + MAX_SCATTER_RANGES + ")");
+    }
+    String defRegion = defaults != null && defaults.get("region") != null
+        ? String.valueOf(defaults.get("region"))
+        : "wram";
+    String defFormat = defaults != null && defaults.get("format") != null
+        ? String.valueOf(defaults.get("format"))
+        : "u8";
+    int defLen = parseReadInt(defaults != null ? defaults.get("length") : null, 16, false);
+
+    List<Map<String, Object>> out = new ArrayList<>(rangeList.size());
+    int totalBytes = 0;
+    for (Object item : rangeList) {
+      if (!(item instanceof Map<?, ?> rm)) {
+        throw new IllegalArgumentException("Each entry in ranges must be an object");
+      }
+      String reg = rm.get("region") != null ? String.valueOf(rm.get("region")) : defRegion;
+      Object rawAddr = rm.containsKey("address") ? rm.get("address") : rm.get("offset");
+      int addr = parseReadInt(rawAddr, 0, "wram".equalsIgnoreCase(reg));
+      int len = parseReadInt(rm.get("length"), defLen, false);
+      int clamped = Math.max(1, Math.min(MAX_READ_BYTES, len));
+      totalBytes += clamped;
+      if (totalBytes > MAX_SCATTER_TOTAL_BYTES) {
+        throw new IllegalArgumentException(
+            "Total scatter-gather read size exceeds limit (" + MAX_SCATTER_TOTAL_BYTES + " bytes)");
+      }
+      String fmt = rm.get("format") != null ? String.valueOf(rm.get("format")) : defFormat;
+      Map<String, Object> entry = new LinkedHashMap<>();
+      if (rm.get("label") != null) {
+        entry.put("label", String.valueOf(rm.get("label")));
+      }
+      entry.putAll(read(reg, addr, len, fmt));
+      out.add(entry);
+    }
+    Map<String, Object> res = new LinkedHashMap<>();
+    res.put("count", out.size());
+    res.put("ranges", out);
+    return res;
+  }
+
+  private static int parseReadInt(Object val, int def, boolean isWram) {
+    if (val == null) return def;
+    if (isWram) return sylph.core.SnesAddress.parseWramOffset(val);
+    if (val instanceof Number n) return n.intValue();
+    String s = String.valueOf(val).trim();
+    if (s.isEmpty()) return def;
+    if (s.contains(":") || s.toLowerCase().startsWith("rom:")) {
+      return sylph.core.SnesAddress.parseCpu24(s, 0);
+    }
+    if (s.startsWith("0x") || s.startsWith("0X")) return Integer.parseUnsignedInt(s.substring(2), 16);
+    if (s.startsWith("$")) return Integer.parseUnsignedInt(s.substring(1), 16);
+    return Integer.parseInt(s);
   }
 
   /**

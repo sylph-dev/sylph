@@ -27,12 +27,12 @@ import sylph.discovery.KnowledgeBase;
  *       plus hardware-register subroutine fingerprinting (DMA, VMDATA decompressor, CGDATA palette
  *       loader, APU SPC700 uploader, joypad poller).</li>
  *   <li><b>SNES Commercial &amp; Homebrew Compression Codecs</b>:
- *       Nintendo {@code LC_LZ2} &amp; {@code LC_LZ5} (SMW / ALTTP / SMK / Yoshi's Island),
- *       HAL Laboratory {@code exhal} (Kirby / EarthBound),
- *       GBA/BIOS/Homebrew {@code 0x10 LZ77} &amp; {@code 0x30 RLE},
- *       Square / Quintet length-prefixed sliding-window {@code LZSS} (FF5/FF6 / Chrono Trigger / Terranigma),
- *       Konami {@code LZKN1} hybrid RLE+LZSS (TMNT IV / Contra III / Castlevania IV),
- *       RFC-8878 {@code LZ4} (+xxHash-32), and PVSnesLib {@code LV}/{@code SP}/{@code PA} packs.</li>
+ *       {@code LC_LZ2} &amp; {@code LC_LZ5} (0xFF-terminated command streams),
+ *       {@code exhal} ({@code HAL_LZ}),
+ *       headered {@code 0x10 LZ77} &amp; {@code 0x30 RLE},
+ *       length-prefixed 2 KB sliding-window {@code LZSS} ({@code SQUARE_LZSS}),
+ *       {@code LZKN1} hybrid RLE+LZSS,
+ *       RFC-8878 {@code LZ4} (+xxHash-32), and {@code LV}/{@code SP}/{@code PA} stage packs.</li>
  *   <li><b>Audio Drivers, Soundbanks &amp; Raw S-DSP BRR Sample Pools</b>:
  *       Mukunda {@code SNESMOD} soundbanks (exact module &amp; BRR sample directories),
  *       uncompressed SPC700 driver binaries, and raw 9-byte S-DSP ADPCM {@code BRR} sample banks.</li>
@@ -362,7 +362,7 @@ public final class RomPrescanner {
     // =========================================================================
     // PASS 5: Pointer-Anchored Commercial SNES Compression Codecs & Raw BRR Pools
     //   - Konami LZKN1 (16-bit header + hybrid RLE/LZSS + 0xFF terminator)
-    //   - Square / Quintet length-prefixed sliding-window LZSS
+    //   - Length-prefixed 2 KB sliding-window LZSS (SQUARE_LZSS)
     //   - Nintendo LC_LZ2 / LC_LZ5 & HAL Laboratory (exhal) 0xFF-terminated streams
     //   - 0x30 BIOS RLE (pointer-anchored)
     //   - Generic raw 9-byte S-DSP BRR sample banks
@@ -370,7 +370,7 @@ public final class RomPrescanner {
     scanKonamiLzkn1Streams(
         snes, kb, rom, byteKind, onlyUnmapped, applyToKb, claimed, pointerTargetOffsets,
         found, codecCounts, codecBytes);
-    scanSquareQuintetLzssStreams(
+    scanSquareLzssStreams(
         snes, kb, rom, byteKind, onlyUnmapped, applyToKb, claimed, pointerTargetOffsets,
         found, codecCounts, codecBytes);
     scanNintendoAndHalLzStreams(
@@ -548,7 +548,7 @@ public final class RomPrescanner {
             end = k - 1;
             break;
           }
-          // Check if we hit a 32-byte BGR555 palette right after the SPC700 driver (e.g. $C1:1584 in Skipp)
+          // Check if we hit a 32-byte BGR555 palette right after the SPC700 driver (e.g. $C1:1584)
           if (k - start >= 0x1000 && (k & 3) == 0 && isLikelyBgr555Palette(rom, k, 32)
               && ((rom[k] & 0xFF) == 0x00 && (rom[k + 1] & 0xFF) == 0x00)) {
             // Confirm driver stopped using SPC opcodes in the next 64 bytes
@@ -887,10 +887,10 @@ public final class RomPrescanner {
   }
 
   /**
-   * Square (FF5/FF6/Chrono Trigger) &amp; Quintet length-prefixed sliding-window LZSS scanner:
+   * Length-prefixed 2 KB sliding-window LZSS scanner ({@code SQUARE_LZSS}):
    * 16-bit LE uncompressed length header + LSB-first 8-bit flag byte (1=literal, 0=2-byte ring backref).
    */
-  private static void scanSquareQuintetLzssStreams(
+  private static void scanSquareLzssStreams(
       Snes snes,
       KnowledgeBase kb,
       byte[] rom,
@@ -953,8 +953,7 @@ public final class RomPrescanner {
   }
 
   /**
-   * Nintendo LC_LZ2 / LC_LZ5 (Super Mario World, Zelda: ALTTP, Super Mario Kart, Yoshi's Island,
-   * Super Metroid) &amp; HAL Laboratory (exhal: Kirby, EarthBound) 0xFF-terminated command stream scanner.
+   * 0xFF-terminated {@code LC_LZ2}, {@code LC_LZ5}, and {@code exhal} ({@code HAL_LZ}) command stream scanner.
    */
   private static void scanNintendoAndHalLzStreams(
       Snes snes,

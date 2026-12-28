@@ -45,7 +45,7 @@ Fresh browser sessions ALWAYS start in a clean, unobstructed composite view:
 | **OAM Bounding Boxes** | **OFF** (`false`; `#btnOverlay` inactive) | `+ OAM Boxes` (`showHitboxOverlay`) | `?overlay=1\|0` |
 | **Motion Trail / Arc** | **OFF** (`false`; `#btnTrajArc` inactive) | `🎯 Trail` (`showTrajectoryArc`) | `?trail=1\|0` |
 | **Console Layout** | **Lean Game View** | `🔬 Workbench` / `🎮 Play` toggle (`localStorage['sylph.lean']`) | `?view=game\|workbench\|play` |
-| **Plugin Panels** | HUD panels visible; cards hidden until enabled | `🧩 Panels` menu (`localStorage['sylph.panels.visible']`) | `?panels=s7.hero,s7.map` |
+| **Plugin Panels** | HUD panels visible; cards hidden until enabled | `🧩 Panels` menu (`localStorage['sylph.panels.visible']`) | `?panels=myplugin.hero,myplugin.map` |
 
 Server-side renders (`ViewerTap`, `GET /frame.png`, `GET /events`, `sylph_screenshot` with default `scale=1, grid=false`) also default cleanly to the composite 256×224 PPU framebuffer with no OAM boxes and no trajectory trails.
 
@@ -88,7 +88,7 @@ Opening `?view=play` (or toggling **Play Mode** in the top bar) switches the vie
 - **Chromeless Embed Mode (`?view=play&embed=1`) & `postMessage` Lockstep Bridge:**
   - Appending `?embed=1` hides all outer chrome and renders a full-bleed, responsive, nearest-neighbor (`image-rendering: pixelated`) 60 FPS SNES canvas ideal for side-by-side A/B comparators.
   - Appending `?muted=1` mutes audio on a secondary embedded instance without clobbering the user's saved audio preference.
-  - **Authentication:** Preserves `--password` security (`X-Sylph-Password` header, `sylph_auth` cookie minted automatically on authenticated `GET /`, or `postMessage({ type: 'sylph:auth', password })` which posts to `/api/login` and replies `{ type: 'sylph:auth:ack', ok }`).
+  - **Authentication:** Preserves `--password` security (`X-Sylph-Password` header, `sylph_auth` `HttpOnly; SameSite=Strict` cookie minted automatically on authenticated `GET /` with `Secure` under HTTPS / `--public-origin`, or `postMessage({ type: 'sylph:auth', password })` which posts to `/api/login` and replies `{ type: 'sylph:auth:ack', ok }`). Plaintext `?password=` query strings are rejected.
   - **Lockstep Input & Control Bridge (`window.postMessage`):**
     - `{ type: 'sylph:joypad', mask: <12-bit SNES mask>, autoStart?: true }` — drives controller bitmask directly (B=0, Y=1, Select=2, Start=3, Up=4, Down=5, Left=6, Right=7, A=8, X=9, L=10, R=11).
     - `{ type: 'sylph:key', code: 'ArrowRight' | 'Space' | 'Tab' | 'Backspace', down: true|false, repeat?: boolean, autoStart?: true }` — forwards keyboard events using the Play Mode key map, including `Space` (play/pause toggle), `Tab` (2× turbo hold), and `Backspace` (rewind).

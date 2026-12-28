@@ -24,7 +24,7 @@
 # Build all modules (JDK 17 bytecode via --release 17, atomic jar packaging) and compile tests
 ./build.sh
 
-# Run the end-to-end verification test suite (24 suites)
+# Run the end-to-end verification test suite (28 suites)
 ./sylph test
 
 # Print build version and built-in CLI & agent tool documentation
@@ -33,7 +33,7 @@
 ./sylph help sylph_rom_map
 ./sylph help timelines_and_conditions
 
-# Install io.github.sylph-dev:{sylph,sylph-plugin-api} into ~/.m2/repository (no mvn required)
+# Install io.github.sylph-dev:{sylph,sylph-core,sylph-plugin-api} into ~/.m2/repository (no mvn required)
 ./scripts/publish-local.sh
 
 # Inspect SNES cartridge header, mapper, checksum & reset/NMI vectors
@@ -45,9 +45,10 @@
 # Run autonomous scientific discovery on the built-in calibration homebrew ROM (or any ROM)
 ./sylph discover [/path/to/game.sfc] [--kb-dir kb/homebrew-quest] [--answer-key homebrew/answer-key.toml]
 
-# Launch the Live Web Workbench & HTTP Agent Server
+# Launch the Live Web Workbench & HTTP Agent Server (binds 127.0.0.1 by default).
 # Open http://127.0.0.1:9999/ for Workbench or http://127.0.0.1:9999/?view=play for 60 FPS Play Mode.
-./sylph serve /path/to/game.sfc --web-port 9999 --web-fps 60 --prescan [--password secret] [--render auto|always] [--trace full|off] [--no-plugins]
+# Non-loopback --host requires --password (and --public-origin https://... behind a reverse proxy).
+./sylph serve /path/to/game.sfc --web-port 9999 --web-fps 60 --prescan [--host 127.0.0.1] [--password secret] [--public-origin https://...] [--patch mod.bps] [--sram save.srm | --persist-sram] [--render auto|always] [--trace full|off] [--no-plugins]
 
 # Scaffold / build / list Java plugins (tools + web panels)
 ./sylph plugin new mygame --kb <slug> && ./sylph plugin build kb/<slug>/plugins/mygame
@@ -70,8 +71,9 @@
 
 Install locally via `./scripts/publish-local.sh` (or consume from [GitHub Packages](https://github.com/sylph-dev/sylph/packages) / [GitHub Releases](https://github.com/sylph-dev/sylph/releases)):
 
-- Runtime & debugger/probe API: `io.github.sylph-dev:sylph:0.2.0` (`build/sylph.jar`)
-- Isolated plugin SPI: `io.github.sylph-dev:sylph-plugin-api:0.2.0` (`build/sylph-plugin-api.jar`)
+- Runtime & debugger/probe API: `io.github.sylph-dev:sylph:0.3.0` (`build/sylph.jar`)
+- Standalone headless emulation core (`java.base` only): `io.github.sylph-dev:sylph-core:0.3.0` (`build/sylph-core.jar`)
+- Isolated plugin SPI: `io.github.sylph-dev:sylph-plugin-api:0.3.0` (`build/sylph-plugin-api.jar`)
 
 ```java
 // Instruction-level differential probe example (zero external server required)
@@ -105,4 +107,4 @@ See [plugins/examples/hello/](plugins/examples/hello/README.md) and [.agents/ski
 | `kb/` | Persistent per-game Knowledge Bases (`world/rom_map.toml`, `state/memory.toml`, `code/routines.toml`, optional per-game plugins) |
 | `homebrew/` | Calibration test ROM generator (`HomebrewRomBuilder`) |
 | `tools/` | Main CLI entry point (`SylphMain`) and cartridge header/vector analyzer (`RomProbe`) |
-| `tests/` | End-to-end verification suite (`SylphTestSuite`, 24 test suites) |
+| `tests/` | End-to-end verification suite (`SylphTestSuite`, 28 test suites) |
