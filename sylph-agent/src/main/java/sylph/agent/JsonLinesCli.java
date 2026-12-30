@@ -19,6 +19,53 @@ public final class JsonLinesCli {
 
   private JsonLinesCli() {}
 
+  /** Parsed top-level {@code region} target and cleaned tool argument map. */
+  public record ParsedRegionCall(String regionId, Map<String, Object> args, boolean regionExplicit) {}
+
+  /**
+   * Extracts an optional top-level {@code region} target from a JSON-Lines / HTTP {@code /api/tool}
+   * request object while preserving the memory-space {@code region} argument of tools like
+   * {@code sylph_read}, {@code sylph_probe}, and {@code sylph_poke}.
+   */
+  @SuppressWarnings("unchecked")
+  public static ParsedRegionCall extractRegionCall(
+      Map<String, Object> req, String toolName, RegionRegistry registry) {
+    boolean hasArgsMap = req.containsKey("args") && req.get("args") instanceof Map<?, ?>;
+    if (hasArgsMap) {
+      Map<String, Object> args = (Map<String, Object>) req.get("args");
+      Object rawRegion = req.get("region");
+      if (rawRegion != null) {
+        return new ParsedRegionCall(String.valueOf(rawRegion), args, true);
+      }
+      return new ParsedRegionCall(null, args, false);
+    }
+    return extractRegionFromFlatArgs(req, toolName, registry);
+  }
+
+  /**
+   * Extracts and strips an optional {@code region} key from a flat argument map (inline CLI calls
+   * or MCP {@code tools/call} {@code arguments}), leaving memory-space {@code region} intact for
+   * memory tools.
+   */
+  public static ParsedRegionCall extractRegionFromFlatArgs(
+      Map<String, Object> flatArgs, String toolName, RegionRegistry registry) {
+    if (flatArgs == null || !flatArgs.containsKey("region") || flatArgs.get("region") == null) {
+      return new ParsedRegionCall(null, flatArgs == null ? Map.of() : flatArgs, false);
+    }
+    String candidate = String.valueOf(flatArgs.get("region"));
+    if (RegionRegistry.isMemorySpaceRegionTool(toolName)) {
+      if (RegionRegistry.isMemorySpaceName(candidate)) {
+        return new ParsedRegionCall(null, flatArgs, false);
+      }
+      if (registry == null || !registry.isMultiRegion() || !registry.hasNormalized(candidate)) {
+        return new ParsedRegionCall(null, flatArgs, false);
+      }
+    }
+    Map<String, Object> cleaned = new LinkedHashMap<>(flatArgs);
+    cleaned.remove("region");
+    return new ParsedRegionCall(candidate, cleaned, true);
+  }
+
   public static void runInteractiveLoop(AgentSession session) throws IOException {
     BufferedReader reader = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
     PrintWriter out = new PrintWriter(System.out, true, StandardCharsets.UTF_8);
@@ -35,7 +82,22 @@ public final class JsonLinesCli {
     }
   }
 
-  @SuppressWarnings("unchecked")
+  public static void runInteractiveLoop(RegionRegistry registry) throws IOException {
+    BufferedReader reader = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+    PrintWriter out = new PrintWriter(System.out, true, StandardCharsets.UTF_8);
+
+    String line;
+    while ((line = reader.readLine()) != null) {
+      String trimmed = line.trim();
+      if (trimmed.isEmpty()) continue;
+      if ("quit".equalsIgnoreCase(trimmed) || "exit".equalsIgnoreCase(trimmed)) {
+        break;
+      }
+      String responseJson = handleJsonLine(registry, trimmed);
+      out.println(responseJson);
+    }
+  }
+
   public static String handleJsonLine(AgentSession session, String jsonLine) {
     Map<String, Object> response = new LinkedHashMap<>();
     boolean hasId = false;
@@ -47,16 +109,20 @@ public final class JsonLinesCli {
         reqId = req.get("id");
       }
       String tool = String.valueOf(req.getOrDefault("tool", req.getOrDefault("cmd", "sylph_observe")));
-      Map<String, Object> args = req.containsKey("args") && req.get("args") instanceof Map<?, ?> m
-          ? (Map<String, Object>) m
-          : req;
+      ParsedRegionCall parsed = extractRegionCall(req, tool, null);
+      if (parsed.regionExplicit()) {
+        RegionRegistry.single(session).require(parsed.regionId());
+      }
       session.clearCancel();
-      Map<String, Object> result = dispatchTool(session, tool, args);
+      Map<String, Object> result = dispatchTool(session, tool, parsed.args());
       if (hasId) {
         response.put("id", reqId);
       }
       response.put("ok", true);
       response.put("tool", tool);
+      if (parsed.regionExplicit()) {
+        response.put("region", RegionRegistry.DEFAULT_PRIMARY_REGION);
+      }
       response.put("result", result);
     } catch (Exception e) {
       if (hasId) {
@@ -66,6 +132,78 @@ public final class JsonLinesCli {
       response.put("error", e.getMessage());
     }
     return JsonUtil.toJson(response);
+  }
+
+  public static String handleJsonLine(RegionRegistry registry, String jsonLine) {
+    Map<String, Object> response = new LinkedHashMap<>();
+    boolean hasId = false;
+    Object reqId = null;
+    try {
+      Map<String, Object> req = JsonUtil.parseObject(jsonLine);
+      if (req.containsKey("id")) {
+        hasId = true;
+        reqId = req.get("id");
+      }
+      String tool = String.valueOf(req.getOrDefault("tool", req.getOrDefault("cmd", "sylph_observe")));
+      ParsedRegionCall parsed = extractRegionCall(req, tool, registry);
+      boolean isLockstep = RegionRegistry.isLockstepTool(tool);
+      String resolvedRegion = null;
+      Map<String, Object> result;
+      if (isLockstep) {
+        if (parsed.regionExplicit()) {
+          resolvedRegion = registry.require(parsed.regionId()).id;
+        }
+        result = registry.dispatchLockstep(parsed.args());
+      } else {
+        RegionRegistry.RegionEntry target = parsed.regionExplicit()
+            ? registry.require(parsed.regionId())
+            : registry.primary();
+        resolvedRegion = target.id;
+        synchronized (target.session) {
+          target.session.clearCancel();
+          result = dispatchTool(target.session, tool, parsed.args());
+          target.refreshFromSession(true);
+        }
+      }
+      if (hasId) {
+        response.put("id", reqId);
+      }
+      response.put("ok", true);
+      response.put("tool", tool);
+      if ((parsed.regionExplicit() || (registry.isMultiRegion() && !isLockstep))
+          && resolvedRegion != null) {
+        response.put("region", resolvedRegion);
+      }
+      response.put("result", result);
+    } catch (Exception e) {
+      if (hasId) {
+        response.put("id", reqId);
+      }
+      response.put("ok", false);
+      response.put("error", e.getMessage());
+    }
+    return JsonUtil.toJson(response);
+  }
+
+  public static Map<String, Object> dispatchTool(
+      RegionRegistry registry,
+      String regionId,
+      String toolName,
+      Map<String, Object> args) throws IOException {
+    if (RegionRegistry.isLockstepTool(toolName)) {
+      if (regionId != null) {
+        registry.require(regionId);
+      }
+      return registry.dispatchLockstep(args);
+    }
+    RegionRegistry.RegionEntry target =
+        regionId != null ? registry.require(regionId) : registry.primary();
+    synchronized (target.session) {
+      target.session.clearCancel();
+      Map<String, Object> res = dispatchTool(target.session, toolName, args);
+      target.refreshFromSession(true);
+      return res;
+    }
   }
 
   public static Map<String, Object> dispatchTool(
@@ -273,6 +411,8 @@ public final class JsonLinesCli {
         String op = String.valueOf(safeArgs.getOrDefault("op", "query"));
         yield session.kbOp(op, safeArgs);
       }
+      case "sylph_lockstep", "sylph_regions" ->
+          RegionRegistry.single(session).dispatchLockstep(safeArgs);
       default -> throw new IllegalArgumentException(
           "Unknown Sylph tool: '" + toolName + "'. Call sylph_help for all available tools and schemas.");
     };

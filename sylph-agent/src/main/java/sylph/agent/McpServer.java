@@ -19,6 +19,10 @@ public final class McpServer {
   private McpServer() {}
 
   public static void runStdioLoop(AgentSession session) throws IOException {
+    runStdioLoop(RegionRegistry.single(session));
+  }
+
+  public static void runStdioLoop(RegionRegistry registry) throws IOException {
     BufferedReader reader = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
     PrintWriter out = new PrintWriter(System.out, true, StandardCharsets.UTF_8);
 
@@ -26,15 +30,19 @@ public final class McpServer {
     while ((line = reader.readLine()) != null) {
       String trimmed = line.trim();
       if (trimmed.isEmpty()) continue;
-      String reply = handleJsonRpcLine(session, trimmed);
+      String reply = handleJsonRpcLine(registry, trimmed);
       if (reply != null) {
         out.println(reply);
       }
     }
   }
 
-  @SuppressWarnings("unchecked")
   public static String handleJsonRpcLine(AgentSession session, String jsonLine) {
+    return handleJsonRpcLine(RegionRegistry.single(session), jsonLine);
+  }
+
+  @SuppressWarnings("unchecked")
+  public static String handleJsonRpcLine(RegionRegistry registry, String jsonLine) {
     Map<String, Object> resp = new LinkedHashMap<>();
     resp.put("jsonrpc", "2.0");
     resp.put("id", null);
@@ -61,7 +69,7 @@ public final class McpServer {
           resp.put("result", res);
         }
         case "tools/list" -> {
-          resp.put("result", Map.of("tools", toolDefinitions(session)));
+          resp.put("result", Map.of("tools", toolDefinitions(registry)));
         }
         case "tools/call" -> {
           Object rawName = params.get("name");
@@ -69,11 +77,29 @@ public final class McpServer {
             throw new IllegalArgumentException("tools/call requires non-empty params.name");
           }
           String toolName = String.valueOf(rawName).trim();
-          Map<String, Object> args = params.get("arguments") instanceof Map<?, ?> a
+          Map<String, Object> rawArgs = params.get("arguments") instanceof Map<?, ?> a
               ? (Map<String, Object>) a
               : Map.of();
-          session.clearCancel();
-          Map<String, Object> toolResult = JsonLinesCli.dispatchTool(session, toolName, args);
+          String targetRegion;
+          Map<String, Object> args;
+          if (params.containsKey("region") && params.get("region") != null) {
+            targetRegion = String.valueOf(params.get("region"));
+            if (!RegionRegistry.isMemorySpaceRegionTool(toolName)
+                && rawArgs.containsKey("region")) {
+              Map<String, Object> cleaned = new LinkedHashMap<>(rawArgs);
+              cleaned.remove("region");
+              args = cleaned;
+            } else {
+              args = rawArgs;
+            }
+          } else {
+            JsonLinesCli.ParsedRegionCall parsed =
+                JsonLinesCli.extractRegionFromFlatArgs(rawArgs, toolName, registry);
+            targetRegion = parsed.regionExplicit() ? parsed.regionId() : null;
+            args = parsed.args();
+          }
+          Map<String, Object> toolResult =
+              JsonLinesCli.dispatchTool(registry, targetRegion, toolName, args);
           Map<String, Object> contentItem = new LinkedHashMap<>();
           contentItem.put("type", "text");
           contentItem.put("text", JsonUtil.toJson(toolResult));
@@ -84,8 +110,11 @@ public final class McpServer {
             throw new IllegalArgumentException("Missing JSON-RPC 'method'");
           }
           // Direct tool call convenience fallback
-          session.clearCancel();
-          Map<String, Object> toolResult = JsonLinesCli.dispatchTool(session, method, params);
+          JsonLinesCli.ParsedRegionCall parsed =
+              JsonLinesCli.extractRegionFromFlatArgs(params, method, registry);
+          String targetRegion = parsed.regionExplicit() ? parsed.regionId() : null;
+          Map<String, Object> toolResult =
+              JsonLinesCli.dispatchTool(registry, targetRegion, method, parsed.args());
           resp.put("result", toolResult);
         }
       }
@@ -106,6 +135,25 @@ public final class McpServer {
       all.addAll(pm.mcpToolDefinitions());
     }
     return all;
+  }
+
+  public static List<Map<String, Object>> toolDefinitions(RegionRegistry registry) {
+    if (registry == null) {
+      return toolDefinitions();
+    }
+    Map<String, Map<String, Object>> byName = new LinkedHashMap<>();
+    for (Map<String, Object> def : toolDefinitions()) {
+      byName.put(String.valueOf(def.get("name")), def);
+    }
+    for (RegionRegistry.RegionEntry entry : registry.entries()) {
+      PluginManager pm = entry.session.pluginsIfPresent();
+      if (pm != null) {
+        for (Map<String, Object> def : pm.mcpToolDefinitions()) {
+          byName.putIfAbsent(String.valueOf(def.get("name")), def);
+        }
+      }
+    }
+    return new java.util.ArrayList<>(byName.values());
   }
 
   public static List<Map<String, Object>> toolDefinitions() {

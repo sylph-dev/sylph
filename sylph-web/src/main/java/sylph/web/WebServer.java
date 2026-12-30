@@ -17,8 +17,11 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -29,7 +32,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.LockSupport;
 import javax.imageio.ImageIO;
+import sylph.agent.AgentSession;
+import sylph.agent.JsonLinesCli;
 import sylph.agent.JsonUtil;
+import sylph.agent.RegionRegistry;
 
 /**
  * Low-Priority Embedded HTTP + SSE Live Browser Viewer & Interactive ROM/Sprite/State Workbench.
@@ -53,36 +59,127 @@ public final class WebServer implements AutoCloseable {
 
   private final HttpServer server;
   private final ExecutorService executor;
-  private final ViewerTap tap;
-  private final sylph.agent.AgentSession session;
+  private final RegionRegistry registry;
+  private final Map<String, RegionSlot> regionSlots;
+  private final RegionSlot primarySlot;
   private final String bindHost;
   private final int port;
   private final WebSecurity security;
   private final AtomicInteger activeStreamClients = new AtomicInteger(0);
 
+  private static final class RegionSlot {
+    final String id;
+    final ViewerTap tap;
+    final AgentSession session;
+    final RegionRegistry.RegionEntry entry;
+
+    final AtomicInteger toolsInFlight = new AtomicInteger();
+    volatile String currentTool;
+    volatile long currentToolStartMs;
+    volatile long currentCallSeq;
+
+    Map<String, Object> heavyCache;
+    long heavyCacheNanos;
+
+    final Object playLifecycleLock = new Object();
+    final Object playFrameLock = new Object();
+    volatile boolean playRunning = false;
+    volatile long playGeneration = 0L;
+    volatile int playTargetFps = 60;
+    volatile boolean playAudioEnabled = true;
+    volatile int playP1Mask = 0;
+    volatile int playP2Mask = 0;
+    final AtomicInteger playStreamClients = new AtomicInteger(0);
+    volatile long playLastClientMs = 0L;
+    final LiveFrame[] playRing = new LiveFrame[PLAY_RING_SIZE];
+    volatile LiveFrame latestPlayFrame = null;
+    final AtomicLong playFrameSeq = new AtomicLong(0);
+    Thread playLoopThread = null;
+
+    RegionSlot(String id, ViewerTap tap, AgentSession session, RegionRegistry.RegionEntry entry) {
+      this.id = id;
+      this.tap = tap;
+      this.session = session;
+      this.entry = entry;
+    }
+  }
+
   public WebServer(ViewerTap tap, int requestedPort) throws IOException {
     this(tap, null, DEFAULT_HOST, requestedPort, null, null);
   }
 
-  public WebServer(ViewerTap tap, sylph.agent.AgentSession session, int requestedPort) throws IOException {
+  public WebServer(ViewerTap tap, AgentSession session, int requestedPort) throws IOException {
     this(tap, session, DEFAULT_HOST, requestedPort, null, null);
   }
 
-  public WebServer(ViewerTap tap, sylph.agent.AgentSession session, int requestedPort, String password)
+  public WebServer(ViewerTap tap, AgentSession session, int requestedPort, String password)
       throws IOException {
     this(tap, session, DEFAULT_HOST, requestedPort, password, null);
   }
 
   public WebServer(
       ViewerTap tap,
-      sylph.agent.AgentSession session,
+      AgentSession session,
       String host,
       int requestedPort,
       String password,
       String publicOrigin)
       throws IOException {
-    this.tap = tap;
-    this.session = session;
+    this(
+        session != null ? createSingleRegistryWithHashes(session) : null,
+        Map.of(RegionRegistry.DEFAULT_PRIMARY_REGION, tap),
+        host,
+        requestedPort,
+        password,
+        publicOrigin);
+  }
+
+  public WebServer(
+      RegionRegistry registry, Map<String, ViewerTap> taps, int requestedPort)
+      throws IOException {
+    this(registry, taps, DEFAULT_HOST, requestedPort, null, null);
+  }
+
+  public WebServer(
+      RegionRegistry registry,
+      Map<String, ViewerTap> taps,
+      String host,
+      int requestedPort,
+      String password,
+      String publicOrigin)
+      throws IOException {
+    this.registry = registry;
+    Map<String, RegionSlot> slots = new LinkedHashMap<>();
+    if (registry == null) {
+      ViewerTap primaryTap =
+          taps != null ? taps.get(RegionRegistry.DEFAULT_PRIMARY_REGION) : null;
+      if (primaryTap == null) {
+        primaryTap = new ViewerTap(10);
+      }
+      slots.put(
+          RegionRegistry.DEFAULT_PRIMARY_REGION,
+          new RegionSlot(RegionRegistry.DEFAULT_PRIMARY_REGION, primaryTap, null, null));
+      this.regionSlots = Collections.unmodifiableMap(slots);
+      this.primarySlot = slots.get(RegionRegistry.DEFAULT_PRIMARY_REGION);
+    } else {
+      for (RegionRegistry.RegionEntry entry : registry.entries()) {
+        ViewerTap regionTap = taps != null ? taps.get(entry.id) : null;
+        if (regionTap == null) {
+          regionTap = new ViewerTap(10);
+          synchronized (entry.session) {
+            regionTap.onFrameCompleted(entry.session, true);
+          }
+        }
+        synchronized (entry.session) {
+          if (entry.snapshot().stateHash().isEmpty()) {
+            entry.refreshFromSession(true);
+          }
+        }
+        slots.put(entry.id, new RegionSlot(entry.id, regionTap, entry.session, entry));
+      }
+      this.regionSlots = Collections.unmodifiableMap(slots);
+      this.primarySlot = slots.get(registry.primaryId());
+    }
     String normalizedHost = WebSecurity.normalizeHost(host);
     String normalizedPassword = WebSecurity.normalizePassword(password);
     String normalizedOrigin = WebSecurity.validatePublicOrigin(publicOrigin);
@@ -127,6 +224,8 @@ public final class WebServer implements AutoCloseable {
     this.server.createContext("/", guard(this::handleIndex, true));
     this.server.createContext("/events", guard(this::handleSse, false));
     this.server.createContext("/frame.png", guard(this::handleFramePng, false));
+    this.server.createContext("/api/regions", guard(this::handleRegionsApi, false));
+    this.server.createContext("/api/lockstep", guard(this::handleLockstepApi, false));
     this.server.createContext("/api/sessions", guard(this::handleSessionsApi, false));
     this.server.createContext("/api/tool", guard(this::handleToolApi, false));
     this.server.createContext("/api/help", guard(this::handleHelpApi, false));
@@ -139,6 +238,14 @@ public final class WebServer implements AutoCloseable {
     this.server.createContext("/api/play/input", guard(this::handlePlayInputApi, false));
     this.server.createContext("/api/play/stream", guard(this::handlePlayStream, false));
     this.server.createContext("/api/rom/swap", guard(this::handleRomSwapApi, false));
+  }
+
+  private static RegionRegistry createSingleRegistryWithHashes(AgentSession session) {
+    RegionRegistry reg = RegionRegistry.single(session);
+    synchronized (session) {
+      reg.primary().refreshFromSession(true);
+    }
+    return reg;
   }
 
   private HttpHandler protectIngress(HttpHandler delegate) {
@@ -371,13 +478,7 @@ public final class WebServer implements AutoCloseable {
     }
   }
 
-  private final java.util.concurrent.atomic.AtomicInteger toolsInFlight = new java.util.concurrent.atomic.AtomicInteger();
-
-  // Lock-free view of the tool currently holding the session lock (GET /api/status, "wait": false).
-  private volatile String currentTool;
-  private volatile long currentToolStartMs;
-  private volatile long currentCallSeq;
-  private final java.util.concurrent.atomic.AtomicLong callSeq = new java.util.concurrent.atomic.AtomicLong();
+  private final AtomicLong callSeq = new AtomicLong();
   private final java.util.concurrent.ScheduledExecutorService watchdog =
       Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "sylph-tool-watchdog");
@@ -395,44 +496,210 @@ public final class WebServer implements AutoCloseable {
     }
   }
 
+  private static String queryParam(HttpExchange ex, String name) {
+    String rawQuery = ex.getRequestURI().getRawQuery();
+    if (rawQuery == null || rawQuery.isEmpty()) {
+      return null;
+    }
+    for (String kv : rawQuery.split("&")) {
+      int eq = kv.indexOf('=');
+      String kRaw = eq >= 0 ? kv.substring(0, eq) : kv;
+      String k = URLDecoder.decode(kRaw, StandardCharsets.UTF_8);
+      if (name.equals(k)) {
+        String vRaw = eq >= 0 ? kv.substring(eq + 1) : "";
+        return URLDecoder.decode(vRaw, StandardCharsets.UTF_8);
+      }
+    }
+    return null;
+  }
+
+  private RegionSlot resolveRegionByRawId(HttpExchange ex, String rawRegion) throws IOException {
+    if (rawRegion == null) {
+      return primarySlot;
+    }
+    if (rawRegion.isBlank()) {
+      sendJson(ex, 400, Map.of("ok", false, "error", "Invalid region ID: ''"));
+      return null;
+    }
+    try {
+      String norm = RegionRegistry.normalizeRegionId(rawRegion);
+      RegionSlot slot = regionSlots.get(norm);
+      if (slot == null) {
+        sendJson(ex, 404, Map.of("ok", false, "error", "Unknown region: '" + norm + "'"));
+        return null;
+      }
+      return slot;
+    } catch (IllegalArgumentException e) {
+      sendJson(ex, 400, Map.of("ok", false, "error", e.getMessage()));
+      return null;
+    }
+  }
+
+  private RegionSlot resolveRegionSlot(HttpExchange ex) throws IOException {
+    String raw;
+    try {
+      raw = queryParam(ex, "region");
+    } catch (IllegalArgumentException e) {
+      sendJson(ex, 400, Map.of("ok", false, "error", "Invalid URL encoding in query string"));
+      return null;
+    }
+    return resolveRegionByRawId(ex, raw);
+  }
+
+  private boolean isMultiRegion() {
+    return registry != null && registry.isMultiRegion();
+  }
+
+  private boolean isSlotPlayRunning(RegionSlot slot) {
+    if (slot == null) return false;
+    return slot.playRunning || (lockstepPlayRunning && lockstepPlayMembers.contains(slot.id));
+  }
+
+  private RegionRegistry.RuntimeOverlay overlayFor(String regionId) {
+    RegionSlot slot = regionSlots.get(regionId);
+    if (slot == null) {
+      return RegionRegistry.RuntimeOverlay.IDLE;
+    }
+    String tool = slot.currentTool;
+    boolean running = isSlotPlayRunning(slot);
+    Integer frameOv = null;
+    String modeOv = null;
+    Boolean taintedOv = null;
+    if (running) {
+      LiveFrame lf = slot.latestPlayFrame;
+      if (lf != null) {
+        frameOv = lf.frameNumber;
+      }
+    } else if (slot.tap != null) {
+      ViewerTap.Snapshot snap = slot.tap.latestSnapshot();
+      RegionRegistry.RegionSnapshot es = slot.entry != null ? slot.entry.snapshot() : null;
+      if (snap != null && (es == null || (snap.publishNanos - es.capturedNanos()) > 0L)) {
+        frameOv = snap.frameNumber;
+        modeOv = snap.mode;
+        taintedOv = snap.tainted;
+      }
+    }
+    return new RegionRegistry.RuntimeOverlay(
+        tool != null, tool, running, frameOv, modeOv, taintedOv);
+  }
+
+  private List<Map<String, Object>> buildRegionsList() {
+    if (registry == null) {
+      return List.of();
+    }
+    return registry.buildRegionsList(this::overlayFor);
+  }
+
+  private void onRegionMutatedLocked(String regionId) {
+    RegionSlot slot = regionSlots.get(regionId);
+    if (slot == null || slot.session == null) return;
+    slot.heavyCache = null;
+    slot.heavyCacheNanos = 0L;
+    if (slot.entry != null) {
+      slot.entry.refreshFromSession(true);
+    }
+    if (!isSlotPlayRunning(slot)) {
+      slot.tap.onFrameCompleted(slot.session, true);
+      publishStaticPlayPacketFromSession(slot);
+    } else if (slot.tap.connectedClients() > 0) {
+      slot.tap.onFrameCompleted(slot.session, true);
+    }
+  }
+
+  /** GET /api/regions (lock-free): lists all loaded regions without host filesystem paths. */
+  private void handleRegionsApi(HttpExchange ex) throws IOException {
+    if (!"GET".equalsIgnoreCase(ex.getRequestMethod())) {
+      ex.getResponseHeaders().set("Allow", "GET");
+      sendJson(ex, 405, Map.of("ok", false, "error", "Method not allowed"));
+      return;
+    }
+    Map<String, Object> out = new LinkedHashMap<>();
+    out.put("ok", true);
+    out.put("primary_region", primarySlot.id);
+    out.put("regions", buildRegionsList());
+    sendJson(ex, 200, out);
+  }
+
+  /** GET (lock-free) / POST /api/lockstep: inspect or update multi-region lockstep config. */
+  private void handleLockstepApi(HttpExchange ex) throws IOException {
+    if (registry == null) {
+      sendJson(ex, 500, Map.of("ok", false, "error", "No AgentSession bound"));
+      return;
+    }
+    String method = ex.getRequestMethod();
+    if ("GET".equalsIgnoreCase(method)) {
+      sendJson(ex, 200, registry.buildLockstepStatusPayload(this::overlayFor, false));
+      return;
+    }
+    if (!"POST".equalsIgnoreCase(method)) {
+      ex.getResponseHeaders().set("Allow", "GET, POST");
+      sendJson(ex, 405, Map.of("ok", false, "error", "Method not allowed"));
+      return;
+    }
+    byte[] raw;
+    try {
+      raw = readBoundedBytes(ex.getRequestBody(), MAX_SMALL_JSON_BYTES);
+    } catch (IllegalArgumentException e) {
+      sendJson(ex, 413, Map.of("ok", false, "error", e.getMessage()));
+      return;
+    }
+    String body = new String(raw, StandardCharsets.UTF_8);
+    Map<String, Object> req;
+    try {
+      req = body.isBlank() ? Map.of() : JsonUtil.parseObject(body);
+    } catch (RuntimeException e) {
+      sendJson(ex, 400, Map.of("ok", false, "error", "Invalid JSON body: " + e.getMessage()));
+      return;
+    }
+    try {
+      RegionRegistry.LockstepConfig next = registry.configureLockstep(req);
+      if (lockstepPlayRunning && (!next.enabled() || !next.members().equals(lockstepPlayMembers))) {
+        stopLockstepPlayLoop();
+      }
+      sendJson(ex, 200, registry.buildLockstepStatusPayload(this::overlayFor, false));
+    } catch (IllegalArgumentException e) {
+      sendJson(ex, 400, Map.of("ok", false, "error", e.getMessage()));
+    }
+  }
+
   // Heavy workbench fields (ROM map over the whole cart, call graph, struct detector, 80k+ asset
-  // transfers) are cached for a few seconds: an open Workbench tab used to recompute ~27 MB of JSON
-  // several times per second under the session lock, starving the agent.
+  // transfers) are cached for a few seconds per region: an open Workbench tab used to recompute
+  // ~27 MB of JSON several times per second under the session lock, starving the agent.
   private static final long HEAVY_TTL_NANOS = 8_000_000_000L;
   private static final int MAX_INSPECT_ASSET_TRANSFERS = 3000;
-  private Map<String, Object> heavyCache;
-  private long heavyCacheNanos;
 
   @SuppressWarnings("unchecked")
-  private Map<String, Object> heavyWorkbenchFields() throws IOException {
+  private Map<String, Object> heavyWorkbenchFields(RegionSlot slot) throws IOException {
     long now = System.nanoTime();
-    if (heavyCache != null && now - heavyCacheNanos < HEAVY_TTL_NANOS) {
-      return heavyCache;
+    if (slot.heavyCache != null && now - slot.heavyCacheNanos < HEAVY_TTL_NANOS) {
+      return slot.heavyCache;
     }
     Map<String, Object> m = new LinkedHashMap<>();
-    m.put("rom_map", session.romMap(Map.of()));
-    m.put("functions", session.functions(Map.of("limit", 90)));
-    m.put("structs", session.structs(Map.of()));
-    Map<String, Object> assets = new LinkedHashMap<>(session.assets());
+    m.put("rom_map", slot.session.romMap(Map.of()));
+    m.put("functions", slot.session.functions(Map.of("limit", 90)));
+    m.put("structs", slot.session.structs(Map.of()));
+    Map<String, Object> assets = new LinkedHashMap<>(slot.session.assets());
     if (assets.get("transfers") instanceof List<?> tr && tr.size() > MAX_INSPECT_ASSET_TRANSFERS) {
       assets.put("transfers", new ArrayList<>(tr.subList(tr.size() - MAX_INSPECT_ASSET_TRANSFERS, tr.size())));
       assets.put("transfers_truncated_for_ui", tr.size());
     }
     m.put("assets", assets);
-    heavyCache = m;
-    heavyCacheNanos = now;
+    slot.heavyCache = m;
+    slot.heavyCacheNanos = now;
     return m;
   }
 
   /**
-   * GET  /api/panels          -> {panels:[{key,plugin,id,title,slot,default_visible,refresh_ms}], visible:[...]}
-   * POST /api/panels {visible:[keys]} -> sets which plugin panels the console shows (hidden = never rendered).
+   * GET  /api/panels[?region=<id>]          -> {panels:[...], visible:[...]}
+   * POST /api/panels[?region=<id>] {visible:[keys]} -> sets visible plugin panels.
    * Lock-free; when no agent call is running the new selection is rendered + pushed immediately.
    */
   @SuppressWarnings("unchecked")
   private void handlePanelsApi(HttpExchange ex) throws IOException {
+    RegionSlot slot = resolveRegionSlot(ex);
+    if (slot == null) return;
     Map<String, Object> payload = new LinkedHashMap<>();
-    sylph.agent.PluginManager pm = session == null ? null : session.pluginsIfPresent();
+    sylph.agent.PluginManager pm = slot.session == null ? null : slot.session.pluginsIfPresent();
     if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
       byte[] rawBody;
       try {
@@ -447,26 +714,28 @@ public final class WebServer implements AutoCloseable {
         List<String> keys = new ArrayList<>();
         for (Object o : vis) keys.add(String.valueOf(o));
         pm.setVisiblePanels(keys);
-        if (toolsInFlight.get() == 0) {
-          synchronized (session) {
-            tap.onFrameCompleted(session, true);
+        if (slot.toolsInFlight.get() == 0) {
+          synchronized (slot.session) {
+            slot.tap.onFrameCompleted(slot.session, true);
           }
         }
       }
     }
     payload.put("panels", pm == null ? List.of() : pm.listPanels());
     payload.put("visible", pm == null ? List.of() : List.copyOf(pm.visiblePanels()));
-    if (session != null && session.snes().cart.header != null) {
-      payload.put("rom_title", session.snes().cart.header.name);
+    if (slot.session != null && slot.session.snes().cart.header != null) {
+      payload.put("rom_title", slot.session.snes().cart.header.name);
     }
     sendJson(ex, 200, payload);
   }
 
-  /** GET /api/plugins/logs?since=N&plugin=id (lock-free). */
+  /** GET /api/plugins/logs?since=N&plugin=id&region=<id> (lock-free). */
   private void handlePluginLogsApi(HttpExchange ex) throws IOException {
+    RegionSlot slot = resolveRegionSlot(ex);
+    if (slot == null) return;
     long since = 0;
     String plugin = null;
-    String q = ex.getRequestURI().getQuery();
+    String q = ex.getRequestURI().getRawQuery();
     if (q != null) {
       for (String kv : q.split("&")) {
         if (kv.startsWith("since=")) {
@@ -481,58 +750,66 @@ public final class WebServer implements AutoCloseable {
         }
       }
     }
-    sylph.agent.PluginManager pm = session == null ? null : session.pluginsIfPresent();
+    sylph.agent.PluginManager pm = slot.session == null ? null : slot.session.pluginsIfPresent();
     sendJson(ex, 200, pm == null ? Map.of("last_seq", 0, "lines", List.of()) : pm.logs(since, 500, plugin));
   }
 
   /**
-   * Lock-free cooperative cancel: flags the session so a long-running sylph_step / run_until /
-   * sim / plugin call stops at its next frame or call boundary (does NOT take the session lock).
+   * Lock-free cooperative cancel: flags the targeted region's session so a long-running sylph_step
+   * / run_until / sim / plugin call stops at its next boundary (does NOT take the session lock).
    */
   private void handleCancelApi(HttpExchange ex) throws IOException {
-    if (session != null) {
-      session.requestCancel();
+    RegionSlot slot = resolveRegionSlot(ex);
+    if (slot == null) return;
+    if (slot.session != null) {
+      slot.session.requestCancel();
     }
-    byte[] out = "{\"ok\":true,\"cancel_requested\":true}".getBytes(StandardCharsets.UTF_8);
-    ex.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
-    ex.sendResponseHeaders(200, out.length);
-    try (OutputStream os = ex.getResponseBody()) {
-      os.write(out);
+    Map<String, Object> out = new LinkedHashMap<>();
+    out.put("ok", true);
+    out.put("cancel_requested", true);
+    if (isMultiRegion() || queryParam(ex, "region") != null) {
+      out.put("region", slot.id);
     }
+    sendJson(ex, 200, out);
   }
 
   /**
-   * GET /api/status (lock-free): which tool holds the session, for how long, how many requests
-   * are queued behind it, and the latest published frame. Never blocks behind a long tool call.
+   * GET /api/status[?region=<id>] (lock-free): which tool holds the targeted session, for how long,
+   * how many requests are queued behind it, and the latest published frame. Never blocks behind a
+   * long tool call.
    */
   private void handleStatusApi(HttpExchange ex) throws IOException {
+    RegionSlot slot = resolveRegionSlot(ex);
+    if (slot == null) return;
     Map<String, Object> st = new LinkedHashMap<>();
-    String tool = currentTool;
+    String tool = slot.currentTool;
     st.put("busy", tool != null);
     st.put("running_tool", tool);
-    st.put("elapsed_ms", tool != null ? System.currentTimeMillis() - currentToolStartMs : 0);
-    st.put("queued", Math.max(0, toolsInFlight.get() - (tool != null ? 1 : 0)));
-    st.put("cancel_requested", session != null && session.isCancelRequested());
-    ViewerTap.Snapshot snap = tap.latestSnapshot();
+    st.put("elapsed_ms", tool != null ? System.currentTimeMillis() - slot.currentToolStartMs : 0);
+    st.put("queued", Math.max(0, slot.toolsInFlight.get() - (tool != null ? 1 : 0)));
+    st.put("cancel_requested", slot.session != null && slot.session.isCancelRequested());
+    ViewerTap.Snapshot snap = slot.tap.latestSnapshot();
     if (snap != null) {
       st.put("frame", snap.frameNumber);
       st.put("mode", snap.mode);
       st.put("tainted", snap.tainted);
       st.put("last_input", snap.lastInputSummary);
     }
-    if (session != null) {
-      st.put("rom_name", session.currentRomName());
-      String unsup = session.unsupportedCoprocessor();
+    if (slot.session != null) {
+      st.put("rom_name", slot.session.currentRomName());
+      String unsup = slot.session.unsupportedCoprocessor();
       if (unsup != null) {
         st.put("unsupported_coprocessor", unsup);
-        st.put("coprocessor_warning", session.coprocessorWarning());
+        st.put("coprocessor_warning", slot.session.coprocessorWarning());
       }
     }
-    sylph.agent.PluginManager pm = session == null ? null : session.pluginsIfPresent();
+    sylph.agent.PluginManager pm = slot.session == null ? null : slot.session.pluginsIfPresent();
     if (pm != null) {
       Object lastSeq = pm.logs(Long.MAX_VALUE, 1, null).get("last_seq");
       st.put("plugin_log_last_seq", lastSeq);
     }
+    st.put("primary_region", primarySlot.id);
+    st.put("regions", buildRegionsList());
     sendJson(ex, 200, st);
   }
 
@@ -558,7 +835,10 @@ public final class WebServer implements AutoCloseable {
   @Override
   public void close() {
     closed = true;
-    stopPlayLoop();
+    stopLockstepPlayLoop();
+    for (RegionSlot slot : regionSlots.values()) {
+      stopPlayLoop(slot);
+    }
     server.stop(0);
     executor.shutdownNow();
     watchdog.shutdownNow();
@@ -578,6 +858,7 @@ public final class WebServer implements AutoCloseable {
   }
 
   private void handleIndex(HttpExchange ex) throws IOException {
+    if (resolveRegionSlot(ex) == null) return;
     String tpl = loadWebResource("workbench.html");
     String css = loadWebResource("workbench.css");
     String js = loadWebResource("workbench.js");
@@ -592,7 +873,9 @@ public final class WebServer implements AutoCloseable {
   }
 
   private void handleFramePng(HttpExchange ex) throws IOException {
-    ViewerTap.Snapshot snap = tap.latestSnapshot();
+    RegionSlot slot = resolveRegionSlot(ex);
+    if (slot == null) return;
+    ViewerTap.Snapshot snap = slot.tap.latestSnapshot();
     byte[] png = encodePng(snap != null ? snap.argbPixels : new int[256 * 224], 256, 224);
     ex.getResponseHeaders().set("Content-Type", "image/png");
     ex.getResponseHeaders().set("Cache-Control", "no-store");
@@ -603,11 +886,13 @@ public final class WebServer implements AutoCloseable {
   }
 
   private void handleSessionsApi(HttpExchange ex) throws IOException {
-    ViewerTap.Snapshot snap = tap.latestSnapshot();
+    RegionSlot slot = resolveRegionSlot(ex);
+    if (slot == null) return;
+    ViewerTap.Snapshot snap = slot.tap.latestSnapshot();
     Map<String, Object> payload = new LinkedHashMap<>();
-    payload.put("connected_clients", tap.connectedClients());
-    payload.put("published_frames", tap.publishedFrames());
-    payload.put("skipped_frames", tap.skippedFrames());
+    payload.put("connected_clients", slot.tap.connectedClients());
+    payload.put("published_frames", slot.tap.publishedFrames());
+    payload.put("skipped_frames", slot.tap.skippedFrames());
     if (snap != null) {
       payload.put("frame", snap.frameNumber);
       payload.put("session", snap.sessionName);
@@ -616,6 +901,8 @@ public final class WebServer implements AutoCloseable {
       payload.put("last_input", snap.lastInputSummary);
       payload.put("observation", snap.observation);
     }
+    payload.put("primary_region", primarySlot.id);
+    payload.put("regions", buildRegionsList());
     byte[] body = JsonUtil.toJson(payload).getBytes(StandardCharsets.UTF_8);
     ex.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
     ex.sendResponseHeaders(200, body.length);
@@ -712,97 +999,158 @@ public final class WebServer implements AutoCloseable {
   }
 
   private void handleToolApi(HttpExchange ex) throws IOException {
-    if (session == null) {
-      byte[] err = "{\"ok\":false,\"error\":\"No AgentSession bound\"}".getBytes(StandardCharsets.UTF_8);
-      ex.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
-      ex.getResponseHeaders().set("Cache-Control", "no-store");
-      ex.sendResponseHeaders(500, err.length);
-      try (OutputStream os = ex.getResponseBody()) {
-        os.write(err);
-      }
+    if (primarySlot.session == null || registry == null) {
+      sendJson(ex, 500, Map.of("ok", false, "error", "No AgentSession bound"));
       return;
     }
     String reqBody = new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-    String respJson = null;
     String toolName = "?";
     Map<String, Object> parsedReq = null;
+    boolean hasId = false;
+    Object reqId = null;
     boolean noWait = false;
     long timeoutMs = 0;
     try {
       parsedReq = JsonUtil.parseObject(reqBody);
+      if (parsedReq.containsKey("id")) {
+        hasId = true;
+        reqId = parsedReq.get("id");
+      }
       toolName = String.valueOf(parsedReq.getOrDefault("tool", parsedReq.getOrDefault("cmd", "sylph_observe")));
       noWait = Boolean.FALSE.equals(parsedReq.get("wait"));
       if (parsedReq.get("timeout_ms") instanceof Number n) {
         timeoutMs = n.longValue();
       }
-    } catch (RuntimeException ignored) {
-      // handleJsonLine reports the parse error
+    } catch (RuntimeException e) {
+      sendJson(ex, 200, Map.of("ok", false, "error", e.getMessage() != null ? e.getMessage() : "Invalid JSON"));
+      return;
     }
+
+    JsonLinesCli.ParsedRegionCall parsedCall =
+        JsonLinesCli.extractRegionCall(parsedReq, toolName, registry);
+    String rawRegion = parsedCall.regionExplicit() ? parsedCall.regionId() : null;
+    boolean regionExplicit = parsedCall.regionExplicit();
+    if (!regionExplicit) {
+      try {
+        String qRegion = queryParam(ex, "region");
+        if (qRegion != null) {
+          rawRegion = qRegion;
+          regionExplicit = true;
+        }
+      } catch (IllegalArgumentException e) {
+        sendJson(ex, 400, Map.of("ok", false, "error", "Invalid URL encoding in query string"));
+        return;
+      }
+    }
+
+    if (RegionRegistry.isLockstepTool(toolName)) {
+      String explicitResolvedId = null;
+      if (regionExplicit) {
+        RegionSlot checkSlot = resolveRegionByRawId(ex, rawRegion);
+        if (checkSlot == null) return;
+        explicitResolvedId = checkSlot.id;
+      }
+      handleLockstepToolApi(
+          ex, toolName, parsedCall.args(), hasId, reqId, explicitResolvedId, noWait, timeoutMs);
+      return;
+    }
+
+    RegionSlot slot = regionExplicit ? resolveRegionByRawId(ex, rawRegion) : primarySlot;
+    if (slot == null) return;
+
     boolean pausePlay = shouldPausePlayForTool(toolName, parsedReq);
-    String busyTool = currentTool;
+    String busyTool = slot.currentTool;
+    String respJson;
     if (noWait && busyTool != null) {
       Map<String, Object> busy = new LinkedHashMap<>();
+      if (hasId) busy.put("id", reqId);
       busy.put("ok", false);
       busy.put("busy", true);
       busy.put("error", "session busy: " + busyTool + " running for "
-          + (System.currentTimeMillis() - currentToolStartMs) + " ms (POST /api/cancel to stop it)");
+          + (System.currentTimeMillis() - slot.currentToolStartMs) + " ms (POST /api/cancel to stop it)");
       busy.put("running_tool", busyTool);
-      busy.put("elapsed_ms", System.currentTimeMillis() - currentToolStartMs);
-      busy.put("queued", Math.max(0, toolsInFlight.get() - 1));
+      busy.put("elapsed_ms", System.currentTimeMillis() - slot.currentToolStartMs);
+      busy.put("queued", Math.max(0, slot.toolsInFlight.get() - 1));
+      if (regionExplicit || isMultiRegion()) {
+        busy.put("region", slot.id);
+      }
       respJson = JsonUtil.toJson(busy);
     } else {
-      toolsInFlight.incrementAndGet();
+      slot.toolsInFlight.incrementAndGet();
       try {
         // Pause real-time Play Mode BEFORE taking the session lock whenever an agent/tool
-        // mutates the live timeline (step, state load/import/rewind/scrub, poke, etc.) so
-        // runPlayLoop() can never interleave frames or run away past an agent-parked state.
-        if (pausePlay && playRunning) {
-          stopPlayLoop();
+        // mutates the live timeline so runPlayLoop() / runLockstepPlayLoop() can never interleave.
+        if (pausePlay) {
+          if (lockstepPlayRunning && lockstepPlayMembers.contains(slot.id)) {
+            stopLockstepPlayLoop();
+          }
+          if (slot.playRunning) {
+            stopPlayLoop(slot);
+          }
         }
-        synchronized (session) {
+        synchronized (slot.session) {
           long seq = callSeq.incrementAndGet();
-          currentCallSeq = seq;
-          currentTool = toolName;
-          currentToolStartMs = System.currentTimeMillis();
+          slot.currentCallSeq = seq;
+          slot.currentTool = toolName;
+          slot.currentToolStartMs = System.currentTimeMillis();
           java.util.concurrent.ScheduledFuture<?> timer = null;
           java.util.concurrent.atomic.AtomicBoolean fired = new java.util.concurrent.atomic.AtomicBoolean();
           if (timeoutMs > 0) {
             timer = watchdog.schedule(() -> {
-              if (currentCallSeq == seq && currentTool != null) {
+              if (slot.currentCallSeq == seq && slot.currentTool != null) {
                 fired.set(true);
-                session.requestCancel();
+                slot.session.requestCancel();
               }
             }, timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS);
           }
+          Map<String, Object> response = new LinkedHashMap<>();
           try {
-            respJson = sylph.agent.JsonLinesCli.handleJsonLine(session, reqBody);
+            slot.session.clearCancel();
+            Map<String, Object> result =
+                JsonLinesCli.dispatchTool(slot.session, toolName, parsedCall.args());
             if ("sylph_reload_rom".equalsIgnoreCase(toolName) || "reload_rom".equalsIgnoreCase(toolName)) {
-              heavyCache = null;
-              heavyCacheNanos = 0L;
+              slot.heavyCache = null;
+              slot.heavyCacheNanos = 0L;
             }
-            if (!playRunning) {
-              tap.onFrameCompleted(session, true);
-              publishStaticPlayPacketFromSession();
-            } else if (tap.connectedClients() > 0) {
-              tap.onFrameCompleted(session, true);
+            if (slot.entry != null) {
+              slot.entry.refreshFromSession(true);
             }
+            if (!isSlotPlayRunning(slot)) {
+              slot.tap.onFrameCompleted(slot.session, true);
+              publishStaticPlayPacketFromSession(slot);
+            } else if (slot.tap.connectedClients() > 0) {
+              slot.tap.onFrameCompleted(slot.session, true);
+            }
+            if (hasId) response.put("id", reqId);
+            response.put("ok", true);
+            response.put("tool", toolName);
+            if (regionExplicit || isMultiRegion()) {
+              response.put("region", slot.id);
+            }
+            response.put("result", result);
+          } catch (Exception e) {
+            if (hasId) response.put("id", reqId);
+            response.put("ok", false);
+            if (regionExplicit || isMultiRegion()) {
+              response.put("region", slot.id);
+            }
+            response.put("error", e.getMessage());
           } finally {
             if (timer != null) {
               timer.cancel(false);
             }
-            currentTool = null;
+            slot.currentTool = null;
           }
           if (fired.get()) {
-            String trimmed = respJson.trim();
-            if ("{}".equals(trimmed)) {
-              respJson = "{\"timeout_ms_reached\":true}";
-            } else {
-              respJson = respJson.replaceFirst("^\\{", "{\"timeout_ms_reached\":true,");
-            }
+            Map<String, Object> withTimeout = new LinkedHashMap<>();
+            withTimeout.put("timeout_ms_reached", true);
+            withTimeout.putAll(response);
+            response = withTimeout;
           }
+          respJson = JsonUtil.toJson(response);
         }
       } finally {
-        toolsInFlight.decrementAndGet();
+        slot.toolsInFlight.decrementAndGet();
       }
     }
     byte[] out = respJson.getBytes(StandardCharsets.UTF_8);
@@ -813,14 +1161,166 @@ public final class WebServer implements AutoCloseable {
     }
   }
 
+  private void handleLockstepToolApi(
+      HttpExchange ex,
+      String toolName,
+      Map<String, Object> args,
+      boolean hasId,
+      Object reqId,
+      String explicitRegionId,
+      boolean noWait,
+      long timeoutMs) throws IOException {
+    Map<String, Object> safeArgs = args == null ? Map.of() : args;
+    String op = safeArgs.get("op") != null
+        ? String.valueOf(safeArgs.get("op")).trim().toLowerCase(Locale.ROOT)
+        : "status";
+    if (op.isEmpty()) op = "status";
+
+    List<RegionRegistry.RegionEntry> participants;
+    try {
+      participants = new ArrayList<>(registry.resolveLockstepParticipants(safeArgs));
+    } catch (IllegalArgumentException e) {
+      Map<String, Object> err = new LinkedHashMap<>();
+      if (hasId) err.put("id", reqId);
+      err.put("ok", false);
+      if (explicitRegionId != null) err.put("region", explicitRegionId);
+      err.put("error", e.getMessage());
+      sendJson(ex, 200, err);
+      return;
+    }
+    participants.sort(Comparator.comparing(e -> e.id));
+    List<RegionSlot> partSlots = new ArrayList<>(participants.size());
+    for (RegionRegistry.RegionEntry pe : participants) {
+      RegionSlot ps = regionSlots.get(pe.id);
+      if (ps != null) partSlots.add(ps);
+    }
+
+    if (noWait) {
+      for (RegionSlot ps : partSlots) {
+        String busyTool = ps.currentTool;
+        if (busyTool != null) {
+          Map<String, Object> busy = new LinkedHashMap<>();
+          if (hasId) busy.put("id", reqId);
+          busy.put("ok", false);
+          busy.put("busy", true);
+          busy.put("region", ps.id);
+          busy.put("error", "region '" + ps.id + "' busy: " + busyTool + " running for "
+              + (System.currentTimeMillis() - ps.currentToolStartMs) + " ms");
+          busy.put("running_tool", busyTool);
+          busy.put("elapsed_ms", System.currentTimeMillis() - ps.currentToolStartMs);
+          busy.put("queued", Math.max(0, ps.toolsInFlight.get() - 1));
+          sendJson(ex, 200, busy);
+          return;
+        }
+      }
+    }
+
+    for (RegionSlot ps : partSlots) {
+      ps.toolsInFlight.incrementAndGet();
+    }
+    Map<String, Object> response = new LinkedHashMap<>();
+    try {
+      if ("step".equals(op) || "load_pair".equals(op)) {
+        if (lockstepPlayRunning) {
+          stopLockstepPlayLoop();
+        }
+        for (RegionSlot ps : partSlots) {
+          if (ps.playRunning) {
+            stopPlayLoop(ps);
+          }
+        }
+      }
+      if ("configure".equals(op)) {
+        try {
+          RegionRegistry.LockstepConfig next = registry.configureLockstep(safeArgs);
+          if (lockstepPlayRunning && (!next.enabled() || !next.members().equals(lockstepPlayMembers))) {
+            stopLockstepPlayLoop();
+          }
+          RegionRegistry.withLocksVoid(registry.entries(), () -> {
+            for (RegionRegistry.RegionEntry e : registry.entries()) {
+              e.refreshFromSession(true);
+            }
+          });
+          Map<String, Object> result = registry.buildLockstepStatusPayload(this::overlayFor, true);
+          if (hasId) response.put("id", reqId);
+          response.put("ok", true);
+          response.put("tool", toolName);
+          if (explicitRegionId != null) response.put("region", explicitRegionId);
+          response.put("result", result);
+        } catch (Exception e) {
+          if (hasId) response.put("id", reqId);
+          response.put("ok", false);
+          if (explicitRegionId != null) response.put("region", explicitRegionId);
+          response.put("error", e.getMessage());
+        }
+      } else {
+        long seq = callSeq.incrementAndGet();
+        java.util.concurrent.atomic.AtomicBoolean fired = new java.util.concurrent.atomic.AtomicBoolean();
+        Map<String, Object> inner = RegionRegistry.withLocks(participants, () -> {
+          long nowMs = System.currentTimeMillis();
+          for (RegionSlot ps : partSlots) {
+            ps.currentCallSeq = seq;
+            ps.currentTool = toolName;
+            ps.currentToolStartMs = nowMs;
+          }
+          java.util.concurrent.ScheduledFuture<?> timer = null;
+          if (timeoutMs > 0 && !partSlots.isEmpty()) {
+            timer = watchdog.schedule(() -> {
+              fired.set(true);
+              for (RegionSlot ps : partSlots) {
+                if (ps.currentCallSeq == seq && ps.currentTool != null) {
+                  ps.session.requestCancel();
+                }
+              }
+            }, timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS);
+          }
+          Map<String, Object> r = new LinkedHashMap<>();
+          try {
+            Map<String, Object> result =
+                registry.dispatchLockstep(safeArgs, this::overlayFor, this::onRegionMutatedLocked);
+            if (hasId) r.put("id", reqId);
+            r.put("ok", true);
+            r.put("tool", toolName);
+            if (explicitRegionId != null) r.put("region", explicitRegionId);
+            r.put("result", result);
+          } catch (Exception e) {
+            if (hasId) r.put("id", reqId);
+            r.put("ok", false);
+            if (explicitRegionId != null) r.put("region", explicitRegionId);
+            r.put("error", e.getMessage());
+          } finally {
+            if (timer != null) {
+              timer.cancel(false);
+            }
+            for (RegionSlot ps : partSlots) {
+              ps.currentTool = null;
+            }
+          }
+          return r;
+        });
+        if (fired.get()) {
+          response.put("timeout_ms_reached", true);
+        }
+        response.putAll(inner);
+      }
+    } finally {
+      for (RegionSlot ps : partSlots) {
+        ps.toolsInFlight.decrementAndGet();
+      }
+    }
+    sendJson(ex, 200, response);
+  }
+
   @SuppressWarnings("unchecked")
   private void handleInspectApi(HttpExchange ex) throws IOException {
+    RegionSlot slot = resolveRegionSlot(ex);
+    if (slot == null) return;
     Map<String, Object> payload = new LinkedHashMap<>();
     int palIdx = 0;
     boolean fastMode = false;
     Integer clickX = null;
     Integer clickY = null;
-    String query = ex.getRequestURI().getQuery();
+    String query = ex.getRequestURI().getRawQuery();
     if (query != null) {
       for (String kv : query.split("&")) {
         if (kv.startsWith("palette=")) {
@@ -841,6 +1341,7 @@ public final class WebServer implements AutoCloseable {
       }
     }
 
+    AgentSession session = slot.session;
     if (session != null && clickX != null && clickY != null) {
       Map<String, Object> pt;
       synchronized (session) {
@@ -947,7 +1448,7 @@ public final class WebServer implements AutoCloseable {
 
         payload.put("map", session.map("auto", null, 32, 24, 0x40, true));
         if (!fastMode) {
-          payload.putAll(heavyWorkbenchFields());
+          payload.putAll(heavyWorkbenchFields(slot));
         }
         payload.put("timetravel", session.getTimeTravelAndTrajectoryMap());
         payload.put("audio_dsp", session.getAudioDspSnapshot());
@@ -955,7 +1456,7 @@ public final class WebServer implements AutoCloseable {
         payload.put("fast_mode", fastMode);
       }
     } else {
-      ViewerTap.Snapshot snap = tap.latestSnapshot();
+      ViewerTap.Snapshot snap = slot.tap.latestSnapshot();
       if (snap != null) {
         payload.put("frame", snap.frameNumber);
         payload.put("observation", snap.observation);
@@ -983,7 +1484,9 @@ public final class WebServer implements AutoCloseable {
   }
 
   private void handleSse(HttpExchange ex) throws IOException {
-    String onceParam = ex.getRequestURI().getQuery();
+    RegionSlot slot = resolveRegionSlot(ex);
+    if (slot == null) return;
+    String onceParam = ex.getRequestURI().getRawQuery();
     boolean singleShot = onceParam != null && onceParam.contains("once=1");
     if (!singleShot && !tryAcquireStreamSlot(ex)) {
       return;
@@ -995,12 +1498,12 @@ public final class WebServer implements AutoCloseable {
     ex.getResponseHeaders().set("Connection", "keep-alive");
     ex.sendResponseHeaders(200, 0);
 
-    tap.onClientConnected();
+    slot.tap.onClientConnected();
     try (OutputStream os = ex.getResponseBody()) {
       long lastSentSeq = -1L;
       Map<String, Long> sentPanelRevs = new java.util.HashMap<>();
       while (!Thread.currentThread().isInterrupted()) {
-        ViewerTap.Snapshot snap = tap.latestSnapshot();
+        ViewerTap.Snapshot snap = slot.tap.latestSnapshot();
         if (snap != null && (snap.publishSeq != lastSentSeq || singleShot)) {
           lastSentSeq = snap.publishSeq;
           String eventJson = buildSsePayload(snap, sentPanelRevs);
@@ -1016,7 +1519,7 @@ public final class WebServer implements AutoCloseable {
     } catch (IOException | InterruptedException ignored) {
       // Client disconnected
     } finally {
-      tap.onClientDisconnected();
+      slot.tap.onClientDisconnected();
       if (!singleShot) {
         activeStreamClients.decrementAndGet();
       }
@@ -1108,24 +1611,16 @@ public final class WebServer implements AutoCloseable {
     }
   }
 
-  private final Object playLifecycleLock = new Object();
-  private final Object playFrameLock = new Object();
   private volatile boolean closed = false;
-  private volatile boolean playRunning = false;
-  private volatile long playGeneration = 0L;
-  private volatile int playTargetFps = 60;
-  private volatile boolean playAudioEnabled = true;
-  private volatile int playP1Mask = 0;
-  private volatile int playP2Mask = 0;
-  private final AtomicInteger playStreamClients = new AtomicInteger(0);
-  private volatile long playLastClientMs = 0L;
-  private final LiveFrame[] playRing = new LiveFrame[PLAY_RING_SIZE];
-  private volatile LiveFrame latestPlayFrame = null;
-  private final AtomicLong playFrameSeq = new AtomicLong(0);
-  private Thread playLoopThread = null;
+  private final Object lockstepLifecycleLock = new Object();
+  private volatile boolean lockstepPlayRunning = false;
+  private volatile long lockstepPlayGeneration = 0L;
+  private volatile List<String> lockstepPlayMembers = List.of();
+  private volatile int lockstepPlayTargetFps = 60;
+  private Thread lockstepPlayThread = null;
 
   /**
-   * Password-guarded on-demand ROM reload/swap endpoint (`POST /api/rom/swap`).
+   * Password-guarded on-demand ROM reload/swap endpoint (`POST /api/rom/swap[?region=<id>]`).
    * Supports:
    * 1) `application/json`: `{ path?, mode?, slot?, keep_state?, allow_rom_mismatch? }`
    * 2) `application/octet-stream`: raw ROM upload (32 KiB..16 MiB) with headers
@@ -1136,6 +1631,9 @@ public final class WebServer implements AutoCloseable {
       sendJson(ex, 405, Map.of("ok", false, "error", "Method not allowed"));
       return;
     }
+    RegionSlot slot = resolveRegionSlot(ex);
+    if (slot == null) return;
+    AgentSession session = slot.session;
     if (session == null) {
       sendJson(ex, 500, Map.of("ok", false, "error", "No AgentSession bound"));
       return;
@@ -1183,14 +1681,14 @@ public final class WebServer implements AutoCloseable {
 
         Path rawSwappedDir = (session.kb() != null && session.kb().rootDir() != null)
             ? session.kb().rootDir().resolve("swapped")
-            : Path.of(System.getProperty("java.io.tmpdir"), "sylph-swapped");
+            : Path.of(System.getProperty("java.io.tmpdir"), "sylph-swapped-" + slot.id);
         final Path swappedDir = rawSwappedDir.toAbsolutePath().normalize();
         Path targetPath = swappedDir.resolve(safeName).normalize();
         if (!targetPath.startsWith(swappedDir)) {
           throw new IllegalArgumentException("Invalid upload target path");
         }
 
-        reloadRes = runSerializedRomSwap(mode, () -> {
+        reloadRes = runSerializedRomSwap(slot, mode, () -> {
           session.validateReloadBytes(rawBytes, swapArgs);
           writeBytesAtomically(swappedDir, targetPath, rawBytes);
           return session.reloadRomBytes(rawBytes, targetPath, swapArgs);
@@ -1219,11 +1717,14 @@ public final class WebServer implements AutoCloseable {
 
         Map<String, Object> normalizedReq = new LinkedHashMap<>(req);
         normalizedReq.put("path", resolvedPath.toString());
-        reloadRes = runSerializedRomSwap(mode, () -> session.reloadRom(normalizedReq));
+        reloadRes = runSerializedRomSwap(slot, mode, () -> session.reloadRom(normalizedReq));
       }
 
       Map<String, Object> resp = new LinkedHashMap<>();
       resp.put("ok", true);
+      if (isMultiRegion() || queryParam(ex, "region") != null) {
+        resp.put("region", slot.id);
+      }
       resp.putAll(reloadRes);
       sendJson(ex, 200, resp);
     } catch (IllegalArgumentException e) {
@@ -1243,32 +1744,31 @@ public final class WebServer implements AutoCloseable {
     Map<String, Object> run() throws IOException;
   }
 
-  private Map<String, Object> runSerializedRomSwap(String mode, RomSwapAction action) throws IOException {
-    toolsInFlight.incrementAndGet();
+  private Map<String, Object> runSerializedRomSwap(RegionSlot slot, String mode, RomSwapAction action)
+      throws IOException {
+    slot.toolsInFlight.incrementAndGet();
     try {
-      if ("load_state".equals(mode) && playRunning) {
-        stopPlayLoop();
+      if ("load_state".equals(mode)) {
+        if (lockstepPlayRunning && lockstepPlayMembers.contains(slot.id)) {
+          stopLockstepPlayLoop();
+        }
+        if (slot.playRunning) {
+          stopPlayLoop(slot);
+        }
       }
-      synchronized (session) {
-        currentTool = "sylph_reload_rom";
-        currentToolStartMs = System.currentTimeMillis();
+      synchronized (slot.session) {
+        slot.currentTool = "sylph_reload_rom";
+        slot.currentToolStartMs = System.currentTimeMillis();
         try {
           Map<String, Object> res = action.run();
-          heavyCache = null;
-          heavyCacheNanos = 0L;
-          if (!playRunning) {
-            tap.onFrameCompleted(session, true);
-            publishStaticPlayPacketFromSession();
-          } else if (tap.connectedClients() > 0) {
-            tap.onFrameCompleted(session, true);
-          }
+          onRegionMutatedLocked(slot.id);
           return res;
         } finally {
-          currentTool = null;
+          slot.currentTool = null;
         }
       }
     } finally {
-      toolsInFlight.decrementAndGet();
+      slot.toolsInFlight.decrementAndGet();
     }
   }
 
@@ -1424,12 +1924,44 @@ public final class WebServer implements AutoCloseable {
     return stem + ext;
   }
 
+  private List<RegionSlot> resolveLockstepSlotsOrSendError(HttpExchange ex) throws IOException {
+    if (registry == null) {
+      sendJson(ex, 400, Map.of("ok", false, "error", "Lockstep is not enabled"));
+      return null;
+    }
+    RegionRegistry.LockstepConfig cfg = registry.lockstepConfig();
+    if (!cfg.enabled() || cfg.members().size() < 2) {
+      sendJson(ex, 400, Map.of("ok", false, "error", "Lockstep is not enabled"));
+      return null;
+    }
+    List<RegionSlot> out = new ArrayList<>(cfg.members().size());
+    for (String id : cfg.members()) {
+      RegionSlot s = regionSlots.get(id);
+      if (s != null) out.add(s);
+    }
+    if (out.isEmpty()) {
+      sendJson(ex, 400, Map.of("ok", false, "error", "Lockstep has no active members"));
+      return null;
+    }
+    return out;
+  }
+
   /**
-   * Lock-free live joypad state update for human Play Mode (`POST /api/play/input`).
+   * Lock-free live joypad state update for human Play Mode
+   * (`GET` / `POST /api/play/input[?region=<id>|lockstep|all]`).
    * Never blocks on `synchronized (session)` so keyboard presses register in sub-millisecond time.
    */
   private void handlePlayInputApi(HttpExchange ex) throws IOException {
-    if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
+    String rawRegion;
+    try {
+      rawRegion = queryParam(ex, "region");
+    } catch (IllegalArgumentException e) {
+      sendJson(ex, 400, Map.of("ok", false, "error", "Invalid URL encoding in query string"));
+      return;
+    }
+    Map<String, Object> req = Map.of();
+    boolean isPost = "POST".equalsIgnoreCase(ex.getRequestMethod());
+    if (isPost) {
       byte[] raw;
       try {
         raw = readBoundedBytes(ex.getRequestBody(), MAX_SMALL_JSON_BYTES);
@@ -1440,32 +1972,94 @@ public final class WebServer implements AutoCloseable {
       String body = new String(raw, StandardCharsets.UTF_8);
       if (!body.isBlank()) {
         try {
-          Map<String, Object> req = JsonUtil.parseObject(body);
-          if (req.get("p1_mask") instanceof Number n) {
-            playP1Mask = n.intValue() & 0x0FFF;
-          }
-          if (req.get("p2_mask") instanceof Number n) {
-            playP2Mask = n.intValue() & 0x0FFF;
-          }
-          playLastClientMs = System.currentTimeMillis();
+          req = JsonUtil.parseObject(body);
         } catch (RuntimeException e) {
           sendJson(ex, 400, Map.of("ok", false, "error", "Invalid input JSON: " + e.getMessage()));
           return;
         }
       }
     }
-    sendJson(ex, 200, Map.of("ok", true, "p1_mask", playP1Mask, "p2_mask", playP2Mask));
+
+    String regionNorm = rawRegion == null ? null : rawRegion.trim().toLowerCase(Locale.ROOT);
+    boolean wantAll = "all".equals(regionNorm);
+    boolean wantLockstep = "lockstep".equals(regionNorm) || Boolean.TRUE.equals(req.get("lockstep"));
+
+    List<RegionSlot> targets;
+    boolean isBroadcast = false;
+    RegionSlot singleSlot = null;
+    if (wantAll) {
+      targets = new ArrayList<>(regionSlots.values());
+      isBroadcast = true;
+    } else if (wantLockstep) {
+      targets = resolveLockstepSlotsOrSendError(ex);
+      if (targets == null) return;
+      isBroadcast = true;
+    } else {
+      singleSlot = resolveRegionByRawId(ex, rawRegion);
+      if (singleSlot == null) return;
+      RegionRegistry.LockstepConfig cfg = registry != null ? registry.lockstepConfig() : null;
+      if (isPost && cfg != null && cfg.enabled() && cfg.broadcastInput()
+          && cfg.members().contains(singleSlot.id)) {
+        targets = new ArrayList<>(cfg.members().size());
+        for (String id : cfg.members()) {
+          RegionSlot s = regionSlots.get(id);
+          if (s != null) targets.add(s);
+        }
+        isBroadcast = targets.size() > 1;
+      } else {
+        targets = List.of(singleSlot);
+      }
+    }
+
+    if (isPost) {
+      Integer p1 = req.get("p1_mask") instanceof Number n ? (n.intValue() & 0x0FFF) : null;
+      Integer p2 = req.get("p2_mask") instanceof Number n ? (n.intValue() & 0x0FFF) : null;
+      long now = System.currentTimeMillis();
+      for (RegionSlot t : targets) {
+        if (p1 != null) t.playP1Mask = p1;
+        if (p2 != null) t.playP2Mask = p2;
+        t.playLastClientMs = now;
+      }
+    }
+
+    RegionSlot rep = singleSlot != null ? singleSlot : targets.get(0);
+    Map<String, Object> out = new LinkedHashMap<>();
+    out.put("ok", true);
+    out.put("p1_mask", rep.playP1Mask);
+    out.put("p2_mask", rep.playP2Mask);
+    if (isBroadcast || wantAll || wantLockstep) {
+      List<String> ids = new ArrayList<>(targets.size());
+      Map<String, Object> masks = new LinkedHashMap<>();
+      for (RegionSlot t : targets) {
+        ids.add(t.id);
+        masks.put(t.id, Map.of("p1_mask", t.playP1Mask, "p2_mask", t.playP2Mask));
+      }
+      out.put("broadcast", true);
+      out.put("targets", ids);
+      out.put("masks", masks);
+    }
+    sendJson(ex, 200, out);
   }
 
   /**
-   * Start/pause/configure real-time 60 FPS Play Mode (`GET` / `POST /api/play/control`).
+   * Start/pause/configure real-time 60 FPS Play Mode
+   * (`GET` / `POST /api/play/control[?region=<id>|lockstep|all]`).
    */
   private void handlePlayControlApi(HttpExchange ex) throws IOException {
-    if (session == null) {
+    if (primarySlot.session == null) {
       sendJson(ex, 500, Map.of("ok", false, "error", "No AgentSession bound"));
       return;
     }
-    if ("POST".equalsIgnoreCase(ex.getRequestMethod())) {
+    String rawRegion;
+    try {
+      rawRegion = queryParam(ex, "region");
+    } catch (IllegalArgumentException e) {
+      sendJson(ex, 400, Map.of("ok", false, "error", "Invalid URL encoding in query string"));
+      return;
+    }
+    Map<String, Object> req = Map.of();
+    boolean isPost = "POST".equalsIgnoreCase(ex.getRequestMethod());
+    if (isPost) {
       byte[] raw;
       try {
         raw = readBoundedBytes(ex.getRequestBody(), MAX_SMALL_JSON_BYTES);
@@ -1474,66 +2068,207 @@ public final class WebServer implements AutoCloseable {
         return;
       }
       String body = new String(raw, StandardCharsets.UTF_8);
-      Map<String, Object> req = body.isBlank() ? Map.of() : JsonUtil.parseObject(body);
-      playLastClientMs = System.currentTimeMillis();
-      if (req.get("fps") instanceof Number n) {
-        playTargetFps = Math.max(15, Math.min(120, n.intValue()));
-      } else if (req.get("speed") instanceof Number n) {
-        int fps = (int) Math.round(60.0 * n.doubleValue());
-        playTargetFps = Math.max(15, Math.min(120, fps));
+      if (!body.isBlank()) {
+        try {
+          req = JsonUtil.parseObject(body);
+        } catch (RuntimeException e) {
+          sendJson(ex, 400, Map.of("ok", false, "error", "Invalid control JSON: " + e.getMessage()));
+          return;
+        }
       }
-      if (req.get("audio") instanceof Boolean b) {
-        playAudioEnabled = b;
+    }
+
+    String regionNorm = rawRegion == null ? null : rawRegion.trim().toLowerCase(Locale.ROOT);
+    boolean wantAll = "all".equals(regionNorm);
+    boolean wantLockstep = "lockstep".equals(regionNorm) || Boolean.TRUE.equals(req.get("lockstep"));
+
+    Integer newFps = null;
+    if (req.get("fps") instanceof Number n) {
+      newFps = Math.max(15, Math.min(120, n.intValue()));
+    } else if (req.get("speed") instanceof Number n) {
+      newFps = Math.max(15, Math.min(120, (int) Math.round(60.0 * n.doubleValue())));
+    }
+    Boolean newAudio = req.get("audio") instanceof Boolean b ? b : null;
+    Integer newP1 = req.get("p1_mask") instanceof Number n ? (n.intValue() & 0x0FFF) : null;
+    Integer newP2 = req.get("p2_mask") instanceof Number n ? (n.intValue() & 0x0FFF) : null;
+    Boolean newRunning = req.get("running") instanceof Boolean b ? b : null;
+    long now = System.currentTimeMillis();
+
+    if (wantAll || wantLockstep) {
+      List<RegionSlot> targets;
+      if (wantAll) {
+        targets = new ArrayList<>(regionSlots.values());
+      } else {
+        targets = resolveLockstepSlotsOrSendError(ex);
+        if (targets == null) return;
       }
-      if (req.get("p1_mask") instanceof Number n) {
-        playP1Mask = n.intValue() & 0x0FFF;
+      if (isPost) {
+        List<String> targetIdList = new ArrayList<>(targets.size());
+        for (RegionSlot t : targets) {
+          targetIdList.add(t.id);
+          t.playLastClientMs = now;
+          if (newFps != null) t.playTargetFps = newFps;
+          if (newAudio != null) t.playAudioEnabled = newAudio;
+          if (newP1 != null) t.playP1Mask = newP1;
+          if (newP2 != null) t.playP2Mask = newP2;
+        }
+        if (newFps != null) {
+          lockstepPlayTargetFps = newFps;
+        }
+        if (newRunning != null) {
+          RegionRegistry.LockstepConfig cfg = registry != null ? registry.lockstepConfig() : null;
+          if (wantLockstep) {
+            if (newRunning) {
+              startLockstepPlayLoop(targetIdList, newFps != null ? newFps : lockstepPlayTargetFps);
+            } else {
+              stopLockstepPlayLoop();
+              for (RegionSlot t : targets) stopPlayLoop(t);
+            }
+          } else {
+            if (newRunning) {
+              if (cfg != null && cfg.enabled() && cfg.members().size() >= 2) {
+                startLockstepPlayLoop(cfg.members(), newFps != null ? newFps : lockstepPlayTargetFps);
+                for (RegionSlot t : targets) {
+                  if (!cfg.members().contains(t.id)) {
+                    startPlayLoop(t);
+                  }
+                }
+              } else {
+                for (RegionSlot t : targets) {
+                  startPlayLoop(t);
+                }
+              }
+            } else {
+              stopLockstepPlayLoop();
+              for (RegionSlot t : targets) {
+                stopPlayLoop(t);
+              }
+            }
+          }
+        }
       }
-      if (req.get("p2_mask") instanceof Number n) {
-        playP2Mask = n.intValue() & 0x0FFF;
+      Map<String, Object> states = new LinkedHashMap<>();
+      List<String> targetIds = new ArrayList<>(targets.size());
+      boolean anyRunning = false;
+      for (RegionSlot t : targets) {
+        targetIds.add(t.id);
+        boolean r = isSlotPlayRunning(t);
+        if (r) anyRunning = true;
+        LiveFrame lf = t.latestPlayFrame;
+        ViewerTap.Snapshot snap = t.tap.latestSnapshot();
+        Map<String, Object> sMap = new LinkedHashMap<>();
+        sMap.put("running", r);
+        sMap.put("fps", t.playTargetFps);
+        sMap.put("audio", t.playAudioEnabled);
+        sMap.put("p1_mask", t.playP1Mask);
+        sMap.put("clients", t.playStreamClients.get());
+        sMap.put("frame", lf != null ? lf.frameNumber : (snap != null ? snap.frameNumber : 0));
+        states.put(t.id, sMap);
       }
-      if (req.get("running") instanceof Boolean b) {
-        if (b) {
-          startPlayLoop();
+      RegionSlot rep = targets.get(0);
+      Map<String, Object> out = new LinkedHashMap<>();
+      out.put("ok", true);
+      out.put("running", wantLockstep ? lockstepPlayRunning : anyRunning);
+      out.put("fps", wantLockstep ? lockstepPlayTargetFps : rep.playTargetFps);
+      out.put("audio", rep.playAudioEnabled);
+      out.put("targets", targetIds);
+      out.put("states", states);
+      sendJson(ex, 200, out);
+      return;
+    }
+
+    RegionSlot slot = resolveRegionByRawId(ex, rawRegion);
+    if (slot == null) return;
+    if (slot.session == null) {
+      sendJson(ex, 500, Map.of("ok", false, "error", "No AgentSession bound"));
+      return;
+    }
+    if (isPost) {
+      slot.playLastClientMs = now;
+      RegionRegistry.LockstepConfig cfg = registry != null ? registry.lockstepConfig() : null;
+      boolean inLockstep =
+          cfg != null && cfg.enabled() && cfg.members().size() >= 2 && cfg.members().contains(slot.id);
+      if (newFps != null) {
+        slot.playTargetFps = newFps;
+        if (inLockstep) {
+          lockstepPlayTargetFps = newFps;
+          for (String id : cfg.members()) {
+            RegionSlot ms = regionSlots.get(id);
+            if (ms != null) ms.playTargetFps = newFps;
+          }
+        }
+      }
+      // Per-region audio stays local so an embedded muted=1 pane never mutes its paired pane.
+      if (newAudio != null) {
+        slot.playAudioEnabled = newAudio;
+      }
+      if (newP1 != null) {
+        slot.playP1Mask = newP1;
+        if (inLockstep && cfg.broadcastInput()) {
+          for (String id : cfg.members()) {
+            RegionSlot ms = regionSlots.get(id);
+            if (ms != null) ms.playP1Mask = newP1;
+          }
+        }
+      }
+      if (newP2 != null) {
+        slot.playP2Mask = newP2;
+        if (inLockstep && cfg.broadcastInput()) {
+          for (String id : cfg.members()) {
+            RegionSlot ms = regionSlots.get(id);
+            if (ms != null) ms.playP2Mask = newP2;
+          }
+        }
+      }
+      if (newRunning != null) {
+        if (inLockstep) {
+          if (newRunning) {
+            startLockstepPlayLoop(cfg.members(), slot.playTargetFps);
+          } else {
+            stopLockstepPlayLoop();
+            stopPlayLoop(slot);
+          }
+        } else if (newRunning) {
+          startPlayLoop(slot);
         } else {
-          stopPlayLoop();
+          stopPlayLoop(slot);
         }
       }
     }
     Map<String, Object> st = new LinkedHashMap<>();
     st.put("ok", true);
-    st.put("running", playRunning);
-    st.put("fps", playTargetFps);
-    st.put("audio", playAudioEnabled);
-    st.put("p1_mask", playP1Mask);
-    st.put("clients", playStreamClients.get());
-    if (session != null) {
-      st.put("rom_name", session.currentRomName());
-      String unsup = session.unsupportedCoprocessor();
-      if (unsup != null) {
-        st.put("unsupported_coprocessor", unsup);
-        st.put("coprocessor_warning", session.coprocessorWarning());
-      }
+    st.put("running", isSlotPlayRunning(slot));
+    st.put("fps", (lockstepPlayRunning && lockstepPlayMembers.contains(slot.id))
+        ? lockstepPlayTargetFps : slot.playTargetFps);
+    st.put("audio", slot.playAudioEnabled);
+    st.put("p1_mask", slot.playP1Mask);
+    st.put("clients", slot.playStreamClients.get());
+    st.put("rom_name", slot.session.currentRomName());
+    String unsup = slot.session.unsupportedCoprocessor();
+    if (unsup != null) {
+      st.put("unsupported_coprocessor", unsup);
+      st.put("coprocessor_warning", slot.session.coprocessorWarning());
     }
-    LiveFrame lf = latestPlayFrame;
-    ViewerTap.Snapshot snap = tap.latestSnapshot();
+    LiveFrame lf = slot.latestPlayFrame;
+    ViewerTap.Snapshot snap = slot.tap.latestSnapshot();
     st.put("frame", lf != null ? lf.frameNumber : (snap != null ? snap.frameNumber : 0));
     sendJson(ex, 200, st);
   }
 
-  private void startPlayLoop() {
+  private void startPlayLoop(RegionSlot slot) {
     Thread prev;
-    synchronized (playLifecycleLock) {
-      if (closed || session == null) return;
-      playLastClientMs = System.currentTimeMillis();
-      if (playRunning && playLoopThread != null && playLoopThread.isAlive()) {
+    synchronized (slot.playLifecycleLock) {
+      if (closed || slot.session == null) return;
+      slot.playLastClientMs = System.currentTimeMillis();
+      if (slot.playRunning && slot.playLoopThread != null && slot.playLoopThread.isAlive()) {
         return;
       }
-      prev = playLoopThread;
-      long gen = ++playGeneration;
-      playRunning = true;
-      Thread t = new Thread(() -> runPlayLoop(gen), "sylph-live-play");
+      prev = slot.playLoopThread;
+      long gen = ++slot.playGeneration;
+      slot.playRunning = true;
+      Thread t = new Thread(() -> runPlayLoop(slot, gen), "sylph-live-play-" + slot.id);
       t.setDaemon(true);
-      playLoopThread = t;
+      slot.playLoopThread = t;
       t.start();
     }
     if (prev != null && prev.isAlive() && prev != Thread.currentThread()) {
@@ -1541,14 +2276,14 @@ public final class WebServer implements AutoCloseable {
     }
   }
 
-  private void stopPlayLoop() {
+  private void stopPlayLoop(RegionSlot slot) {
     Thread t;
-    synchronized (playLifecycleLock) {
-      playGeneration++;
-      playRunning = false;
-      playP1Mask = 0;
-      playP2Mask = 0;
-      t = playLoopThread;
+    synchronized (slot.playLifecycleLock) {
+      slot.playGeneration++;
+      slot.playRunning = false;
+      slot.playP1Mask = 0;
+      slot.playP2Mask = 0;
+      t = slot.playLoopThread;
     }
     if (t != null && t != Thread.currentThread()) {
       LockSupport.unpark(t);
@@ -1558,63 +2293,151 @@ public final class WebServer implements AutoCloseable {
         Thread.currentThread().interrupt();
       }
     }
-    synchronized (playFrameLock) {
-      playFrameLock.notifyAll();
+    synchronized (slot.playFrameLock) {
+      slot.playFrameLock.notifyAll();
+    }
+  }
+
+  private void startLockstepPlayLoop(List<String> memberIds, int fps) {
+    if (closed || memberIds == null || memberIds.size() < 2) return;
+    List<String> orderedIds = List.copyOf(memberIds);
+    List<RegionSlot> sortedSlots = new ArrayList<>(orderedIds.size());
+    for (String id : orderedIds) {
+      RegionSlot s = regionSlots.get(id);
+      if (s != null && s.session != null) sortedSlots.add(s);
+    }
+    if (sortedSlots.size() < 2) return;
+    sortedSlots.sort(Comparator.comparing(s -> s.id));
+    List<RegionRegistry.RegionEntry> sortedEntries = new ArrayList<>(sortedSlots.size());
+    long now = System.currentTimeMillis();
+    for (RegionSlot s : sortedSlots) {
+      s.playLastClientMs = now;
+      sortedEntries.add(s.entry);
+    }
+
+    // Stop any individual play loops on participating members BEFORE starting the shared loop.
+    for (RegionSlot s : sortedSlots) {
+      if (s.playRunning) {
+        stopPlayLoop(s);
+      }
+    }
+
+    Thread prev;
+    synchronized (lockstepLifecycleLock) {
+      if (closed) return;
+      lockstepPlayTargetFps = Math.max(15, Math.min(120, fps));
+      if (lockstepPlayRunning
+          && orderedIds.equals(lockstepPlayMembers)
+          && lockstepPlayThread != null
+          && lockstepPlayThread.isAlive()) {
+        return;
+      }
+      prev = lockstepPlayThread;
+      long gen = ++lockstepPlayGeneration;
+      lockstepPlayMembers = orderedIds;
+      lockstepPlayRunning = true;
+      Thread t = new Thread(
+          () -> runLockstepPlayLoop(gen, sortedSlots, sortedEntries),
+          "sylph-lockstep-play");
+      t.setDaemon(true);
+      lockstepPlayThread = t;
+      t.start();
+    }
+    if (prev != null && prev.isAlive() && prev != Thread.currentThread()) {
+      LockSupport.unpark(prev);
+    }
+  }
+
+  private void stopLockstepPlayLoop() {
+    Thread t;
+    List<String> prevMembers;
+    synchronized (lockstepLifecycleLock) {
+      lockstepPlayGeneration++;
+      lockstepPlayRunning = false;
+      prevMembers = lockstepPlayMembers;
+      lockstepPlayMembers = List.of();
+      t = lockstepPlayThread;
+    }
+    for (String id : prevMembers) {
+      RegionSlot s = regionSlots.get(id);
+      if (s != null) {
+        s.playP1Mask = 0;
+        s.playP2Mask = 0;
+      }
+    }
+    if (t != null && t != Thread.currentThread()) {
+      LockSupport.unpark(t);
+      try {
+        t.join(2000);
+      } catch (InterruptedException ignored) {
+        Thread.currentThread().interrupt();
+      }
+    }
+    for (String id : prevMembers) {
+      RegionSlot s = regionSlots.get(id);
+      if (s != null) {
+        synchronized (s.playFrameLock) {
+          s.playFrameLock.notifyAll();
+        }
+      }
     }
   }
 
   private void publishLiveFrame(
-      int frameNo, int p1, int[] argbPixels, short[] pcm, boolean running) {
-    long seq = playFrameSeq.incrementAndGet();
+      RegionSlot slot, int frameNo, int p1, int[] argbPixels, short[] pcm, boolean running) {
+    long seq = slot.playFrameSeq.incrementAndGet();
     LiveFrame lf = new LiveFrame(seq, frameNo, p1, argbPixels, pcm, running);
-    playRing[(int) (seq & (PLAY_RING_SIZE - 1))] = lf;
-    latestPlayFrame = lf;
-    synchronized (playFrameLock) {
-      playFrameLock.notifyAll();
+    slot.playRing[(int) (seq & (PLAY_RING_SIZE - 1))] = lf;
+    slot.latestPlayFrame = lf;
+    synchronized (slot.playFrameLock) {
+      slot.playFrameLock.notifyAll();
     }
   }
 
-  private void runPlayLoop(long myGen) {
+  private void runPlayLoop(RegionSlot slot, long myGen) {
     long nextTickNs = System.nanoTime();
     int rewindTick = 0;
     try {
-      while (playRunning && !closed && playGeneration == myGen) {
+      while (slot.playRunning && !closed && slot.playGeneration == myGen) {
         // Auto-pause if all Play Mode tabs disconnected for > 5 seconds.
-        if (playStreamClients.get() == 0
-            && (System.currentTimeMillis() - playLastClientMs) > 5_000L) {
-          synchronized (playLifecycleLock) {
-            if (playGeneration == myGen) {
-              playRunning = false;
-              playP1Mask = 0;
-              playP2Mask = 0;
+        if (slot.playStreamClients.get() == 0
+            && (System.currentTimeMillis() - slot.playLastClientMs) > 5_000L) {
+          synchronized (slot.playLifecycleLock) {
+            if (slot.playGeneration == myGen) {
+              slot.playRunning = false;
+              slot.playP1Mask = 0;
+              slot.playP2Mask = 0;
             }
           }
           break;
         }
         // Yield politely to agent / save-state / workbench tool requests.
-        if (toolsInFlight.get() > 0) {
+        if (slot.toolsInFlight.get() > 0) {
           LockSupport.parkNanos(5_000_000L);
           nextTickNs = System.nanoTime();
           continue;
         }
 
-        int p1 = playP1Mask;
-        int p2 = playP2Mask;
-        boolean wantAudio = playAudioEnabled && playStreamClients.get() > 0;
+        int p1 = slot.playP1Mask;
+        int p2 = slot.playP2Mask;
+        boolean wantAudio = slot.playAudioEnabled && slot.playStreamClients.get() > 0;
         boolean doRewind = (rewindTick++ % 15) == 0;
         short[] pcm;
         int frameNo;
         int[] argbCopy = new int[FRAME_PIXELS];
-        synchronized (session) {
-          if (!playRunning || closed || playGeneration != myGen) break;
-          pcm = session.stepLivePlayFrame(p1, p2, wantAudio, doRewind);
-          frameNo = session.snes().frames;
-          System.arraycopy(session.snes().ppu.argbFrameBuffer, 0, argbCopy, 0, argbCopy.length);
+        synchronized (slot.session) {
+          if (!slot.playRunning || closed || slot.playGeneration != myGen) break;
+          pcm = slot.session.stepLivePlayFrame(p1, p2, wantAudio, doRewind);
+          frameNo = slot.session.snes().frames;
+          System.arraycopy(slot.session.snes().ppu.argbFrameBuffer, 0, argbCopy, 0, argbCopy.length);
+          if (slot.entry != null) {
+            slot.entry.refreshFromSession(doRewind);
+          }
         }
 
-        publishLiveFrame(frameNo, p1, argbCopy, pcm, true);
+        publishLiveFrame(slot, frameNo, p1, argbCopy, pcm, true);
 
-        int fps = playTargetFps;
+        int fps = slot.playTargetFps;
         long frameNs = (fps == 60) ? 16_639_266L : (1_000_000_000L / Math.max(15, Math.min(120, fps)));
         nextTickNs += frameNs;
         long nowNs = System.nanoTime();
@@ -1626,37 +2449,153 @@ public final class WebServer implements AutoCloseable {
         }
       }
     } catch (Throwable e) {
-      synchronized (playLifecycleLock) {
-        if (playGeneration == myGen) {
-          playRunning = false;
-          playP1Mask = 0;
-          playP2Mask = 0;
+      synchronized (slot.playLifecycleLock) {
+        if (slot.playGeneration == myGen) {
+          slot.playRunning = false;
+          slot.playP1Mask = 0;
+          slot.playP2Mask = 0;
         }
       }
       if (!(e instanceof InterruptedException)) {
-        System.err.println("[sylph-play] live loop stopped due to error: " + e);
+        System.err.println("[sylph-play] live loop (" + slot.id + ") stopped due to error: " + e);
       }
     } finally {
       // Sync Workbench / SSE snapshot once when pausing Play Mode (zero SSE churn during play).
-      if (!closed && session != null && !playRunning && toolsInFlight.get() == 0) {
-        synchronized (session) {
-          if (!playRunning) {
-            tap.onFrameCompleted(session, true);
-            publishStaticPlayPacketFromSession();
+      if (!closed && slot.session != null && !isSlotPlayRunning(slot) && slot.toolsInFlight.get() == 0) {
+        synchronized (slot.session) {
+          if (!isSlotPlayRunning(slot)) {
+            if (slot.entry != null) {
+              slot.entry.refreshFromSession(true);
+            }
+            slot.tap.onFrameCompleted(slot.session, true);
+            publishStaticPlayPacketFromSession(slot);
           }
         }
       }
     }
   }
 
-  /** Publishes the current PPU framebuffer (with no audio) to Play Mode stream subscribers. */
-  private void publishStaticPlayPacketFromSession() {
-    if (session == null) return;
+  private void runLockstepPlayLoop(
+      long myGen, List<RegionSlot> sortedSlots, List<RegionRegistry.RegionEntry> sortedEntries) {
+    long nextTickNs = System.nanoTime();
+    int rewindTick = 0;
+    int n = sortedSlots.size();
+    int[] frameNos = new int[n];
+    int[] p1Masks = new int[n];
+    short[][] pcms = new short[n][];
+    int[][] frames = new int[n][];
+    boolean[] stepped = new boolean[1];
+    try {
+      while (lockstepPlayRunning && !closed && lockstepPlayGeneration == myGen) {
+        long nowMs = System.currentTimeMillis();
+        boolean anyClient = false;
+        boolean anyRecent = false;
+        boolean anyTool = false;
+        for (RegionSlot s : sortedSlots) {
+          if (s.playStreamClients.get() > 0) anyClient = true;
+          if ((nowMs - s.playLastClientMs) <= 5_000L) anyRecent = true;
+          if (s.toolsInFlight.get() > 0) anyTool = true;
+        }
+        if (!anyClient && !anyRecent) {
+          synchronized (lockstepLifecycleLock) {
+            if (lockstepPlayGeneration == myGen) {
+              lockstepPlayRunning = false;
+              lockstepPlayMembers = List.of();
+            }
+          }
+          for (RegionSlot s : sortedSlots) {
+            s.playP1Mask = 0;
+            s.playP2Mask = 0;
+          }
+          break;
+        }
+        if (anyTool) {
+          LockSupport.parkNanos(5_000_000L);
+          nextTickNs = System.nanoTime();
+          continue;
+        }
+
+        boolean doRewind = (rewindTick++ % 15) == 0;
+        stepped[0] = false;
+        RegionRegistry.withLocksVoid(sortedEntries, () -> {
+          if (!lockstepPlayRunning || closed || lockstepPlayGeneration != myGen) return;
+          for (int i = 0; i < n; i++) {
+            RegionSlot s = sortedSlots.get(i);
+            int p1 = s.playP1Mask;
+            int p2 = s.playP2Mask;
+            boolean wantAudio = s.playAudioEnabled && s.playStreamClients.get() > 0;
+            pcms[i] = s.session.stepLivePlayFrame(p1, p2, wantAudio, doRewind);
+            frameNos[i] = s.session.snes().frames;
+            p1Masks[i] = p1;
+            int[] argbCopy = new int[FRAME_PIXELS];
+            System.arraycopy(s.session.snes().ppu.argbFrameBuffer, 0, argbCopy, 0, FRAME_PIXELS);
+            frames[i] = argbCopy;
+            if (s.entry != null) {
+              s.entry.refreshFromSession(doRewind);
+            }
+          }
+          stepped[0] = true;
+        });
+
+        if (!stepped[0]) break;
+        for (int i = 0; i < n; i++) {
+          publishLiveFrame(sortedSlots.get(i), frameNos[i], p1Masks[i], frames[i], pcms[i], true);
+          frames[i] = null;
+          pcms[i] = null;
+        }
+
+        int fps = lockstepPlayTargetFps;
+        long frameNs = (fps == 60) ? 16_639_266L : (1_000_000_000L / Math.max(15, Math.min(120, fps)));
+        nextTickNs += frameNs;
+        long nowNs = System.nanoTime();
+        long waitNs = nextTickNs - nowNs;
+        if (waitNs > 100_000L) {
+          LockSupport.parkNanos(waitNs);
+        } else if (waitNs < -frameNs * 3L) {
+          nextTickNs = nowNs;
+        }
+      }
+    } catch (Throwable e) {
+      synchronized (lockstepLifecycleLock) {
+        if (lockstepPlayGeneration == myGen) {
+          lockstepPlayRunning = false;
+          lockstepPlayMembers = List.of();
+        }
+      }
+      for (RegionSlot s : sortedSlots) {
+        s.playP1Mask = 0;
+        s.playP2Mask = 0;
+      }
+      if (!(e instanceof InterruptedException)) {
+        System.err.println("[sylph-play] lockstep loop stopped due to error: " + e);
+      }
+    } finally {
+      if (!closed) {
+        for (RegionSlot s : sortedSlots) {
+          if (s.session != null && !isSlotPlayRunning(s) && s.toolsInFlight.get() == 0) {
+            synchronized (s.session) {
+              if (!isSlotPlayRunning(s)) {
+                if (s.entry != null) {
+                  s.entry.refreshFromSession(true);
+                }
+                s.tap.onFrameCompleted(s.session, true);
+                publishStaticPlayPacketFromSession(s);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  /** Publishes the current PPU framebuffer (with no audio) to a region's Play Mode subscribers. */
+  private void publishStaticPlayPacketFromSession(RegionSlot slot) {
+    if (slot == null || slot.session == null) return;
     int[] pixels = new int[FRAME_PIXELS];
-    System.arraycopy(session.snes().ppu.argbFrameBuffer, 0, pixels, 0, pixels.length);
-    int frameNo = session.snes().frames;
-    int p1 = session.snes().input1.currentState & 0x0FFF;
-    publishLiveFrame(frameNo, p1, pixels, null, playRunning);
+    System.arraycopy(slot.session.snes().ppu.argbFrameBuffer, 0, pixels, 0, pixels.length);
+    int frameNo = slot.session.snes().frames;
+    int p1 = slot.session.snes().input1.currentState & 0x0FFF;
+    publishLiveFrame(slot, frameNo, p1, pixels, null, isSlotPlayRunning(slot));
   }
 
   /**
@@ -1824,19 +2763,20 @@ public final class WebServer implements AutoCloseable {
     }
   }
 
-  private short[] collectAudioSince(long lastSentSeq, long curSeq) {
+  private short[] collectAudioSince(RegionSlot slot, long lastSentSeq, long curSeq) {
+    LiveFrame[] ring = slot.playRing;
     if (lastSentSeq < 0 || curSeq <= lastSentSeq) {
-      LiveFrame cur = playRing[(int) (curSeq & (PLAY_RING_SIZE - 1))];
+      LiveFrame cur = ring[(int) (curSeq & (PLAY_RING_SIZE - 1))];
       return (cur != null && cur.seq == curSeq) ? cur.pcmStereo : null;
     }
     long from = Math.max(lastSentSeq + 1, curSeq - 3);
     if (from == curSeq) {
-      LiveFrame cur = playRing[(int) (curSeq & (PLAY_RING_SIZE - 1))];
+      LiveFrame cur = ring[(int) (curSeq & (PLAY_RING_SIZE - 1))];
       return (cur != null && cur.seq == curSeq) ? cur.pcmStereo : null;
     }
     int totalLen = 0;
     for (long s = from; s <= curSeq; s++) {
-      LiveFrame f = playRing[(int) (s & (PLAY_RING_SIZE - 1))];
+      LiveFrame f = ring[(int) (s & (PLAY_RING_SIZE - 1))];
       if (f != null && f.seq == s && f.pcmStereo != null) {
         totalLen += f.pcmStereo.length;
       }
@@ -1845,7 +2785,7 @@ public final class WebServer implements AutoCloseable {
     short[] merged = new short[totalLen];
     int pos = 0;
     for (long s = from; s <= curSeq; s++) {
-      LiveFrame f = playRing[(int) (s & (PLAY_RING_SIZE - 1))];
+      LiveFrame f = ring[(int) (s & (PLAY_RING_SIZE - 1))];
       if (f != null && f.seq == s && f.pcmStereo != null) {
         System.arraycopy(f.pcmStereo, 0, merged, pos, f.pcmStereo.length);
         pos += f.pcmStereo.length;
@@ -1857,10 +2797,13 @@ public final class WebServer implements AutoCloseable {
   /**
    * Chunked binary 60 FPS video (Indexed-8bit + persistent-palette XOR-delta + LZ4) + continuous
    * 32,040 Hz stereo PCM16 audio stream with automatic TCP backpressure pacing.
+   * Shares {@link #MAX_STREAM_CLIENTS} across all regions so API endpoints stay responsive.
    */
   private void handlePlayStream(HttpExchange ex) throws IOException {
+    RegionSlot slot = resolveRegionSlot(ex);
+    if (slot == null) return;
     int maxVideoFps = 60;
-    String query = ex.getRequestURI().getQuery();
+    String query = ex.getRequestURI().getRawQuery();
     if (query != null) {
       for (String kv : query.split("&")) {
         if (kv.startsWith("vfps=")) {
@@ -1882,16 +2825,17 @@ public final class WebServer implements AutoCloseable {
     ex.getResponseHeaders().set("X-Accel-Buffering", "no");
     ex.sendResponseHeaders(200, 0);
 
-    playStreamClients.incrementAndGet();
-    playLastClientMs = System.currentTimeMillis();
+    slot.playStreamClients.incrementAndGet();
+    slot.playLastClientMs = System.currentTimeMillis();
     PlayStreamEncoder encoder = new PlayStreamEncoder();
     try (OutputStream os = ex.getResponseBody()) {
       // Ensure the browser paints the current frame immediately upon connecting (even if paused).
-      if (latestPlayFrame == null && session != null) {
-        ViewerTap.Snapshot snap = tap.latestSnapshot();
+      if (slot.latestPlayFrame == null && slot.session != null) {
+        ViewerTap.Snapshot snap = slot.tap.latestSnapshot();
         if (snap != null) {
           int[] pxCopy = Arrays.copyOf(snap.argbPixels, snap.argbPixels.length);
-          publishLiveFrame(snap.frameNumber, snap.p1Mask & 0x0FFF, pxCopy, null, playRunning);
+          publishLiveFrame(
+              slot, snap.frameNumber, snap.p1Mask & 0x0FFF, pxCopy, null, isSlotPlayRunning(slot));
         }
       }
       long lastSentSeq = -1L;
@@ -1899,33 +2843,34 @@ public final class WebServer implements AutoCloseable {
       long lastWriteDoneNs = 0L;
       int backpressureSkips = 0;
       while (!closed && !Thread.currentThread().isInterrupted()) {
-        LiveFrame lf = latestPlayFrame;
+        LiveFrame lf = slot.latestPlayFrame;
+        boolean runningNow = isSlotPlayRunning(slot);
         if (lf != null && lf.seq != lastSentSeq) {
           long nowNs = System.nanoTime();
           boolean isFirst = (lastSentSeq < 0);
           // Respect optional client vfps cap (e.g. 30fps Lite) or TCP backpressure skip while running.
           // Never skip static/paused frames so external tool state loads render immediately.
-          if (!isFirst && lf.running && playRunning) {
+          if (!isFirst && lf.running && runningNow) {
             if (backpressureSkips > 0 && (lf.seq - lastSentSeq) <= backpressureSkips) {
-              synchronized (playFrameLock) {
-                playFrameLock.wait(20);
+              synchronized (slot.playFrameLock) {
+                slot.playFrameLock.wait(20);
               }
               continue;
             }
             if (minVideoIntervalNs > 0L && (nowNs - lastWriteDoneNs) < (minVideoIntervalNs - 2_000_000L)) {
-              synchronized (playFrameLock) {
-                playFrameLock.wait(8);
+              synchronized (slot.playFrameLock) {
+                slot.playFrameLock.wait(8);
               }
               continue;
             }
           }
-          short[] audio = collectAudioSince(lastSentSeq, lf.seq);
+          short[] audio = collectAudioSince(slot, lastSentSeq, lf.seq);
           byte[] pkt =
               encoder.encodePacket(
                   lf.frameNumber, lf.p1Mask, lf.argbPixels, audio, isFirst, lf.running);
           lastSentSeq = lf.seq;
-          lastSentTapSeq = Math.max(lastSentTapSeq, tap.publishedFrames());
-          playLastClientMs = System.currentTimeMillis();
+          lastSentTapSeq = Math.max(lastSentTapSeq, slot.tap.publishedFrames());
+          slot.playLastClientMs = System.currentTimeMillis();
           long t0 = System.nanoTime();
           os.write(pkt);
           os.flush();
@@ -1940,37 +2885,56 @@ public final class WebServer implements AutoCloseable {
           continue;
         }
         // When paused, also forward out-of-band ViewerTap updates (e.g. stdio CLI/MCP with --web).
-        if (!playRunning) {
-          ViewerTap.Snapshot snap = tap.latestSnapshot();
+        if (!runningNow) {
+          ViewerTap.Snapshot snap = slot.tap.latestSnapshot();
           if (snap != null && snap.publishSeq > lastSentTapSeq) {
             boolean isFirst = (lastSentSeq < 0 && lastSentTapSeq < 0);
             byte[] pkt =
                 encoder.encodePacket(
                     snap.frameNumber, snap.p1Mask & 0x0FFF, snap.argbPixels, null, isFirst, false);
             lastSentTapSeq = snap.publishSeq;
-            playLastClientMs = System.currentTimeMillis();
+            slot.playLastClientMs = System.currentTimeMillis();
             os.write(pkt);
             os.flush();
             lastWriteDoneNs = System.nanoTime();
             continue;
           }
         }
-        synchronized (playFrameLock) {
-          if (latestPlayFrame != null && latestPlayFrame.seq != lastSentSeq) {
+        synchronized (slot.playFrameLock) {
+          if (slot.latestPlayFrame != null && slot.latestPlayFrame.seq != lastSentSeq) {
             continue;
           }
-          playFrameLock.wait(250);
+          slot.playFrameLock.wait(250);
         }
       }
     } catch (IOException | InterruptedException ignored) {
       // Client disconnected
     } finally {
       activeStreamClients.decrementAndGet();
-      if (playStreamClients.updateAndGet(v -> Math.max(0, v - 1)) == 0) {
-        playP1Mask = 0;
-        playP2Mask = 0;
+      if (slot.playStreamClients.updateAndGet(v -> Math.max(0, v - 1)) == 0) {
+        slot.playP1Mask = 0;
+        slot.playP2Mask = 0;
+        if (lockstepPlayRunning && lockstepPlayMembers.contains(slot.id)) {
+          boolean anyLeft = false;
+          for (String id : lockstepPlayMembers) {
+            RegionSlot ms = regionSlots.get(id);
+            if (ms != null && ms.playStreamClients.get() > 0) {
+              anyLeft = true;
+              break;
+            }
+          }
+          if (!anyLeft) {
+            for (String id : lockstepPlayMembers) {
+              RegionSlot ms = regionSlots.get(id);
+              if (ms != null) {
+                ms.playP1Mask = 0;
+                ms.playP2Mask = 0;
+              }
+            }
+          }
+        }
       }
-      playLastClientMs = System.currentTimeMillis();
+      slot.playLastClientMs = System.currentTimeMillis();
     }
   }
 

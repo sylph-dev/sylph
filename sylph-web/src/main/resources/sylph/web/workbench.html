@@ -22,6 +22,8 @@
       <span class="brand-sub" id="gameSubtitleBanner">SNES Hardware &bull; 65C816 Static Widths &bull; Boot Vectors &bull; Java Lifter</span>
     </div>
     <div class="badges">
+      <select id="regionSelect" class="input-txt region-select" style="display:none;" onchange="onRegionSelectChange(this.value)" title="Active ROM Region" aria-label="Active ROM Region"></select>
+      <button id="btnLockstepToggle" class="btn" style="display:none;" onclick="toggleLockstepFromUi()" title="Toggle Multi-Region Lockstep (sync play and input across loaded regions)">🔗 Lockstep</button>
       <span id="cartTitleBadge" class="badge amber" data-help-title="Loaded SNES Cartridge" data-help="Internal 21-byte SNES ROM header title, memory mapper (LoROM/HiROM), and CPU bus clock.">ROM: --</span>
       <span id="sessionBadge" class="badge" data-help-title="Active Agent Session" data-help="Deterministic emulator session ID. Forked sessions allow non-destructive A/B experiments.">session: main</span>
       <span id="activeSlotBadge" class="badge blue" data-help-title="Current Save-State Branch" data-help="Most recently loaded or saved .state checkpoint in the branching Save State Tree.">branch: live</span>
@@ -147,6 +149,14 @@
           <div id="playPausedBanner" class="play-paused-banner" onclick="toggleLivePlay()">
             <div class="play-paused-pill">▶ Click or press <b>Space</b> (or any game key) to Play at 60 FPS</div>
           </div>
+        </div>
+
+        <div id="lockstepPairedWrap" class="lockstep-paired-wrap" style="display:none;">
+          <div class="lockstep-paired-hdr">
+            <span id="lockstepPairedLabel" class="badge blue">Paired: --</span>
+            <span id="lockstepPairedFrame" class="badge">f0</span>
+          </div>
+          <canvas id="lockstepPairedCanvas" width="256" height="224"></canvas>
         </div>
 
         <div id="playKeyHud" class="play-key-hud">

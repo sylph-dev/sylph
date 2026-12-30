@@ -603,8 +603,56 @@ body.embed-mode #screen {
 body.embed-mode #overlayCanvas,
 body.embed-mode #romSwapModal,
 body.embed-mode #btnTopRomSwap,
-body.embed-mode #btnPlayRomSwap {
+body.embed-mode #btnPlayRomSwap,
+body.embed-mode #regionSelect,
+body.embed-mode #btnLockstepToggle,
+body.embed-mode #lockstepPairedWrap {
   display: none !important;
+}
+
+/* Multi-region selector & lockstep paired preview (hidden when regions.length <= 1) */
+.region-select {
+  padding: 3px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+.btn.lockstep-on {
+  background: hsla(174, 70%, 40%, 0.22);
+  border-color: var(--accent-teal);
+  color: #5eead4;
+  font-weight: 700;
+}
+.lockstep-paired-wrap {
+  margin-top: 8px;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--accent-teal);
+  border-radius: 6px;
+  padding: 6px;
+}
+.lockstep-paired-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.lockstep-paired-wrap canvas {
+  width: 256px;
+  height: 224px;
+  image-rendering: pixelated;
+  background: #000;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  display: block;
+}
+body.play-mode .lockstep-paired-wrap {
+  display: flex;
+  width: fit-content;
+  margin: 10px auto 0;
 }
 
 /* On-Demand Reload / Swap ROM Modal */

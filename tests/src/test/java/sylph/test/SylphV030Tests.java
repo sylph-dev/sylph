@@ -62,7 +62,7 @@ final class SylphV030Tests {
   }
 
   private static void test25WebSecurityAndReverseProxyHardening(Path workDir) throws Exception {
-    System.out.println("[Test 25/28] Web Security, Loopback Default, Host/Origin, Cookie & SSE Headers...");
+    System.out.println("[Test 25/32] Web Security, Loopback Default, Host/Origin, Cookie & SSE Headers...");
     byte[] romBytes = HomebrewRomBuilder.buildRomBytes();
     Snes snes = new Snes();
     snes.loadRom(romBytes);
@@ -279,7 +279,7 @@ final class SylphV030Tests {
   }
 
   private static void test26PatcherSramAndCartHeaderCoprocessor(Path workDir) throws Exception {
-    System.out.println("[Test 26/28] BPS/IPS/IPS32 Patcher, .srm Persistence & CartHeader Coprocessors...");
+    System.out.println("[Test 26/32] BPS/IPS/IPS32 Patcher, .srm Persistence & CartHeader Coprocessors...");
     Path dir = workDir.resolve("v030-patch-sram");
     Files.createDirectories(dir);
 
@@ -486,7 +486,7 @@ final class SylphV030Tests {
 
   @SuppressWarnings("unchecked")
   private static void test27StepSamplingScatterReadProbeProfilerAndCliId() throws Exception {
-    System.out.println("[Test 27/28] Frame-Sampled Step, 128 KiB/Scatter Read, Probe Profiler & CLI id Echo...");
+    System.out.println("[Test 27/32] Frame-Sampled Step, 128 KiB/Scatter Read, Probe Profiler & CLI id Echo...");
     // Build minimal synthetic LoROM executing:
     // $00:8000: SEI; CLC; XCE; SEP #$30
     // loop ($00:8005): INC $10; LDA $10; AND #$03; STA $11; BRA loop (-10 = 0xF6)
@@ -662,7 +662,7 @@ final class SylphV030Tests {
   }
 
   private static void test28LockstepSessionContactSheetAndHeadlessCore(Path workDir) throws Exception {
-    System.out.println("[Test 28/28] LockstepSession, OAM Contact-Sheet PNG & Headless sylph-core...");
+    System.out.println("[Test 28/32] LockstepSession, OAM Contact-Sheet PNG & Headless sylph-core...");
     Path dir = workDir.resolve("v030-lockstep");
     Files.createDirectories(dir);
 

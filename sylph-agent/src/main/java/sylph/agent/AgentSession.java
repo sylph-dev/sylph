@@ -305,6 +305,73 @@ public final class AgentSession {
     return activeSlotName;
   }
 
+  /** Returns {@code true} if the named checkpoint slot (persistent or {@code tmp:}) exists. */
+  public boolean hasSlot(String slot) {
+    if (slot == null || slot.isBlank()) return false;
+    return namedSlots.containsKey(slot.trim());
+  }
+
+  /**
+   * Deletes a named checkpoint slot from memory (and, when {@code allowPersistent} is {@code true}
+   * and the slot is not ephemeral {@code tmp:}, from {@code kb/<slug>/states/}).
+   */
+  public boolean deleteSlot(String slot, boolean allowPersistent) {
+    if (slot == null || slot.isBlank()) {
+      throw new IllegalArgumentException("Slot name cannot be empty");
+    }
+    String key = slot.trim();
+    for (int i = 0; i < key.length(); i++) {
+      char c = key.charAt(i);
+      if (c < 0x20 || c == 0x7F) {
+        throw new IllegalArgumentException("Invalid slot name: control characters not allowed");
+      }
+    }
+    if (key.contains("..") || key.contains("/") || key.contains("\\")) {
+      throw new IllegalArgumentException("Invalid slot name: path separators or traversal not allowed");
+    }
+    boolean ephemeral = isTmpSlot(key);
+    if (!ephemeral && !allowPersistent) {
+      throw new IllegalArgumentException(
+          "op=delete only removes ephemeral 'tmp:' slots (or 'tmp:*'); persistent slots live in kb/<slug>/states/");
+    }
+    boolean removed = namedSlots.remove(key) != null;
+    if (key.equals(activeSlotName)) {
+      activeSlotName = null;
+    }
+    if (!ephemeral && kb != null) {
+      boolean metaRemoved = kb.removeStateSlot(key);
+      boolean fileRemoved = false;
+      if (kb.rootDir() != null) {
+        Path statesDir = kb.rootDir().resolve("states").toAbsolutePath().normalize();
+        Path target = statesDir.resolve(key + ".state").normalize();
+        if (target.startsWith(statesDir)) {
+          try {
+            fileRemoved = Files.deleteIfExists(target);
+          } catch (IOException ignored) {
+            // best-effort cleanup
+          }
+        }
+        if (removed || metaRemoved || fileRemoved) {
+          try {
+            kb.save();
+          } catch (IOException ignored) {
+            // best-effort save
+          }
+        }
+      }
+      removed = removed || metaRemoved || fileRemoved;
+    }
+    return removed;
+  }
+
+  /** Restores an exact raw {@link SaveState} byte snapshot and taint metadata (used for rollback). */
+  void restoreRawState(byte[] stateBytes, boolean savedTainted, String savedActiveSlot) {
+    SaveState.load(snes, stateBytes, false);
+    this.tainted = savedTainted;
+    this.activeSlotName = savedActiveSlot;
+    markExternalStateLoaded();
+  }
+
   public Map<String, Map<Integer, String>> getEnumsMap() {
     return kb != null ? kb.enums() : Map.of();
   }

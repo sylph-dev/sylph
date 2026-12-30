@@ -1,3 +1,29 @@
+const urlParams = new URLSearchParams(location.search);
+let activeRegion = (urlParams.get('region') || '').trim().toLowerCase() || null;
+let primaryRegionId = 'main';
+let loadedRegions = [];
+let lockstepEnabled = false;
+let lockstepMembers = [];
+
+function withRegionQuery(url, regionOverride) {
+  const reg = regionOverride !== undefined ? regionOverride : activeRegion;
+  if (!reg || /(?:[?&])region=/.test(url)) return url;
+  return url + (url.includes('?') ? '&' : '?') + 'region=' + encodeURIComponent(reg);
+}
+
+function fetchApi(url, init) {
+  if (url === '/api/tool' && activeRegion && init && typeof init.body === 'string') {
+    try {
+      const parsed = JSON.parse(init.body);
+      if (parsed && typeof parsed === 'object' && parsed.region === undefined && parsed.tool !== 'sylph_lockstep') {
+        parsed.region = activeRegion;
+        return fetch(url, Object.assign({}, init, { body: JSON.stringify(parsed) }));
+      }
+    } catch (e) { /* leave body unchanged */ }
+  }
+  return fetch(withRegionQuery(url), init);
+}
+
 const canvas = document.getElementById('screen');
 const ctx = canvas.getContext('2d');
 const overlayCanvas = document.getElementById('overlayCanvas');
@@ -485,7 +511,7 @@ canvas.addEventListener('click', async (ev) => {
   const y = Math.max(0, Math.min(223, Math.floor((ev.clientY - rect.top) * (224 / rect.height))));
   clickedCrosshair = { x, y };
   drawHitboxOverlay();
-  const r = await fetch(`/api/inspect?x=${x}&y=${y}`);
+  const r = await fetchApi(`/api/inspect?x=${x}&y=${y}`);
   renderClickInspection(await r.json());
 });
 
@@ -552,7 +578,7 @@ async function refreshInspect(fastOnly = false) {
   lastInspectFetchMs = performance.now();
   try {
     const url = '/api/inspect?palette=' + selectedObjPal + (fastOnly ? '&fast=1' : '');
-    const r = await fetch(url);
+    const r = await fetchApi(url);
     const incoming = await r.json();
     // Preserve cached heavy fields (rom_map, functions, structs, assets, cart_boot, cgram_palettes, vram sheet) when fastOnly=true
     const d = (fastOnly && latestInspect) ? Object.assign({}, latestInspect, incoming) : incoming;
@@ -910,12 +936,12 @@ async function runManifestQuickAction(idx) {
   if (!qa || !Array.isArray(qa.ops)) return;
   for (const op of qa.ops) {
     if (op.type === 'poke') {
-      await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_poke', args: { op: 'poke', symbol: op.symbol, value: Number(op.value) } }) });
+      await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_poke', args: { op: 'poke', symbol: op.symbol, value: Number(op.value) } }) });
     } else if (op.type === 'freeze') {
-      await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_poke', args: { op: 'freeze', symbol: op.symbol, value: Number(op.value) } }) });
+      await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_poke', args: { op: 'freeze', symbol: op.symbol, value: Number(op.value) } }) });
     } else if (op.type === 'step') {
       document.getElementById('timelineInput').value = op.timeline;
-      await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_step', args: { timeline: op.timeline, pace_ms: 8 } }) });
+      await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_step', args: { timeline: op.timeline, pace_ms: 8 } }) });
     }
   }
   refreshInspect();
@@ -996,7 +1022,7 @@ function renderSaveStateTree(slots, activeSlot) {
 }
 
 async function loadSlotFromUi(slotName) {
-  await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_state', args: { op: 'load', slot: slotName } }) });
+  await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_state', args: { op: 'load', slot: slotName } }) });
   refreshInspect();
 }
 
@@ -1033,7 +1059,7 @@ async function saveSlotFromUi() {
     description: descInp.value.trim()
   };
   if (parentSel.value !== '') args.parent_slot = parentSel.value;
-  await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_state', args }) });
+  await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_state', args }) });
   slotInp.value = ''; titleInp.value = ''; descInp.value = '';
   refreshInspect();
 }
@@ -1044,7 +1070,7 @@ async function runBranchDiffFromUi() {
   const slotA = document.getElementById('diffSlotASelect').value;
   const slotB = document.getElementById('diffSlotBSelect').value;
   if (!slotA || !slotB) return;
-  const r = await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_diff', args: { slot_a: slotA, slot_b: slotB, max_results: 40 } }) });
+  const r = await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_diff', args: { slot_a: slotA, slot_b: slotB, max_results: 40 } }) });
   const res = (await r.json()).result || {};
   const symDiffs = res.symbol_diffs || [];
   const rawDiffs = res.diffs || [];
@@ -1097,23 +1123,23 @@ function renderTimeTravelBar(tt) {
 }
 
 async function scrubHistoryDelta(delta) {
-  await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_state', args: { op: 'scrub', delta } }) });
+  await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_state', args: { op: 'scrub', delta } }) });
   refreshInspect();
 }
 async function scrubHistoryIndex(idx) {
-  await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_state', args: { op: 'scrub', index: Number(idx) } }) });
+  await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_state', args: { op: 'scrub', index: Number(idx) } }) });
   refreshInspect();
 }
 async function quickStepInput(btnExpr, framesCount) {
   const tl = `${btnExpr}*${framesCount || 6}`;
   document.getElementById('timelineInput').value = tl;
-  await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_step', args: { timeline: tl, pace_ms: 8 } }) });
+  await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_step', args: { timeline: tl, pace_ms: 8 } }) });
   refreshInspect();
 }
 async function runTimelineFromUi() {
   const tl = (document.getElementById('timelineInput').value || '').trim();
   if (!tl) return;
-  await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_step', args: { timeline: tl, pace_ms: 10 } }) });
+  await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_step', args: { timeline: tl, pace_ms: 10 } }) });
   refreshInspect();
 }
 async function runPlannerFromUi() {
@@ -1124,7 +1150,7 @@ async function runPlannerFromUi() {
   if (isNaN(tx)) return;
   const args = { target_x: tx, commit: true, pace_ms: 10, step_frames: 8, max_depth: 12 };
   if (ty !== null && !isNaN(ty)) args.target_y = ty;
-  const r = await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_plan', args }) });
+  const r = await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_plan', args }) });
   const d = await r.json();
   if (d.result && d.result.best_timeline) document.getElementById('timelineInput').value = d.result.best_timeline;
   refreshInspect();
@@ -1311,8 +1337,8 @@ async function disassembleAt(addr, quietRefresh) {
   if (disasmXOverride !== null) disArgs.x = disasmXOverride;
 
   const [disR, decR] = await Promise.all([
-    fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_disasm', args: disArgs }) }),
-    fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_decompile', args: { address: addr, max_instructions: 64 } }) })
+    fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_disasm', args: disArgs }) }),
+    fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_decompile', args: { address: addr, max_instructions: 64 } }) })
   ]);
   const disD = await disR.json();
   const decD = await decR.json();
@@ -1330,7 +1356,7 @@ async function disassembleAt(addr, quietRefresh) {
     const entryArgs = { address: resolvedAddr, count: 52 };
     if (disasmMOverride !== null) entryArgs.m = disasmMOverride;
     if (disasmXOverride !== null) entryArgs.x = disasmXOverride;
-    const entryDisR = await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_disasm', args: entryArgs }) });
+    const entryDisR = await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_disasm', args: entryArgs }) });
     const entryDisD = await entryDisR.json();
     if (entryDisD && entryDisD.result) cachedDisasmRes = entryDisD.result;
   }
@@ -1456,7 +1482,7 @@ function toggleEditFunctionModal() {
 
 async function saveFunctionAnnotationFromUi() {
   if (!cachedDecompRes || !cachedDecompRes.address) return;
-  await fetch('/api/tool', {
+  await fetchApi('/api/tool', {
     method: 'POST',
     body: JSON.stringify({
       tool: 'sylph_kb',
@@ -1633,7 +1659,7 @@ async function saveSymbolAnnotationFromUi() {
   const address = document.getElementById('editSymAddr').value.trim();
   const name = document.getElementById('editSymName').value.trim();
   if (!address || !name) return;
-  await fetch('/api/tool', {
+  await fetchApi('/api/tool', {
     method: 'POST',
     body: JSON.stringify({
       tool: 'sylph_kb',
@@ -1660,7 +1686,7 @@ async function inspectXref(symbolName) {
   const card = document.getElementById('symCard-' + baseSym);
   if (card) { card.classList.add('selected'); card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
   document.getElementById('xrefSymLabel').textContent = baseSym;
-  const r = await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_xrefs', args: { symbol: baseSym } }) });
+  const r = await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_xrefs', args: { symbol: baseSym } }) });
   const res = (await r.json()).result || {};
   const writers = (res.writers || []).map(w => `<a href="#" onclick="disassembleAt('${w.pc}');return false;" class="fn-ref">${w.pc}${w.routine ? ' (' + escapeHtml(w.routine) + ')' : ''}</a>`).join(', ') || 'None recorded yet';
   const readers = (res.readers || []).map(rd => `<a href="#" onclick="disassembleAt('${rd.pc}');return false;" class="fn-ref">${rd.pc}${rd.routine ? ' (' + escapeHtml(rd.routine) + ')' : ''}</a>`).join(', ') || 'None recorded yet';
@@ -1677,17 +1703,17 @@ async function pokeSymbolFromCard(symName) {
   if (inp) await pokeSymbolValue(symName, Number(inp.value));
 }
 async function pokeSymbolValue(symName, val) {
-  await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_poke', args: { op: 'poke', symbol: symName, value: Number(val) } }) });
+  await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_poke', args: { op: 'poke', symbol: symName, value: Number(val) } }) });
   refreshInspect();
 }
 async function toggleFreezeSymbol(symName, currentlyFrozen, val) {
   const inp = document.getElementById('pokeInp-' + symName);
   const useVal = inp ? Number(inp.value) : Number(val);
-  await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_poke', args: { op: currentlyFrozen ? 'unfreeze' : 'freeze', symbol: symName, value: useVal } }) });
+  await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_poke', args: { op: currentlyFrozen ? 'unfreeze' : 'freeze', symbol: symName, value: useVal } }) });
   refreshInspect();
 }
 async function unfreezeAllSymbols() {
-  await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_poke', args: { op: 'unfreeze_all' } }) });
+  await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_poke', args: { op: 'unfreeze_all' } }) });
   refreshInspect();
 }
 
@@ -1839,7 +1865,7 @@ function renderRomMapTab(rm) {
 }
 
 async function saveRomMapToKb() {
-  const r = await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_rom_map', args: { op: 'save' } }) });
+  const r = await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_rom_map', args: { op: 'save' } }) });
   if ((await r.json()).ok) refreshInspect();
 }
 
@@ -1953,7 +1979,7 @@ async function saveRomLabelFromModal() {
 
   statusEl.style.color = 'var(--accent-cyan)';
   statusEl.textContent = 'Saving custom ROM mapping...';
-  const resp = await fetch('/api/tool', {
+  const resp = await fetchApi('/api/tool', {
     method: 'POST',
     body: JSON.stringify({ tool: 'sylph_rom_map', args })
   });
@@ -1985,7 +2011,7 @@ async function removeRomLabelFromModal() {
     statusEl.textContent = 'Specify range to remove.';
     return;
   }
-  const resp = await fetch('/api/tool', {
+  const resp = await fetchApi('/api/tool', {
     method: 'POST',
     body: JSON.stringify({ tool: 'sylph_rom_map', args })
   });
@@ -2003,7 +2029,7 @@ async function removeRomLabelFromModal() {
 
 async function scanAndApplyRomContainers() {
   document.getElementById('romCovSub').textContent = 'Scanning multi-codec compressed containers & BRR audio banks...';
-  const resp = await fetch('/api/tool', {
+  const resp = await fetchApi('/api/tool', {
     method: 'POST',
     body: JSON.stringify({ tool: 'sylph_rom_map', args: { op: 'scan_containers', apply: true, only_unmapped: true } })
   });
@@ -2018,7 +2044,7 @@ async function scanAndApplyRomContainers() {
 
 async function prescanRomAndApply() {
   document.getElementById('romCovSub').textContent = 'Running Frame-0 Static Pre-Scan (65C816 call-graph, SNES codecs, BRR audio, stage tables & 4bpp GFX)...';
-  const resp = await fetch('/api/tool', {
+  const resp = await fetchApi('/api/tool', {
     method: 'POST',
     body: JSON.stringify({ tool: 'sylph_rom_map', args: { op: 'prescan', apply: true, only_unmapped: true } })
   });
@@ -2142,7 +2168,7 @@ async function savePluginManifestFromModal() {
     st.textContent = 'Invalid JSON: ' + err.message;
     return;
   }
-  const r = await fetch('/api/tool', {
+  const r = await fetchApi('/api/tool', {
     method: 'POST',
     body: JSON.stringify({ tool: 'sylph_kb', args: { op: 'set_ui', manifest: raw } })
   });
@@ -2158,7 +2184,7 @@ async function savePluginManifestFromModal() {
 }
 
 async function exportJavaEngineFromUi() {
-  const r = await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_export_java', args: {} }) });
+  const r = await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_export_java', args: {} }) });
   const d = await r.json();
   if (d.result && d.result.output_file) {
     alert(`☕ Exported compilable Java Engine!\n\nClass: ${d.result.class_name}\nFields: ${d.result.symbols_exported} WRAM symbols\nMethods: ${d.result.routines_exported} routines (${d.result.lines_of_code} LOC)\n\nSaved to:\n${d.result.output_file}`);
@@ -2166,7 +2192,7 @@ async function exportJavaEngineFromUi() {
 }
 
 async function exportAllAssets() {
-  const r = await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_extract', args: {} }) });
+  const r = await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool: 'sylph_extract', args: {} }) });
   const d = await r.json();
   if (d.result && d.result.output_dir) {
     alert(`Exported ${d.result.files_count} asset files (${(d.result.total_bytes / 1024).toFixed(1)} KB) to:\n${d.result.output_dir}`);
@@ -2177,7 +2203,7 @@ let es = null;
 
 function connectSse() {
   if (es || (typeof playModeActive !== 'undefined' && playModeActive)) return;
-  es = new EventSource('/events');
+  es = activeRegion ? new EventSource(withRegionQuery('/events')) : new EventSource('/events');
   es.addEventListener('state', onSseState);
 }
 
@@ -2223,7 +2249,6 @@ function onSseState(ev) {
 // Panels are contributed by Sylph plugins (sylph.plugin.PluginPanel) and streamed over SSE;
 // hidden panels are never rendered server-side.
 // =====================================================================================
-const urlParams = new URLSearchParams(location.search);
 if (urlParams.get('view')) localStorage.setItem('sylph.lean', urlParams.get('view') === 'workbench' ? '0' : '1');
 let leanMode = localStorage.getItem('sylph.lean') !== '0';
 let panelDefs = [];            // [{key, plugin, id, title, slot, default_visible, refresh_ms}]
@@ -2303,7 +2328,7 @@ async function initGameDock() {
 
 async function reloadPanelDefs() {
   try {
-    const r = await fetch('/api/panels');
+    const r = await fetchApi('/api/panels');
     const d = await r.json();
     panelDefs = d.panels || [];
     if (d.rom_title) {
@@ -2338,7 +2363,7 @@ async function reloadPanelDefs() {
 async function pushPanelVisibility() {
   localStorage.setItem('sylph.panels.visible', JSON.stringify([...panelVisible]));
   try {
-    await fetch('/api/panels', { method: 'POST', body: JSON.stringify({ visible: [...panelVisible] }) });
+    await fetchApi('/api/panels', { method: 'POST', body: JSON.stringify({ visible: [...panelVisible] }) });
   } catch (e) { /* server restarting */ }
 }
 
@@ -2493,7 +2518,7 @@ function renderPanelSection(sec) {
 
 async function runPanelAction(tool, argsJson) {
   try {
-    const r = await fetch('/api/tool', { method: 'POST', body: JSON.stringify({ tool, args: JSON.parse(argsJson) }) });
+    const r = await fetchApi('/api/tool', { method: 'POST', body: JSON.stringify({ tool, args: JSON.parse(argsJson) }) });
     const d = await r.json();
     if (!d.ok) alert(`${tool} failed: ${d.error}`);
   } catch (e) {
@@ -2503,7 +2528,7 @@ async function runPanelAction(tool, argsJson) {
 
 async function cancelRunningCall() {
   try {
-    await fetch('/api/cancel', { method: 'POST' });
+    await fetchApi('/api/cancel', { method: 'POST' });
   } catch (e) { /* ignore */ }
 }
 
@@ -2651,12 +2676,16 @@ function initPlayMode() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       releaseAllPlayInputs();
+      stopLockstepPairedPreview();
       if (playModeActive && playRunning) {
         setLivePlayRunning(false);
       }
+    } else {
+      syncLockstepPairedPreview();
     }
   });
   window.addEventListener('pagehide', () => {
+    stopLockstepPairedPreview();
     if (playModeActive) {
       releaseAllPlayInputs();
       stopPlayStream();
@@ -2676,7 +2705,7 @@ function initPlayMode() {
     }
   }
   if (window.parent && window.parent !== window) {
-    window.parent.postMessage({ type: 'sylph:ready', embed: embedMode, muted: !playAudioOn }, '*');
+    window.parent.postMessage({ type: 'sylph:ready', embed: embedMode, muted: !playAudioOn, region: activeRegion || primaryRegionId }, '*');
   }
 }
 
@@ -2869,7 +2898,7 @@ function effectivePlayFps() {
 
 async function syncPlayControlFromServer() {
   try {
-    const r = await fetch('/api/play/control');
+    const r = await fetchApi('/api/play/control');
     const d = await r.json();
     if (d.ok) {
       playRunning = !!d.running;
@@ -2910,7 +2939,7 @@ async function setLivePlayRunning(running) {
   }
   playControlPending++;
   try {
-    const r = await fetch('/api/play/control', {
+    const r = await fetchApi('/api/play/control', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -2953,7 +2982,7 @@ async function togglePlayAudio() {
 
 async function pushPlayFpsAndAudio() {
   try {
-    await fetch('/api/play/control', {
+    await fetchApi('/api/play/control', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fps: effectivePlayFps(), audio: playAudioOn })
@@ -3031,7 +3060,7 @@ function flushPlayInputQueue() {
   const maskToSend = playInputQueuedMask;
   playInputQueuedMask = null;
   playInputInFlight = true;
-  fetch('/api/play/input', {
+  fetchApi('/api/play/input', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ p1_mask: maskToSend })
@@ -3203,7 +3232,20 @@ function lz4Decompress(src, srcOff, srcLen, dst, dstMax) {
   return op;
 }
 
-function decodePlayVideoIntoFrameBuf(codec, bytes, byteOffset, byteLen) {
+function createPlayDecoderState(targetCtx) {
+  const imageData = targetCtx.createImageData(256, 224);
+  return {
+    ctx: targetCtx,
+    imageData,
+    frameU32: new Uint32Array(imageData.data.buffer),
+    idxBuf: new Uint8Array(57344),
+    xorScratch: new Uint8Array(57344),
+    rgb555Scratch: new Uint8Array(57344 * 2),
+    palU32: new Uint32Array(256)
+  };
+}
+
+function decodePlayVideoIntoState(st, codec, bytes, byteOffset, byteLen) {
   if (codec === 4) {
     // CODEC_NO_CHANGE: framebuffer is identical to previous frame.
     return false;
@@ -3215,31 +3257,31 @@ function decodePlayVideoIntoFrameBuf(codec, bytes, byteOffset, byteLen) {
     for (let k = 0; k < palSize; k++) {
       const px = (bytes[pOff] | (bytes[pOff + 1] << 8)) & 0x7FFF;
       pOff += 2;
-      playPalU32[k] = RGB555_LUT[px];
+      st.palU32[k] = RGB555_LUT[px];
     }
     const lzOff = pOff;
     const lzLen = byteLen - (2 + palSize * 2);
     if (codec === 1) {
-      lz4Decompress(bytes, lzOff, lzLen, playIdxBuf, 57344);
+      lz4Decompress(bytes, lzOff, lzLen, st.idxBuf, 57344);
       for (let i = 0; i < 57344; i++) {
-        playFrameU32[i] = playPalU32[playIdxBuf[i]];
+        st.frameU32[i] = st.palU32[st.idxBuf[i]];
       }
     } else {
-      lz4Decompress(bytes, lzOff, lzLen, playXorScratch, 57344);
+      lz4Decompress(bytes, lzOff, lzLen, st.xorScratch, 57344);
       for (let i = 0; i < 57344; i++) {
-        const idx = playIdxBuf[i] ^ playXorScratch[i];
-        playIdxBuf[i] = idx;
-        playFrameU32[i] = playPalU32[idx];
+        const idx = st.idxBuf[i] ^ st.xorScratch[i];
+        st.idxBuf[i] = idx;
+        st.frameU32[i] = st.palU32[idx];
       }
     }
     return true;
   }
   if (codec === 3) {
     // CODEC_RGB555_LZ4 (>256-color fallback)
-    lz4Decompress(bytes, byteOffset, byteLen, playRgb555Scratch, 114688);
+    lz4Decompress(bytes, byteOffset, byteLen, st.rgb555Scratch, 114688);
     for (let i = 0; i < 57344; i++) {
-      const px = (playRgb555Scratch[i * 2] | (playRgb555Scratch[i * 2 + 1] << 8)) & 0x7FFF;
-      playFrameU32[i] = RGB555_LUT[px];
+      const px = (st.rgb555Scratch[i * 2] | (st.rgb555Scratch[i * 2 + 1] << 8)) & 0x7FFF;
+      st.frameU32[i] = RGB555_LUT[px];
     }
     return true;
   }
@@ -3257,13 +3299,25 @@ function decodePlayVideoIntoFrameBuf(codec, bytes, byteOffset, byteLen) {
       src++;
       const rgba = RGB555_LUT[px];
       const end = dst + count < 57344 ? dst + count : 57344;
-      playFrameU32.fill(rgba, dst, end);
+      st.frameU32.fill(rgba, dst, end);
       dst = end;
     } else {
-      playFrameU32[dst++] = RGB555_LUT[w];
+      st.frameU32[dst++] = RGB555_LUT[w];
     }
   }
   return true;
+}
+
+const mainPlayDecoder = {
+  frameU32: playFrameU32,
+  idxBuf: playIdxBuf,
+  xorScratch: playXorScratch,
+  rgb555Scratch: playRgb555Scratch,
+  palU32: playPalU32
+};
+
+function decodePlayVideoIntoFrameBuf(codec, bytes, byteOffset, byteLen) {
+  return decodePlayVideoIntoState(mainPlayDecoder, codec, bytes, byteOffset, byteLen);
 }
 
 function stopPlayStream() {
@@ -3279,7 +3333,7 @@ async function startPlayStream(isReconnect = false) {
   const ctrl = new AbortController();
   playStreamAbort = ctrl;
   try {
-    const resp = await fetch(`/api/play/stream?vfps=${playVideoFps}`, { signal: ctrl.signal, cache: 'no-store' });
+    const resp = await fetch(withRegionQuery(`/api/play/stream?vfps=${playVideoFps}`), { signal: ctrl.signal, cache: 'no-store' });
     if (!resp.ok || !resp.body) throw new Error('HTTP ' + resp.status);
     playStreamConnected = true;
     if (isReconnect) {
@@ -3405,7 +3459,7 @@ async function refreshPlaySlots() {
   const sel = document.getElementById('playSlotSelect');
   if (!sel) return;
   try {
-    const r = await fetch('/api/tool', {
+    const r = await fetchApi('/api/tool', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ tool: 'sylph_state', args: { op: 'list' } })
@@ -3437,7 +3491,7 @@ async function playLoadSelectedSlot() {
   playNextAudioTime = 0;
   releaseAllPlayInputs();
   try {
-    const r = await fetch('/api/tool', {
+    const r = await fetchApi('/api/tool', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ tool: 'sylph_state', args: { op: 'load', slot: sel.value } })
@@ -3458,7 +3512,7 @@ async function playLoadSelectedSlot() {
 }
 
 async function playQuickSave() {
-  await fetch('/api/tool', {
+  await fetchApi('/api/tool', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ tool: 'sylph_state', args: { op: 'save', slot: 'quick_play', title: 'Quick Play Checkpoint' } })
@@ -3471,7 +3525,7 @@ async function playQuickSave() {
 async function playRewindStep() {
   playNextAudioTime = 0;
   try {
-    const r = await fetch('/api/tool', {
+    const r = await fetchApi('/api/tool', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ tool: 'sylph_state', args: { op: 'scrub', delta: -6 } })
@@ -4121,7 +4175,7 @@ function updateCurrentRomNameUi(romName) {
 
 async function fetchStatusRomName() {
   try {
-    const r = await fetch('/api/status', { cache: 'no-store' });
+    const r = await fetchApi('/api/status', { cache: 'no-store' });
     if (!r.ok) return;
     const d = await r.json();
     if (d && d.rom_name) {
@@ -4162,7 +4216,7 @@ async function refreshRomSwapSlots() {
   const sel = document.getElementById('romSwapSlotSelect');
   if (!sel) return;
   try {
-    const r = await fetch('/api/tool', {
+    const r = await fetchApi('/api/tool', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ tool: 'sylph_state', args: { op: 'list' } })
@@ -4291,7 +4345,7 @@ async function submitRomReloadCurrent() {
   setRomSwapBusy(true);
   setRomSwapStatus('info', `Reloading current ROM (${mode})…`);
   try {
-    const r = await fetch('/api/rom/swap', {
+    const r = await fetchApi('/api/rom/swap', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -4345,7 +4399,7 @@ async function submitRomFileUpload() {
   setRomSwapStatus('info', `Uploading ${file.name} (${(file.size / 1024).toFixed(0)} KB, ${mode})…`);
   try {
     const buf = await file.arrayBuffer();
-    const r = await fetch('/api/rom/swap', {
+    const r = await fetchApi('/api/rom/swap', {
       method: 'POST',
       headers,
       body: buf
@@ -4363,11 +4417,242 @@ async function submitRomFileUpload() {
   }
 }
 
+// =====================================================================================
+// Multi-region selector & lightweight Lockstep toggle (hidden when regions.length <= 1)
+// =====================================================================================
+let pairedStreamAbort = null;
+let pairedStreamRegion = null;
+let pairedDecoderState = null;
+
+async function refreshRegionsAndLockstep() {
+  if (embedMode) return;
+  try {
+    const r = await fetch('/api/regions', { cache: 'no-store' });
+    if (!r.ok) return;
+    const d = await r.json();
+    if (!d || !d.ok || !Array.isArray(d.regions)) return;
+    primaryRegionId = d.primary_region || 'main';
+    loadedRegions = d.regions;
+    if (loadedRegions.length > 1) {
+      if (!activeRegion || !loadedRegions.some((x) => x.id === activeRegion)) {
+        activeRegion = primaryRegionId;
+      }
+      const lr = await fetch('/api/lockstep', { cache: 'no-store' });
+      if (lr.ok) {
+        const ld = await lr.json();
+        if (ld && ld.ok) {
+          lockstepEnabled = !!ld.enabled;
+          lockstepMembers = Array.isArray(ld.members) ? ld.members : [];
+        }
+      }
+    } else {
+      lockstepEnabled = false;
+      lockstepMembers = [];
+    }
+    renderRegionAndLockstepUi();
+    syncLockstepPairedPreview();
+  } catch (e) { /* ignore */ }
+}
+
+function renderRegionAndLockstepUi() {
+  const sel = document.getElementById('regionSelect');
+  const btn = document.getElementById('btnLockstepToggle');
+  const show = !embedMode && loadedRegions.length > 1;
+  if (sel) {
+    sel.style.display = show ? '' : 'none';
+    if (show) {
+      const prev = activeRegion || primaryRegionId;
+      sel.innerHTML = '';
+      for (const reg of loadedRegions) {
+        const opt = document.createElement('option');
+        opt.value = reg.id;
+        opt.textContent = reg.id.toUpperCase() + (reg.rom_name ? ' · ' + reg.rom_name : '');
+        sel.appendChild(opt);
+      }
+      if (loadedRegions.some((x) => x.id === prev)) {
+        sel.value = prev;
+      }
+    }
+  }
+  if (btn) {
+    btn.style.display = show ? '' : 'none';
+    btn.classList.toggle('lockstep-on', lockstepEnabled);
+    btn.textContent = lockstepEnabled
+      ? `🔗 Lockstep (${lockstepMembers.length || loadedRegions.length})`
+      : '🔗 Lockstep';
+  }
+}
+
+function onRegionSelectChange(newRegion) {
+  const norm = (newRegion || '').trim().toLowerCase();
+  if (!norm || norm === activeRegion) return;
+  activeRegion = norm;
+  try {
+    const u = new URL(location.href);
+    u.searchParams.set('region', activeRegion);
+    history.replaceState(null, '', u.pathname + u.search + u.hash);
+  } catch (e) { /* ignore */ }
+  latestInspect = null;
+  cachedDisasmRes = null;
+  cachedDecompRes = null;
+  initialCodeLoaded = false;
+  currentRomNameCache = '';
+  if (playModeActive) {
+    releaseAllPlayInputs();
+    playNextAudioTime = 0;
+    startPlayStream(false);
+    syncPlayControlFromServer();
+    refreshPlaySlots();
+  } else {
+    disconnectSse();
+    connectSse();
+    reloadPanelDefs();
+    refreshInspect(leanMode);
+  }
+  fetchStatusRomName();
+  syncLockstepPairedPreview();
+}
+
+async function toggleLockstepFromUi() {
+  if (loadedRegions.length < 2) return;
+  const nextEnabled = !lockstepEnabled;
+  const payload = { enabled: nextEnabled };
+  if (nextEnabled) {
+    payload.members = lockstepMembers.length >= 2
+      ? lockstepMembers
+      : loadedRegions.map((r) => r.id);
+    payload.broadcast_input = true;
+  }
+  try {
+    const r = await fetch('/api/lockstep', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) {
+      alert('Lockstep update failed: ' + (d.error || ('HTTP ' + r.status)));
+      return;
+    }
+    lockstepEnabled = !!d.enabled;
+    lockstepMembers = Array.isArray(d.members) ? d.members : [];
+    renderRegionAndLockstepUi();
+    syncLockstepPairedPreview();
+  } catch (e) {
+    alert('Lockstep update failed: ' + e);
+  }
+}
+
+function stopLockstepPairedPreview() {
+  if (pairedStreamAbort) {
+    pairedStreamAbort.abort();
+    pairedStreamAbort = null;
+  }
+  pairedStreamRegion = null;
+}
+
+function pickPairedPreviewRegion() {
+  const cur = activeRegion || primaryRegionId;
+  const pool = lockstepMembers.length >= 2 ? lockstepMembers : loadedRegions.map((r) => r.id);
+  for (const id of pool) {
+    if (id !== cur) return id;
+  }
+  return null;
+}
+
+function syncLockstepPairedPreview() {
+  const wrap = document.getElementById('lockstepPairedWrap');
+  const shouldShow = !embedMode && !document.hidden && lockstepEnabled && loadedRegions.length > 1;
+  if (!shouldShow) {
+    stopLockstepPairedPreview();
+    if (wrap) wrap.style.display = 'none';
+    return;
+  }
+  const peer = pickPairedPreviewRegion();
+  if (!peer || !wrap) {
+    stopLockstepPairedPreview();
+    if (wrap) wrap.style.display = 'none';
+    return;
+  }
+  wrap.style.display = '';
+  const lbl = document.getElementById('lockstepPairedLabel');
+  if (lbl) lbl.textContent = 'Paired: ' + peer.toUpperCase();
+  if (pairedStreamRegion === peer && pairedStreamAbort && !pairedStreamAbort.signal.aborted) {
+    return;
+  }
+  startLockstepPairedStream(peer);
+}
+
+async function startLockstepPairedStream(peerRegion) {
+  stopLockstepPairedPreview();
+  const cvs = document.getElementById('lockstepPairedCanvas');
+  if (!cvs) return;
+  if (!pairedDecoderState) {
+    pairedDecoderState = createPlayDecoderState(cvs.getContext('2d'));
+  }
+  const ctrl = new AbortController();
+  pairedStreamAbort = ctrl;
+  pairedStreamRegion = peerRegion;
+  try {
+    const url = withRegionQuery('/api/play/stream?vfps=30', peerRegion);
+    const resp = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+    if (!resp.ok || !resp.body) return;
+    const reader = resp.body.getReader();
+    let acc = new Uint8Array(0);
+    let accLen = 0;
+    while (!ctrl.signal.aborted && lockstepEnabled && !embedMode) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.length === 0) continue;
+      if (accLen + value.length > acc.length) {
+        const grown = new Uint8Array(Math.max(acc.length * 2, accLen + value.length, 131072));
+        grown.set(acc.subarray(0, accLen), 0);
+        acc = grown;
+      }
+      acc.set(value, accLen);
+      accLen += value.length;
+      let offset = 0;
+      let needPaint = false;
+      let lastFrame = -1;
+      while (accLen - offset >= 20) {
+        const hdr = new DataView(acc.buffer, acc.byteOffset + offset, 20);
+        if (hdr.getUint32(0, true) !== 0x504C5953) {
+          offset = accLen;
+          break;
+        }
+        const frameNo = hdr.getInt32(4, true);
+        const codec = (hdr.getUint32(8, true) >>> 16) & 0x0F;
+        const videoLen = hdr.getUint32(12, true);
+        const audioLen = hdr.getUint32(16, true);
+        const totalLen = 20 + videoLen + audioLen;
+        if (accLen - offset < totalLen) break;
+        if (decodePlayVideoIntoState(pairedDecoderState, codec, acc, offset + 20, videoLen)) {
+          needPaint = true;
+        }
+        lastFrame = frameNo;
+        offset += totalLen;
+      }
+      if (needPaint) {
+        pairedDecoderState.ctx.putImageData(pairedDecoderState.imageData, 0, 0);
+      }
+      if (lastFrame >= 0) {
+        const fb = document.getElementById('lockstepPairedFrame');
+        if (fb) fb.textContent = 'f' + lastFrame;
+      }
+      if (offset > 0) {
+        acc.copyWithin(0, offset, accLen);
+        accLen -= offset;
+      }
+    }
+  } catch (e) { /* ignore aborted/closed paired preview */ }
+}
+
 // Startup (after lean-view & play-mode state above are initialized)
 initGameDock();
 initPlayMode();
 if (!embedMode) {
   fetchStatusRomName();
+  refreshRegionsAndLockstep();
 }
 if (!playModeActive) {
   connectSse();

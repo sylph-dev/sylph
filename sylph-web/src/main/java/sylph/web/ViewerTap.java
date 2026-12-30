@@ -21,6 +21,7 @@ public final class ViewerTap {
   public static final class Snapshot {
     public final int[] argbPixels = new int[256 * 224];
     public volatile long publishSeq;
+    public volatile long publishNanos;
     public volatile int frameNumber;
     public volatile String sessionName = "main";
     public volatile String mode = "play";
@@ -116,6 +117,7 @@ public final class ViewerTap {
       slot.panels = Map.of();
     }
     slot.perf = session.perfBrief();
+    slot.publishNanos = now;
     slot.publishSeq = publishedFrames.incrementAndGet();
 
     latest.setRelease(slot);

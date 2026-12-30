@@ -196,11 +196,11 @@ public final class ToolCatalog {
         CLI Commands:
           ./sylph prescan <rom.sfc> [--kb-dir kb/<slug>] [--dry-run]
               Run Frame-0 static 65C816 call-graph, multi-codec compression, BRR/SNESMOD & 4bpp pre-scan.
-          ./sylph serve <rom.sfc> [--web-port 8765] [--web-fps 15] [--prescan] [--kb-dir kb/<slug>]
-              Launch Live Web Workbench + HTTP Agent API (POST /api/tool, GET /api/help, GET /api/inspect).
-          ./sylph mcp <rom.sfc> [--prescan] [--web] [--web-port 8765]
+          ./sylph serve <rom.sfc> [--web-port 8765] [--web-fps 15] [--prescan] [--kb-dir kb/<slug>] [--region <id>] [--region-rom <id>=<path>]
+              Launch Live Web Workbench + HTTP Agent API (POST /api/tool, GET /api/help, GET /api/inspect, GET /api/regions, GET/POST /api/lockstep).
+          ./sylph mcp <rom.sfc> [--prescan] [--web] [--web-port 8765] [--region <id>] [--region-rom <id>=<path>]
               Launch stdio MCP JSON-RPC 2.0 server exposing all self-documented Sylph tools.
-          ./sylph cli <rom.sfc> [--prescan] [--web]
+          ./sylph cli <rom.sfc> [--prescan] [--web] [--region <id>] [--region-rom <id>=<path>]
               Launch interactive JSON-lines stdin/stdout agent loop.
           ./sylph probe <rom.sfc>
               Inspect SNES cartridge header, mapper, checksum, and interrupt vectors.
@@ -409,7 +409,7 @@ public final class ToolCatalog {
   }
 
   // ---------------------------------------------------------------------------
-  // Complete 34-Tool Specification Registry
+  // Complete 36-Tool Specification Registry
   // ---------------------------------------------------------------------------
 
   private static List<ToolSpec> buildTools() {
@@ -421,12 +421,12 @@ public final class ToolCatalog {
         List.of("help", "docs", "schema"),
         "Documentation",
         "any",
-        "Self-documentation & schema introspection tool: returns all 34 Sylph tools, full JSON parameter/return schemas for any tool, or workflow guides (quickstart, rom_mapping, playthrough_and_sim, address_formats, timelines_and_conditions, kb_and_ui).",
+        "Self-documentation & schema introspection tool: returns all 36 Sylph tools, full JSON parameter/return schemas for any tool, or workflow guides (quickstart, rom_mapping, playthrough_and_sim, address_formats, timelines_and_conditions, kb_and_ui).",
         schema(props(
-            "tool", prop("string", "Optional tool name (e.g. 'sylph_rom_map', 'sylph_kb', 'sylph_sim') to inspect its exact input schema, op values, return keys, and examples."),
+            "tool", prop("string", "Optional tool name (e.g. 'sylph_rom_map', 'sylph_kb', 'sylph_sim', 'sylph_lockstep') to inspect its exact input schema, op values, return keys, and examples."),
             "topic", propEnum("string", List.of("quickstart", "rom_mapping", "playthrough_and_sim", "address_formats", "timelines_and_conditions", "kb_and_ui"), null, "Optional workflow guide topic.")),
             List.of()),
-        ret("tools", "Overview list of all 34 tools when called with no args",
+        ret("tools", "Overview list of all 36 tools when called with no args",
             "input_schema", "Full JSON Schema when 'tool' is specified",
             "returns", "Map of output JSON keys and meanings when 'tool' is specified",
             "guide", "Detailed workflow guide text when 'topic' is specified"),
@@ -1339,6 +1339,77 @@ public final class ToolCatalog {
             Map.of("op", "journal", "handle", "p1", "action", "net"),
             Map.of("op", "set_cpu", "handle", "p1", "pc", "$80:8000", "a", "0x1234"),
             Map.of("op", "close", "handle", "p1"))));
+
+    // 35. sylph_lockstep
+    l.add(new ToolSpec(
+        "sylph_lockstep",
+        List.of("lockstep", "sylph_regions"),
+        "Multi-Region & Lockstep",
+        "any (non-tainting)",
+        "Coordinate multiple concurrent ROM regions loaded via --region / --region-rom: inspect region metadata, "
+            + "configure synchronized lockstep membership/offsets/input broadcast, step members deterministically "
+            + "in sorted lock order (with optional frame-offset alignment and per-region timelines), manage atomic "
+            + "paired checkpoints across members, and diff screens, WRAM, ROM, or mapped/KB symbols across regions.",
+        schema(props(
+            "op", propEnum("string", List.of(
+                "status", "get", "regions", "configure", "step",
+                "save_pair", "load_pair", "list_pairs", "delete_pair", "diff"), "status",
+                "Operation: 'status'/'get' (lockstep config + per-region states + regions array), 'regions' (list loaded regions), "
+                    + "'configure' (update enabled/members/offsets/broadcast_input), 'step' (step members deterministically), "
+                    + "'save_pair'/'load_pair'/'list_pairs'/'delete_pair' (paired checkpoints; load_pair validates all members before mutating), "
+                    + "'diff' (compare screen, wram, rom, or symbols across regions)."),
+            "enabled", prop("boolean", "For op='configure': enable or disable lockstep (requires >= 2 distinct members when true)."),
+            "members", prop("array", "Ordered list of region IDs (for configure, step, save_pair, load_pair, list_pairs, delete_pair, or diff mode='symbols')."),
+            "offsets", prop("object", "Map of region ID -> integer frame offset relative to a shared baseline (for configure or step override)."),
+            "broadcast_input", propDefault("boolean", true, "For op='configure': mirror Play Mode POST /api/play/input across all lockstep members when enabled."),
+            "frames", prop("integer", "For op='step': frames to execute (>= 0). Defaults to 1 when timeline/per_region_timeline/sync_offsets are omitted."),
+            "timeline", prop("string", "For op='step': shared controller input timeline applied to every target member."),
+            "per_region_timeline", prop("object", "For op='step': map of region ID -> controller timeline overriding 'timeline' for specific members."),
+            "sync_offsets", propDefault("boolean", false, "For op='step': advance lagging members with idle frames so (frame - offset) matches before stepping."),
+            "repeat", propDefault("integer", 1, "For op='step': timeline repetition count (1..2000)."),
+            "until", prop("string", "For op='step': optional stop condition expression evaluated per member."),
+            "slot", prop("string", "For save_pair/load_pair/delete_pair: checkpoint slot name (supports persistent slots and ephemeral 'tmp:<name>'; delete_pair also accepts 'tmp:*')."),
+            "title", prop("string", "For op='save_pair': optional human-readable checkpoint title."),
+            "description", prop("string", "For op='save_pair': optional checkpoint notes."),
+            "tags", prop("string", "For op='save_pair': optional comma-separated tags."),
+            "parent_slot", prop("string", "For op='save_pair': optional parent slot name."),
+            "allow_rom_mismatch", propDefault("boolean", false, "For op='load_pair': opt-in override when loading a state from a different ROM size/mapper (SRAM size still enforced)."),
+            "mode", propEnum("string", List.of("screen", "wram", "rom", "symbols"), "screen", "For op='diff': comparison mode."),
+            "region_a", prop("string", "For op='diff': first region ID (defaults to first lockstep member when >= 2 configured)."),
+            "region_b", prop("string", "For op='diff': second region ID (defaults to second lockstep member when >= 2 configured)."),
+            "offset_a", prop("string", "For diff mode='wram'|'rom': start offset in region_a (integer, hex, wram:, or rom: address; default 0)."),
+            "offset_b", prop("string", "For diff mode='wram'|'rom': start offset in region_b (defaults to offset_a)."),
+            "length", prop("integer", "For diff mode='wram'|'rom': byte count to compare (1..131072)."),
+            "max_diffs", propDefault("integer", 256, "For diff mode='wram'|'rom': max diff entries returned (0..4096)."),
+            "symbol_map", prop("array", "For diff mode='symbols': optional [{name, addresses: {<region>: 'wram:...'}, type?: 'u8'|'u16'|'i8'|'i16'|'u32'|'i32'}]. When omitted, compares matching KB symbol names across members.")),
+            List.of()),
+        ret("enabled", "Whether lockstep is active (status/configure)",
+            "members", "Configured or targeted region IDs",
+            "offsets", "Map of region ID -> integer frame offset",
+            "broadcast_input", "Whether Play Mode input mirrors across lockstep members",
+            "primary_region", "Primary region ID",
+            "states", "Map of region ID -> {frame, pc, state_hash, screen_hash, tainted, play_running}",
+            "regions", "List of loaded region metadata objects (no host filesystem paths)",
+            "results", "For step: map of region ID -> {frame, frames_run, align_frames_run?, pc, state_hash, screen_hash, symbols, perf}",
+            "screen_identical", "For step: true iff all stepped members share the exact same screen_hash",
+            "divergences", "For step: list of screen, frame, and shared-symbol divergences relative to first member",
+            "saved", "For save_pair: map of region ID -> {frame, state_hash, tainted, ephemeral?}",
+            "loaded", "For load_pair: map of region ID -> {frame, pc, state_hash, screen_hash, tainted}",
+            "pairs", "For list_pairs: complete paired checkpoints present on every target member",
+            "partial_pairs", "For list_pairs: slots present on only a subset of target members",
+            "deleted", "For delete_pair: map of region ID -> boolean (or deleted count for 'tmp:*')",
+            "diff_count", "For diff (wram/rom/symbols): total differing bytes or symbols",
+            "matched_count", "For diff (symbols): total matching symbols",
+            "truncated", "For diff (wram/rom): true when diff_count exceeded max_diffs",
+            "diffs", "For diff: list of byte diffs [{offset_a, offset_b, a, b}] or symbol diffs [{name, type, addresses, values}]"),
+        List.of(
+            Map.of("op", "regions"),
+            Map.of("op", "configure", "enabled", true, "members", List.of("us", "jp"), "broadcast_input", true),
+            Map.of("op", "step", "timeline", "Start^1, -*10"),
+            Map.of("op", "save_pair", "slot", "01_title"),
+            Map.of("op", "load_pair", "slot", "01_title"),
+            Map.of("op", "diff", "mode", "screen", "region_a", "us", "region_b", "jp"),
+            Map.of("op", "diff", "mode", "wram", "region_a", "us", "region_b", "jp", "offset_a", 0, "length", 256))));
 
     return List.copyOf(l);
   }

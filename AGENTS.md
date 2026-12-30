@@ -5,18 +5,18 @@ Everything you need is documented here, in [docs/11-tool-reference.md](docs/11-t
 - **Tool call:** `{"tool": "sylph_help", "args": {}}` (or `{"tool": "sylph_help", "args": {"tool": "sylph_rom_map"}}` / `{"topic": "quickstart"}`)
 - **HTTP GET:** `GET http://127.0.0.1:<port>/api/help` (`?tool=<name>` or `?topic=<topic>`)
 - **CLI:** `./sylph help` (`./sylph help sylph_rom_map`, `./sylph help quickstart`)
-- **MCP `tools/list`:** Exposes complete JSON Schema `inputSchema` (`properties`, `enum` op lists, `default` values, `required` fields, and `Returns:` summaries) for all **35 built-in Sylph tools** plus every loaded plugin tool (`plugin_<id>_<tool>`).
+- **MCP `tools/list`:** Exposes complete JSON Schema `inputSchema` (`properties`, `enum` op lists, `default` values, `required` fields, and `Returns:` summaries) for all **36 built-in Sylph tools** plus every loaded plugin tool (`plugin_<id>_<tool>`).
 
 ---
 
 ## 1. Connecting to Sylph (3 Transports, Identical Tool Set)
 
-Every transport dispatches the exact same tools (35 built-in + loaded plugin tools) and JSON arguments:
+Every transport dispatches the exact same tools (36 built-in + loaded plugin tools) and JSON arguments:
 
 ### A. Live HTTP Workbench + Agent RPC (Recommended when a human is watching)
 ```bash
 # Start server (loopback 127.0.0.1 by default; pass --host 0.0.0.0 --password <pw> --public-origin https://... behind a reverse proxy).
-./sylph serve /path/to/game.sfc --web-port 9999 --web-fps 15 --prescan [--host 127.0.0.1] [--password secret] [--public-origin https://...] [--patch mod.bps] [--sram save.srm | --persist-sram] [--render auto|always] [--trace full|off] [--no-plugins]
+./sylph serve /path/to/game.sfc --web-port 9999 --web-fps 15 --prescan [--host 127.0.0.1] [--password <pw>] [--public-origin https://...] [--patch mod.bps] [--region <id>] [--region-rom <id>=<path>] [--region-kb <id>=<dir>] [--region-patch <id>=<path>] [--sram save.srm | --persist-sram] [--render auto|always] [--trace full|off] [--no-plugins]
 ```
 Call any tool via `POST http://127.0.0.1:9999/api/tool` with `{"tool": "<name>", "args": {...}}`.
 If `--password` is set, authenticate via `/api/login`, `Authorization: Bearer <pw|token>`, `X-Sylph-Password: <pw>`, or cookie `sylph_auth` (query-string `?password=` is not accepted; non-loopback `--host` and `--public-origin` require `--password`).
@@ -178,6 +178,7 @@ Standard JSON-RPC 2.0 MCP server (`initialize`, `tools/list`, `tools/call`). Eve
 - **Lean web console:** the console opens in a lean *Game view* with **Composite** screen mode, **OAM bounding boxes OFF**, **Motion trail OFF**, the plugin HUD strip, and the panels you pick from **🧩 Panels** (opt-in query params: `?view=workbench`, `?mode=sprite_only|tilted_3d`, `?overlay=1`, `?trail=1`, `?panels=k1,k2`).
   - Hidden panels are never rendered.
   - **🔬 Workbench** restores every research and analysis tool.
+- **Multi-region & lockstep (`sylph_lockstep`):** Load concurrent regional ROMs or revisions in one process with `--region <id>` (default `main`) plus repeatable `--region-rom <id>=<path>` (and optional `--region-kb <id>=<dir>`, `--region-patch <id>=<path>`). Each region runs in its own isolated `AgentSession`, `Snes`, CDL, `ViewerTap`, and non-colliding KB directory. Target individual regions via `?region=<id>` on HTTP endpoints, top-level `"region"` on `POST /api/tool` / JSON-Lines CLI, or `params.region` (or `arguments.region` for non-memory tools) on MCP `tools/call`. Use `GET /api/regions`, `GET/POST /api/lockstep`, and `sylph_lockstep` (`status`, `regions`, `configure`, `step`, `save_pair`, `load_pair`, `list_pairs`, `delete_pair`, `diff`) for synchronized execution, atomic paired checkpoints, and `screen`/`wram`/`rom`/`symbols` comparison without tainting sessions.
 - **Physical ROM sizing:** CDL, `sylph_rom_map` coverage and prescans cover only the **physical dump**. Power-of-two mirror ("shadow") banks fold onto the bytes they duplicate; for example, 12 Mbit HiROM `$D8-$DF` folds to `$D0-$D7`.
   - Old `cdl.bin` files and phantom `rom_map.toml` regions are migrated automatically.
   - Save states are unaffected, because the bus image stays power-of-two.
@@ -220,6 +221,7 @@ Standard JSON-RPC 2.0 MCP server (`initialize`, `tools/list`, `tools/call`). Eve
 | **Debugger** | `sylph_cmd` | Examine-mode `watch`, `logpoint`, Cheat-Engine `search`, ROM relative text `find`, `write`, `coverage` |
 | **Execution** | `sylph_perf` | Turbo controls: `get` counters, `set` `render` (auto/always) & `trace` (full/off), sandboxed `bench` |
 | **Execution** | `sylph_probe` | Instruction-level probe on a private fork: break at PC/opcode, `step_over`/`step_out`, `profile` execution/WRAM histograms, registers, WRAM write/I/O journal with context, `net` effect, snapshot/diff (reads up to 64 KiB) |
+| **Multi-Region** | `sylph_lockstep` | Coordinate concurrent ROM regions (`status`, `regions`, `configure`, `step`, atomic `save_pair`/`load_pair`/`list_pairs`/`delete_pair`, and `diff` for `screen`/`wram`/`rom`/`symbols`) |
 | **Plugins** | `sylph_plugin` | `list`, `load`, `reload`, `unload`, `logs`, `panels`, `render`, `new` (scaffold), `build` (in-process compile + hot load) |
 | **Plugins** | `plugin_<id>_<tool>` | Tools contributed by loaded plugins (e.g. `plugin_myplugin_status`); see `sylph_help` → `plugin_tools` |
 

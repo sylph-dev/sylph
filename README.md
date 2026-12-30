@@ -4,12 +4,12 @@
 
 - **Zero external runtime dependencies** — builds and runs on any standard JDK 17+ toolchain.
 - **Bit-exact determinism** — fixed power-on RAM, save/load/rewind/fork state hashing, and lock-free viewer sampling with zero emulation drift.
-- **35 built-in agent tools + droppable Java plugins** — identical tool set over HTTP RPC, stdio MCP JSON-RPC 2.0, and interactive JSON-Lines CLI.
+- **36 built-in agent tools + droppable Java plugins** — identical tool set over HTTP RPC, stdio MCP JSON-RPC 2.0, and interactive JSON-Lines CLI.
 - **60 FPS Live Web Workbench & Play Mode (`?view=play`)** — lossless Indexed-8 + XOR-delta + LZ4 streaming with 32,040 Hz stereo S-DSP audio, chromeless `?embed=1` iframe mode + `postMessage` bridge, Gameplay Video/GIF89a Recorder, on-demand Reload / Swap ROM modal, Click-to-Inspect PPU/OAM/VRAM/ROM/Code/Audio tabs, and ergonomic keyboard controls.
 
 > **AI / LLM Agents — Start Here (Zero Source Code Needed):**
 > - Read **[AGENTS.md](AGENTS.md)** for the 5-step autonomous discovery & playthrough workflow, Python HTTP helper, address/timeline/condition rules, turbo + plugin notes, and the 35-tool directory.
-> - Read **[docs/11-tool-reference.md](docs/11-tool-reference.md)** for the complete 1:1 parameter, `op` enum, and return-key reference for all 35 tools.
+> - Read **[docs/11-tool-reference.md](docs/11-tool-reference.md)** for the complete 1:1 parameter, `op` enum, and return-key reference for all 36 tools.
 > - Read **[docs/12-plugins.md](docs/12-plugins.md)** (Plugin API), **[docs/13-simulation-and-expressions.md](docs/13-simulation-and-expressions.md)** (Expressions, Timelines & `SimEngine` v2), **[docs/14-http-and-mcp-api.md](docs/14-http-and-mcp-api.md)** (HTTP, Auth, Play Mode Stream, SSE & MCP Wire Protocols), and **[docs/15-mod-testing-harness.md](docs/15-mod-testing-harness.md)** (In-Process Mod Unit Testing Harness `sylph.harness`).
 > - Or query Sylph directly at runtime via `./sylph help [tool|topic]`, `GET /api/help`, or `{"tool": "sylph_help", "args": {}}`.
 

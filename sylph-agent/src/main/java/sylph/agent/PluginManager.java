@@ -609,6 +609,9 @@ public final class PluginManager {
       case "sylph_text", "sylph_script", "sylph_strings" -> "configure".equals(op) ? Capabilities.KB : Capabilities.READ;
       case "sylph_plugin" -> ("list".equals(op) || "logs".equals(op) || "panels".equals(op) || op.isEmpty())
           ? Capabilities.READ : "forbidden";
+      case "sylph_lockstep", "sylph_regions" ->
+          (op.isEmpty() || "status".equals(op) || "get".equals(op) || "regions".equals(op))
+              ? Capabilities.READ : "forbidden";
       default -> Capabilities.READ;
     };
   }

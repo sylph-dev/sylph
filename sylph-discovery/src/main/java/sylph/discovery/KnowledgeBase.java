@@ -223,6 +223,11 @@ public final class KnowledgeBase {
     return e;
   }
 
+  public boolean removeStateSlot(String slot) {
+    if (slot == null || slot.isBlank()) return false;
+    return stateSlotsByName.remove(slot.trim()) != null;
+  }
+
   public RoutineEntry findRoutineByAddressOrName(String addrOrName) {
     if (addrOrName == null || addrOrName.isBlank()) return null;
     String norm = normalizeAddress(addrOrName);
@@ -935,6 +940,8 @@ public final class KnowledgeBase {
         stSb.append("frame = ").append(st.frame).append("\n\n");
       }
       Files.writeString(rootDir.resolve("states/state_tree.toml"), stSb.toString(), StandardCharsets.UTF_8);
+    } else {
+      Files.deleteIfExists(rootDir.resolve("states/state_tree.toml"));
     }
 
     // 5. text/tables.toml

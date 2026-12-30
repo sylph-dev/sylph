@@ -1,6 +1,6 @@
 # 11 – Complete Sylph Tool, CLI & HTTP API Reference
 
-> **Zero Source-Code Guarantee:** This document is a 1:1 specification of every live CLI command, HTTP endpoint, and all **35 built-in agent tools** (plus loaded plugin tools `plugin_<id>_<tool>`) in Sylph (`ToolCatalog` / `JsonLinesCli` / `McpServer` / `WebServer`). You can also query any entry at runtime via `sylph_help`, `GET /api/help`, or `./sylph help <tool>`.
+> **Zero Source-Code Guarantee:** This document is a 1:1 specification of every live CLI command, HTTP endpoint, and all **36 built-in agent tools** (plus loaded plugin tools `plugin_<id>_<tool>`) in Sylph (`ToolCatalog` / `JsonLinesCli` / `McpServer` / `WebServer`). You can also query any entry at runtime via `sylph_help`, `GET /api/help`, or `./sylph help <tool>`.
 
 For high-level workflows, start with **[../AGENTS.md](../AGENTS.md)**. For deep syntax specs on expressions/timelines/`sylph_sim` v2, see **[13 – Simulation Engine, Expressions & Timelines](13-simulation-and-expressions.md)**. For wire protocols & password auth, see **[14 – HTTP, Auth, SSE, JSON-Lines & MCP Wire API](14-http-and-mcp-api.md)**.
 
@@ -13,9 +13,9 @@ For high-level workflows, start with **[../AGENTS.md](../AGENTS.md)**. For deep 
 | `./sylph version` | *(also `--version`, `-v`)* | Print the Sylph build version string (from top-level `VERSION`). |
 | `./sylph help` | `[tool_name \| topic]` | Print full CLI overview, exact schema & examples for a tool (`./sylph help sylph_rom_map`), or a workflow guide (`quickstart`, `rom_mapping`, `playthrough_and_sim`, `address_formats`, `timelines_and_conditions`, `kb_and_ui`). |
 | `./sylph prescan` | `[rom.sfc] [--kb-dir kb/<slug>] [--dry-run] [--apply]` | Run Frame-0 static 65C816 call-graph, multi-codec compression, BRR/SNESMOD audio, split pointer table, and 4bpp tileset pre-scan in `<250 ms`. Persists to `kb/<slug>` unless `--dry-run` is passed. Defaults to homebrew ROM if omitted. |
-| `./sylph serve` | `[rom.sfc] [--host 127.0.0.1] [--web-port 8765] [--web-fps 10] [--password <pw>] [--public-origin <https://...>] [--patch <file.{bps\|ips}>] [--sram <file.srm>] [--persist-sram] [--prescan] [--kb-dir kb/<slug>] [--render auto\|always] [--trace full\|off] [--no-plugins]` | Start the Live Web Workbench + HTTP Agent RPC server (binds `127.0.0.1` by default; non-loopback `--host` and `--public-origin` require `--password`). Viewer defaults to **composite**, OAM boxes **OFF**, trails **OFF**. |
-| `./sylph mcp` | `[rom.sfc] [--patch <file.{bps\|ips}>] [--sram <file.srm>] [--persist-sram] [--prescan] [--web] [--host 127.0.0.1] [--web-port 8765] [--web-fps 10] [--password <pw>] [--public-origin <https://...>] [--kb-dir kb/<slug>] [--render auto\|always] [--trace full\|off] [--no-plugins]` | Start stdio MCP JSON-RPC 2.0 server (`initialize`, `tools/list`, `tools/call`) with full JSON Schema `inputSchema` on every built-in and plugin tool. |
-| `./sylph cli` | `[rom.sfc] [--patch <file.{bps\|ips}>] [--sram <file.srm>] [--persist-sram] [--prescan] [--web] [--host 127.0.0.1] [--web-port 8765] [--web-fps 10] [--password <pw>] [--public-origin <https://...>] [--kb-dir kb/<slug>] [--render auto\|always] [--trace full\|off] [--no-plugins]` | Start interactive JSON-lines loop on stdin/stdout (`{"id"?: ..., "tool": "...", "args": {...}}`, echoes optional `"id"`, type `quit` or `exit` to exit). |
+| `./sylph serve` | `[rom.sfc] [--host 127.0.0.1] [--web-port 8765] [--web-fps 10] [--password <pw>] [--public-origin <https://...>] [--patch <file.{bps\|ips}>] [--region <id>] [--region-rom <id>=<path>] [--region-kb <id>=<dir>] [--region-patch <id>=<path>] [--sram <file.srm>] [--persist-sram] [--prescan] [--kb-dir kb/<slug>] [--render auto\|always] [--trace full\|off] [--no-plugins]` | Start the Live Web Workbench + HTTP Agent RPC server (binds `127.0.0.1` by default; non-loopback `--host` and `--public-origin` require `--password`). Viewer defaults to **composite**, OAM boxes **OFF**, trails **OFF**. |
+| `./sylph mcp` | `[rom.sfc] [--patch <file.{bps\|ips}>] [--region <id>] [--region-rom <id>=<path>] [--region-kb <id>=<dir>] [--region-patch <id>=<path>] [--sram <file.srm>] [--persist-sram] [--prescan] [--web] [--host 127.0.0.1] [--web-port 8765] [--web-fps 10] [--password <pw>] [--public-origin <https://...>] [--kb-dir kb/<slug>] [--render auto\|always] [--trace full\|off] [--no-plugins]` | Start stdio MCP JSON-RPC 2.0 server (`initialize`, `tools/list`, `tools/call`) with full JSON Schema `inputSchema` on every built-in and plugin tool. |
+| `./sylph cli` | `[rom.sfc] [--patch <file.{bps\|ips}>] [--region <id>] [--region-rom <id>=<path>] [--region-kb <id>=<dir>] [--region-patch <id>=<path>] [--sram <file.srm>] [--persist-sram] [--prescan] [--web] [--host 127.0.0.1] [--web-port 8765] [--web-fps 10] [--password <pw>] [--public-origin <https://...>] [--kb-dir kb/<slug>] [--render auto\|always] [--trace full\|off] [--no-plugins]` | Start interactive JSON-lines loop on stdin/stdout (`{"id"?: ..., "region"?: "<id>", "tool": "...", "args": {...}}`, echoes optional `"id"`, type `quit` or `exit` to exit). |
 | `./sylph probe` | `[rom.sfc]` | Inspect cartridge header (LoROM/HiROM/ExHiROM, SRAM, SHA-256, CRC32, checksum) and disassemble 65C816 Reset & NMI interrupt vectors. |
 | `./sylph discover` | `[rom.sfc] [--kb-dir kb/homebrew-quest] [--answer-key homebrew/answer-key.toml]` | Run autonomous scientific WRAM symbol discovery & optional ground-truth grading. |
 | `./sylph build-homebrew` | `[output_dir]` | Build calibration test ROM `homebrew-quest.sfc` and `answer-key.toml` (defaults to system tmp dir `sylph-homebrew`). |
@@ -37,7 +37,9 @@ When `--password <pw>` is configured, all endpoints except `/login`, `/api/login
 | `GET/POST /login`, `POST /api/login` | Form or JSON `{"password": "<pw>"}` | Issues 7-day `sylph_auth` `HttpOnly` cookie and JSON `{ok: true, token, expires_in_seconds, expires_at_epoch}`. |
 | `POST /api/logout` | *(none)* | Clears `sylph_auth` cookie. |
 | `POST /api/tool` | Body: `{"tool": "<name>", "args": {...}, "wait"?: false, "timeout_ms"?: N}` | Executes any Sylph or plugin tool under the session lock (calls are serialized) and publishes a frame snapshot. Returns `{"ok": true, "tool": "<name>", "result": {...}}` or `{"ok": false, "error": "..."}`. `"wait": false` fails fast with `{"ok": false, "busy": true, "running_tool", "elapsed_ms", "queued"}` when busy. `"timeout_ms"` requests cooperative cancel after N ms and tags `"timeout_ms_reached": true`. |
-| `GET /api/status` | *(none)* | **Lock-free** busy probe: `{busy, running_tool, elapsed_ms, queued, cancel_requested, frame, mode, tainted, last_input, rom_name, unsupported_coprocessor?, coprocessor_warning?, plugin_log_last_seq}`. |
+| `GET /api/regions` | *(none)* | **Lock-free** multi-region inventory: `{"ok": true, "primary_region", "regions": [{id, primary, rom_name, rom_sha256, physical_rom_bytes, mapper, header_region, header_region_code, pal, revision, frame, mode, tainted, busy, running_tool?, play_running, lockstep, frame_offset}]}` (never includes host filesystem paths). |
+| `GET/POST /api/lockstep` | Optional JSON `{enabled?, members?, offsets?, broadcast_input?}` | Lock-free `GET` / guarded `POST` for lockstep configuration (`enabled=true` requires `>= 2` distinct existing member IDs; returns `400` otherwise). Returns `{ok, enabled, members, offsets, broadcast_input, primary_region, states}`. |
+| `GET /api/status` | Optional `?region=<id>` | **Lock-free** busy probe: `{busy, running_tool, elapsed_ms, queued, cancel_requested, frame, mode, tainted, last_input, rom_name, unsupported_coprocessor?, coprocessor_warning?, plugin_log_last_seq, primary_region, regions}`. |
 | `POST /api/cancel` | *(none)* | **Lock-free** cooperative cancel (`{"ok": true, "cancel_requested": true}`): stops `sylph_step`, `sylph_run_until`, `sylph_sim`, or `ctx.checkCancelled()` at the next boundary. |
 | `GET /api/help` | Optional `?tool=<name>` or `?topic=<topic>` | Returns live `ToolCatalog` JSON. |
 | `GET /api/inspect` | Optional `?palette=<0..7>&fast=1` or `?x=<0..255>&y=<0..223>` | Without `x,y`: workbench snapshot (PPU layers, OAM sprites, palettes, KB, ROM map, functions, audio). `fast=1` omits heavy ROM/callgraph/VRAM sheet payloads. With `x,y`: runs `sylph_inspect_point`. |
@@ -83,14 +85,14 @@ Compiled expression language shared by `sylph_step`, `sylph_run_until`, `sylph_s
 
 ---
 
-## 4. Exhaustive Reference of All 34 Built-In Tools
+## 4. Exhaustive Reference of All 36 Built-In Tools
 
 ### 4.1 Documentation
 
 #### `sylph_help`
 - **Aliases:** `help`, `docs`, `schema`
 - **Category:** `Documentation` | **Mode:** `any` (non-tainting)
-- **Summary:** Introspect all 34 built-in tools (plus `plugin_tools`), exact JSON Schemas, return shapes, or workflow guides at runtime.
+- **Summary:** Introspect all 36 built-in tools (plus `plugin_tools`), exact JSON Schemas, return shapes, or workflow guides at runtime.
 - **Parameters:**
   - `tool` (`string`, optional): Tool name (e.g. `"sylph_rom_map"`, `"sylph_kb"`, or a plugin tool).
   - `topic` (`string`, optional): Enum `["quickstart", "rom_mapping", "playthrough_and_sim", "address_formats", "timelines_and_conditions", "kb_and_ui"]`.
@@ -561,3 +563,50 @@ Compiled expression language shared by `sylph_step`, `sylph_run_until`, `sylph_s
   - `_timeout_s` (`number`): cooperative cancellation timeout in seconds.
   - `_log` (`boolean|integer`): defaults to returning last 40 `ctx.log` lines in `plugin_log`; set `false` to omit or `N` to customize count.
 - **Example:** `{"tool": "sylph_plugin", "args": {"op": "build", "dir": "myplugin"}}`
+
+---
+
+### 4.12 Multi-Region & Lockstep
+
+#### `sylph_lockstep`
+- **Aliases:** `lockstep`, `sylph_regions`
+- **Category:** `Multi-Region & Lockstep` | **Mode:** `any` (non-tainting)
+- **Summary:** Coordinate multiple concurrent ROM regions loaded via `--region` / `--region-rom` (plus optional `--region-kb` / `--region-patch`): inspect regions, configure lockstep membership and offsets, step members deterministically under ascending region-ID lock ordering (deadlock-free), manage atomic paired checkpoints, and compare screens, WRAM, ROM, or symbols across regions. Never taints live sessions (unless `load_pair` loads a checkpoint that was saved while tainted).
+- **Parameters:**
+  - `op` (`string`, default `"status"`): Enum `["status", "get", "regions", "configure", "step", "save_pair", "load_pair", "list_pairs", "delete_pair", "diff"]`.
+  - `enabled` (`boolean`, for `configure`): Enable or disable lockstep (requires `>= 2` distinct existing region IDs when `true`).
+  - `members` (`array`, optional): Ordered list of region IDs for `configure`, `step`, `*_pair`, or `diff` (`mode="symbols"`). Defaults to configured lockstep members.
+  - `offsets` (`object`, optional): Map of `<region_id>` -> integer frame offset relative to a shared baseline (`frame - offset` aligned when `sync_offsets=true`).
+  - `broadcast_input` (`boolean`, default `true`, for `configure`): Mirror Play Mode `POST /api/play/input` across all lockstep members when `enabled=true`.
+  - `frames` (`integer`, for `step`): Frame count (`>= 0`). Defaults to `1` when `timeline`, `per_region_timeline`, and `sync_offsets=true` are all omitted.
+  - `timeline` (`string`, optional, for `step`): Shared controller timeline executed by every targeted member.
+  - `per_region_timeline` (`object`, optional, for `step`): Map of `<region_id>` -> timeline overriding `timeline` for that member.
+  - `sync_offsets` (`boolean`, default `false`, for `step`): Advance lagging members with idle frames so `frame - offset` matches before stepping.
+  - `repeat` (`integer`, default `1`, for `step`): Timeline repetition count (`1..2000`).
+  - `until` (`string`, optional, for `step`): Stop condition expression evaluated per member.
+  - `slot` (`string`, for `save_pair`/`load_pair`/`delete_pair`): Checkpoint slot name (persistent or ephemeral `tmp:<name>`; `delete_pair` also accepts `tmp:*` and removes persistent slots cleanly).
+  - `title`, `description`, `tags`, `parent_slot` (`string`, optional, for `save_pair`): Metadata stored in each member's own state tree.
+  - `allow_rom_mismatch` (`boolean`, default `false`, for `load_pair`): Opt-in override when loading a state from a different ROM size/mapper (SRAM size is still enforced).
+  - `mode` (`string`, default `"screen"`, for `diff`): Enum `["screen", "wram", "rom", "symbols"]`.
+  - `region_a`, `region_b` (`string`, optional, for `diff`): Compared region IDs (default to the first two configured lockstep members).
+  - `offset_a`, `offset_b` (`string|integer`, optional, for `diff` `wram`/`rom`): Start byte offsets (accepts integers, hex, `wram:...`, or `rom:...`; `offset_a` defaults to `0`, `offset_b` defaults to `offset_a`).
+  - `length` (`integer`, optional, for `diff` `wram`/`rom`): Byte length to compare (`1..131072`).
+  - `max_diffs` (`integer`, default `256`, for `diff` `wram`/`rom`): Maximum diff entries returned (`0..4096`).
+  - `symbol_map` (`array`, optional, for `diff` `symbols`): `[{name, addresses: {<region>: "wram:..."}, type?: "u8"|"i8"|"u16"|"i16"|"u32"|"i32"}]`. When omitted, compares matching scalar KB symbol names present in every targeted member.
+- **Returns:**
+  - `status` / `get` / `configure`: `{ok, enabled, members, offsets, broadcast_input, primary_region, states: {<id>: {frame, pc, state_hash, screen_hash, tainted, play_running}}, regions}`.
+  - `regions`: `{ok, primary_region, count, regions}`.
+  - `step`: `{ok, members, frames_requested, results: {<id>: {frame, frames_run, align_frames_run?, pc, state_hash, screen_hash, symbols, perf}}, screen_identical, divergences}`.
+  - `save_pair`: `{ok, slot, members, saved: {<id>: {frame, state_hash, tainted, ephemeral?}}}`.
+  - `load_pair` (atomic: validates every member has `slot` and rolls back on any mid-load failure): `{ok, slot, members, loaded: {<id>: {frame, pc, state_hash, screen_hash, tainted}}}`.
+  - `list_pairs`: `{ok, members, count, pairs, partial_pairs}`.
+  - `delete_pair`: `{ok, slot, members, deleted: {<id>: bool|int}, deleted_count}`.
+  - `diff` (`screen`): `{ok, mode, region_a, region_b, identical, mismatch_pixels, total_pixels, mismatch_pct, bbox, screen_hash_a, screen_hash_b, frame_a, frame_b}`.
+  - `diff` (`wram` / `rom`): `{ok, mode, region_a, region_b, offset_a, offset_b, length, diff_count, truncated, diffs: [{offset_a, offset_b, a, b}]}` (`offset_a`/`offset_b` are numeric byte offsets; `a`/`b` are unsigned bytes `0..255`).
+  - `diff` (`symbols`): `{ok, mode, members, region_a?, region_b?, diffs: [{name, type, addresses, values}], matched_count, diff_count}`.
+- **Examples:**
+  - `{"tool": "sylph_lockstep", "args": {"op": "configure", "enabled": true, "members": ["us", "jp"]}}`
+  - `{"tool": "sylph_lockstep", "args": {"op": "step", "timeline": "Start^1, -*10"}}`
+  - `{"tool": "sylph_lockstep", "args": {"op": "save_pair", "slot": "01_title"}}`
+  - `{"tool": "sylph_lockstep", "args": {"op": "load_pair", "slot": "01_title"}}`
+  - `{"tool": "sylph_lockstep", "args": {"op": "diff", "mode": "screen", "region_a": "us", "region_b": "jp"}}`
